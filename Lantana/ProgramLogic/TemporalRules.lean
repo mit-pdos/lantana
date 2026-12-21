@@ -4,197 +4,367 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.TemporalFormula
+public import Lantana.ProgramLogic.GuaranteeRules
+public import Lantana.ProgramLogic.Temporal
+public import Lantana.ProgramLogic.ModelUpdate.Laws
+public import Lantana.ProgramLogic.Obligations.Predicates
 
-/-! # Rules for the temporal formulas `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar`
+/-! # The rules of the temporal tokens
 
-Access (with the instances for `iinv`), registration, allocation, discharge and fractions; the
-discharge of untils with their invariants open, one or a forest; the rules on an until taken
-apart into its share of the assignment and its persistent part. Allocation and discharge register
-the records they make. The rules of the forms at the rank of the content are in
-`Lantana.Trace.Ranks.TemporalFormulaRules`. See `docs/adequacy.md`, §4.
--/
+The rules of `alwaysIGuarAt`, of `untilIGuar` and its persistent part `untilIGuarPers`, and of
+`untilIDoneGuar` (`Lantana/ProgramLogic/Temporal.lean`), under any bound `β` at any decoder `d`:
+the opening of the invariant of a token; the registration of an invariant as an always, and the
+allocation of an always or an until, which register at the current position the record of the
+guarantee of the content; the fractions of an until, its discharge, and the rules on an until
+taken apart into its share of the assignment and its persistent part. A token holds the label
+`c` of its content and no decoder, so that a rule that reads the content takes the equation of
+the decoder at `c` (`d c = P`; for an until, `d c = Obl.content k P (untilDischarged s k G₂)`) and
+the rank of `c` in the bound (`RankIn c.1 β`); the other side conditions are on levels and masks.
+The rules over sets and forests of untils are in `Lantana/ProgramLogic/TemporalRulesSet.lean`.
+See `docs/adequacy.md`, §4.
+
+## Main statements
+`invAt_acc_label`, `alwaysIGuarAt_acc`, `alwaysIGuarAt_register`, `alwaysIGuarAt_alloc`,
+`untilIGuar_init`, `untilIGuar_alloc`, `untilIGuar_acc_assigned`, `untilIGuar_discharge`,
+`untilIGuarPers_acc_assigned`, `untilIGuarPers_discharge`, `untilIDoneGuar_init` -/
+
 @[expose] public noncomputable section
+
+/-! ## Invariants at a label, at any decoder
+
+The package states the rules of `invAt` at the decoder `dec D` of an interpretation `D` of the
+labels of each rank. Every decoder is one (`dec_eta`), so that the rules hold at any decoder `d`,
+with what `d` reads at the label as the body. -/
+
+namespace NoStepIndex
+open Iris Iris.BI
+
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
+
+/-- A decoder is the decoder of its reading of the labels of each rank. -/
+theorem dec_eta (d : Label I B GF U → IProp I B GF) : dec (fun r x => d ⟨r, x⟩) = d :=
+  funext fun _ => rfl
+
+variable [InvIn GF U] {d : Label I B GF U → IProp I B GF} {β : Bound I} {E : NSet Name}
+
+/-- `invAt_acc` at any decoder: the invariant at the label `c`, opened from a mask that contains
+`N`, yields what the decoder reads at `c`. -/
+theorem invAt_acc_label {N : NSet Name} (c : Label I B GF U) [RankIn c.1 β] (hNE : N ⊆ E) :
+    invAt N c.1 c.2 ⊢ fupd β d E (E \ N) iprop(d c ∗ (d c -∗ fupd β d (E \ N) E emp)) := by
+  have h := invAt_acc (D := fun r x => d ⟨r, x⟩) (β := β) c.2 hNE
+  rwa [dec_eta] at h
+
+/-- `invAt_alloc_self` at any decoder. -/
+theorem invAt_alloc_self_label (c : Label I B GF U) [RankIn c.1 β] (N : NSet Name)
+    [InfiniteNames N] : (invAt N c.1 c.2 -∗ d c) ⊢ fupd β d E E (invAt N c.1 c.2) := by
+  have h := invAt_alloc_self (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) c.2 N
+  rwa [dec_eta] at h
+
+/-- `invAt_alloc` at any decoder. -/
+theorem invAt_alloc_label (c : Label I B GF U) [RankIn c.1 β] (N : NSet Name) [InfiniteNames N] :
+    d c ⊢ fupd β d E E (invAt N c.1 c.2) := by
+  have h := invAt_alloc (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) c.2 N
+  rwa [dec_eta] at h
+
+end NoStepIndex
 
 namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Iris.ProgramLogic (Language)
 open Lantana.Model
-open Iris.Std LawfulPartialMap
-open scoped Lantana.TrProp
+open Ordinals (Ordinal)
 
-variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
-  {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
-  [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
-  [Fairness.Assumptions Idx Expr State]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U] {Idx : Type} [ModelIn Idx B]
+  {Expr State Event Val : Type} [TraceIn Expr State Event B]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+
+/-! ## The content of the invariant of an until
+
+An until holds the existence of its obligation `k` beside the invariant at the label of its
+content, `Obl.content k P R`: together they are the variant that the user sees. -/
+
+/-- The variant of `k` is the existence of `k` with the content of an invariant over `k`. -/
+theorem Obl.variant_iff_content (k : OblId) (P R : iProp B GF) :
+    Obl.variant k P R ⊣⊢ OSat.elem k ∗ Obl.content k P R := by
+  unfold Obl.variant
+  rw [Obl.assigned_unfold, Obl.discharged_unfold]
+  refine ⟨?_, OPreds.oblVariant_of_variant k P R⟩
+  unfold OPreds.oblAssigned OPreds.oblDischarged
+  iintro (⟨⟨#He, Ha⟩, HP⟩ | ⟨⟨#He, #Hd⟩, HR⟩)
+  · iframe He
+    iapply (OSat.variant_unfold k _ P R).2
+    ileft
+    iframe Ha HP
+  · iframe He
+    iapply (OSat.variant_unfold k _ P R).2
+    iright
+    iframe Hd HR
 
 section Rules
-variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP}
+
+variable {E : NSet Name} {N : Namespace} {k : OblId} {q : Qp} {P Q : iProp B GF}
 
 /-! ## Always -/
 
-section Always
-variable [TemporalInterp_gen Expr State Event PROP]
+/-- Opening an always: its content, with the update that closes it. -/
+theorem alwaysIGuarAt_acc {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    (hc : d c = P) {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
+    alwaysIGuarAt s N c G ⊢ fupd β d E (E \ ↑N) iprop(P ∗ (P -∗ fupd β d (E \ ↑N) E emp)) := by
+  subst hc
+  exact (alwaysIGuarAt_inv s N c G).trans (invAt_acc_label c hN)
 
-omit [Level Lv] [TemporalInterp_gen Expr State Event PROP]
-  [StateInterp_gen Expr State Event PROP] in
-theorem alwaysIGuarAt_acc {s : Lv} {c : K} [Stored P c]
-    {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
-    alwaysIGuarAt s N P G ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) :=
-  (alwaysIGuarAt_inv s N P G).trans (wand_entails (inv_acc hN))
-
-/-! ### Proof-mode integration: `iinv` opens the always formulas like invariants -/
-
-instance intoInv_alwaysIGuarAt (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
-    (G : TrProp (EventCfg Expr State Event)) : IntoInv (alwaysIGuarAt s N P G) N := {}
-
-set_option synthInstance.checkSynthOrder false in
-instance intoAcc_alwaysIGuarAt (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
-    (G : TrProp (EventCfg Expr State Event)) (E : CoPset) :
-    IntoAcc (X := Unit) (alwaysIGuarAt s N P G) (↑N ⊆ E) iprop(True)
-      (FUpd.fupd E (E \ ↑N)) (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P)
-      (fun _ => none) where
-  into_acc := fun hN => by
-    dsimp only [accessor, Option.getD]
-    iintro #H -
-    imod alwaysIGuarAt_acc hN $$ H with ⟨HP, Hclose⟩
-    iexists ()
-    imodintro
-    isplitl [HP]
-    · iexact HP
-    · iintro HP
-      iapply fupd_mono true_emp.1
-      iapply Hclose $$ HP
-
-end Always
-
-/-! ### Registration and allocation
-
-At a temporal layer that registers entries (`TemporalRegister_gen`), such as the registry state
-(`regTemporalInterp_register`). -/
+/-! ### Registration and allocation -/
 
 section Register
-variable [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
 
-/-- Registering an existing invariant, with the guarantee of its content. -/
-theorem alwaysIGuarAt_register {s : Lv} {c : K} [Stored P c]
-    {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
-    inv N P ⊢ (P ⊨ₜ[s] G) -∗ |={E}=>m alwaysIGuarAt s N P G := by
+variable [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+
+/-- Registering an existing invariant at the label `c`, with the guarantee of its content: the
+always and the record of the guarantee are registered at the current position. -/
+theorem alwaysIGuarAt_register {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    (hc : d c = P) {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
+    invAt ↑N c.1 c.2 ⊢ guarAt β d s P G -∗ mupd β d E E (alwaysIGuarAt s N c G) := by
+  subst hc
   rw [alwaysIGuarAt_unfold]
   iintro #Hinv #HG
   iapply mupd_read_fupd
   iintro %h %n %σ %tp HI TI
-  imod inv_acc hN $$ Hinv with ⟨HP, Hclose⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  imod invAt_acc_label c hN $$ Hinv with ⟨HP, Hclose⟩
+  iapply fupd_mask_intro Iris.Std.LawfulSet.empty_subset
   iintro Hcl %g %i %Ω %W %FW %tc %crashed MI
-  ihave #C := guarAt_elim s P G h n σ tp g i Ω W FW tc crashed $$ HG [HP HI MI]
+  ihave #C := guarAt_elim s (d c) G h n σ tp g i Ω W FW tc crashed $$ HG [HP HI MI]
   · iframe HP HI MI
   ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
   imod Hcl with -
   imod Hclose $$ HP with -
-  imod temporalInterp_register (.always s N G) h n σ tp
-    $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
+  imod regStateFull_register (.always s N G) h n σ tp $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
-    simp only [regEntryInterp]
-    iexists c
-    rw [Stored.dec_eq (P := P), inv_eq_invL]
-    isplitl []
-    · iexact Hinv
-    · iexact HG
-  imod temporalInterp_register (.record s G) h n σ tp
-    $$ TI [] HI with ⟨HI, TI, %j', #Hj'⟩
+    iapply regEntryInterp_always_intro n s N c G
+    iframe Hinv HG
+  imod regStateFull_register (.record s G) h n σ tp $$ TI [] HI with ⟨HI, TI, %j', #Hj'⟩
   · iintro %st -
-    simp only [regEntryInterp]
+    unfold regEntryInterp
     iexact C
   imodintro
   iframe HI TI
   iexists j, j', n, (σ, tp, es)
   iframe Hj Hj' HE Hinv
 
-theorem alwaysIGuarAt_alloc {s : Lv} {c : K} [Stored P c]
-    {G : TrProp (EventCfg Expr State Event)} :
-    (P ⊨ₜ[s] G) ⊢ P -∗ |={E}=>m alwaysIGuarAt s N P G := by
+/-- Allocating an always at the label `c` from its content and the guarantee of the content. -/
+theorem alwaysIGuarAt_alloc {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    (hc : d c = P) {G : TrProp (EventCfg Expr State Event)} :
+    guarAt β d s P G ⊢ P -∗ mupd β d E E (alwaysIGuarAt s N c G) := by
+  subst hc
   rw [alwaysIGuarAt_unfold]
   iintro #HG HP
   iapply mupd_read
   iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
-  ihave #C := guarAt_elim s P G h n σ tp g i Ω W FW tc crashed $$ HG [HP HI MI]
+  ihave #C := guarAt_elim s (d c) G h n σ tp g i Ω W FW tc crashed $$ HG [HP HI MI]
   · iframe HP HI MI
   ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
-  imod inv_alloc N E P $$ HP with #Hinv
-  imod temporalInterp_register (.always s N G) h n σ tp
-    $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
+  imod invAt_alloc_label c ↑N $$ HP with #Hinv
+  imod regStateFull_register (.always s N G) h n σ tp $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
-    simp only [regEntryInterp]
-    iexists c
-    rw [Stored.dec_eq (P := P), inv_eq_invL]
-    isplitl []
-    · iexact Hinv
-    · iexact HG
-  imod temporalInterp_register (.record s G) h n σ tp
-    $$ TI [] HI with ⟨HI, TI, %j', #Hj'⟩
+    iapply regEntryInterp_always_intro n s N c G
+    iframe Hinv HG
+  imod regStateFull_register (.record s G) h n σ tp $$ TI [] HI with ⟨HI, TI, %j', #Hj'⟩
   · iintro %st -
-    simp only [regEntryInterp]
+    unfold regEntryInterp
     iexact C
   imodintro
   iframe HI TI
   iexists j, j', n, (σ, tp, es)
   iframe Hj Hj' HE Hinv
+
+/-- Allocating an always whose content may hold its own invariant: the content, given the
+invariant, and its guarantee. The invariant is opened to register the record, so that `N` is in
+the mask. -/
+theorem alwaysIGuarAt_alloc_self {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    (hc : d c = P) {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
+    guarAt β d s P G ⊢ (invAt ↑N c.1 c.2 -∗ P) -∗ mupd β d E E (alwaysIGuarAt s N c G) := by
+  iintro #HG HP
+  imod invAt_alloc_self_label c ↑N $$ [HP] with #Hinv
+  · iintro #Hinv
+    rw [hc]
+    iapply HP $$ Hinv
+  iapply alwaysIGuarAt_register hc hN $$ Hinv HG
 
 end Register
 
 /-! ## Until -/
 
-section Fractions
-variable [TemporalInterp_gen Expr State Event PROP]
-
 /-! ### Fractions -/
 
-omit [TemporalInterp_gen Expr State Event PROP] in
-theorem untilIGuar_frac_split {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
-    untilIGuar s N k q P Q G₁ G₂ ⊢
-      untilIGuar s N k q₁ P Q G₁ G₂ ∗ untilIGuar s N k q₂ P Q G₁ G₂ := by
+theorem untilIGuar_frac_split {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
+    untilIGuar s N k q c G₁ G₂ ⊢ untilIGuar s N k q₁ c G₁ G₂ ∗ untilIGuar s N k q₂ c G₁ G₂ := by
   subst h
-  exact ((untilIGuar_fractional s N k P Q G₁ G₂).fractional q₁ q₂).mp
+  exact ((untilIGuar_fractional s N k c G₁ G₂).fractional q₁ q₂).mp
 
-omit [TemporalInterp_gen Expr State Event PROP] in
-theorem untilIGuar_frac_add {s s' : Lv} {G₁ G₂ G₁' G₂' : TrProp (EventCfg Expr State Event)}
-    {c : K} [Stored (Obl.content k P (untilDischarged s k G₂)) c] {q₁ q₂ : Qp} {P' Q' : PROP}
-    {c' : K} [Stored (Obl.content k P' (untilDischarged s' k G₂')) c'] (h : q = q₁ + q₂) :
-    untilIGuar s N k q₁ P Q G₁ G₂ ⊢ untilIGuar s' N k q₂ P' Q' G₁' G₂' -∗
-      untilIGuar s N k q P Q G₁ G₂ := by
+/-- Two shares of untils on the same obligation join, whatever the rest of the second. -/
+theorem untilIGuar_frac_add {s s' : Ordinal.{0}} {c c' : Label Ordinal.{2} B GF U}
+    {G₁ G₂ G₁' G₂' : TrProp (EventCfg Expr State Event)} {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
+    untilIGuar s N k q₁ c G₁ G₂ ⊢ untilIGuar s' N k q₂ c' G₁' G₂' -∗
+      untilIGuar s N k q c G₁ G₂ := by
   subst h
   simp only [untilIGuar_unfold]
   rw [Qp.half_add, ((Obl.assigned_fractional k).fractional q₁.half q₂.half).to_eq]
-  iintro ⟨A₁, %hQ, #U⟩ ⟨A₂, -⟩
+  iintro ⟨A₁, #U⟩ ⟨A₂, -⟩
   iframe A₁ A₂ U
-  ipureintro
-  exact hQ
 
-end Fractions
+/-! ### Opening -/
+
+/-- Opening the invariant of an until, as `untilIGuarPers_inv` gives it: the variant of `k`, with
+the update that closes it. -/
+theorem untilIGuarPers_inv_acc {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    {G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (hN : ↑N ⊆ E) :
+    OSat.elem k ∗ invAt ↑N c.1 c.2 ⊢ fupd β d E (E \ ↑N)
+      iprop(Obl.variant k P (untilDischarged s k G₂) ∗
+        (Obl.variant k P (untilDischarged s k G₂) -∗ fupd β d (E \ ↑N) E emp)) := by
+  iintro ⟨#He, #I⟩
+  imod invAt_acc_label c hN $$ I with ⟨HV, Hclose⟩
+  rw [hc]
+  imodintro
+  isplitl [HV]
+  · iapply (Obl.variant_iff_content k P _).2
+    iframe He HV
+  · iintro HV
+    iapply Hclose
+    icases (Obl.variant_iff_content k P _).1 $$ HV with ⟨-, HV⟩
+    iexact HV
+
+/-- Opening the invariant of an until from its persistent part and a share of the assignment,
+which is given back: the invariant is pending, with its half of the assignment and the left
+formula. -/
+theorem untilIGuarPers_acc_assigned {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
+    [RankIn c.1 β] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (hN : ↑N ⊆ E) :
+    untilIGuarPers s N k c G₁ G₂ ⊢ Obl.assigned k q -∗ fupd β d E (E \ ↑N)
+      iprop((Obl.assigned k (Qp.half 1) ∗ P) ∗ Obl.assigned k q ∗
+        (Obl.variant k P (untilDischarged s k G₂) -∗ fupd β d (E \ ↑N) E emp)) := by
+  iintro #U Oa
+  imod (untilIGuarPers_inv s N k c G₁ G₂).trans (untilIGuarPers_inv_acc hc hN) $$ U
+    with ⟨V, Hclose⟩
+  icases (Obl.variant_unfold k P _).1 $$ V with (⟨Oa₂, HP⟩ | ⟨#D, -⟩)
+  · imodintro
+    iframe Oa Oa₂ HP Hclose
+  · iexfalso
+    iapply Obl.assigned_discharged_false k q $$ Oa D
+
+/-- Reading the left formula of an until from its persistent part and a share, which is given
+back at once, with the closing. -/
+theorem untilIGuarPers_acc {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (hN : ↑N ⊆ E) :
+    untilIGuarPers s N k c G₁ G₂ ⊢ Obl.assigned k q -∗
+      fupd β d E (E \ ↑N) iprop(Obl.assigned k q ∗ (P ∗ (P -∗ fupd β d (E \ ↑N) E emp))) := by
+  iintro #U Oa
+  imod untilIGuarPers_acc_assigned hc hN $$ U Oa with ⟨⟨Oa₂, HP⟩, Oa, Hclose⟩
+  imodintro
+  iframe Oa HP
+  iintro HP
+  iapply Hclose
+  iapply (Obl.variant_unfold k P _).2
+  ileft
+  iframe HP Oa₂
+
+/-- Opening the invariant of an until held in full: its content with the whole assignment of
+`k`; after the closing, the half of the assignment kept rebuilds the until. -/
+theorem untilIGuar_acc_assigned {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (hN : ↑N ⊆ E) :
+    untilIGuar s N k 1 c G₁ G₂ ⊢ fupd β d E (E \ ↑N) iprop((Obl.assigned k 1 ∗ P) ∗
+      (Obl.variant k P (untilDischarged s k G₂) -∗ fupd β d (E \ ↑N) E
+        iprop(Obl.assigned k (Qp.half 1) -∗ untilIGuar s N k 1 c G₁ G₂))) := by
+  rw [untilIGuar_unfold]
+  iintro ⟨Oa, #U⟩
+  imod untilIGuarPers_acc_assigned hc hN $$ U Oa with ⟨⟨Oa₁, HP⟩, Oa₂, Hclose⟩
+  imodintro
+  isplitl [Oa₁ Oa₂ HP]
+  · iframe HP
+    iapply (Obl.assigned_halves k).mpr
+    iframe Oa₁ Oa₂
+  · iintro V
+    imod Hclose $$ V with -
+    imodintro
+    iintro Oa
+    iframe Oa U
+
+/-- Opening an until: its left formula, with the update that closes it and gives the until
+back. -/
+theorem untilIGuar_acc {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (hN : ↑N ⊆ E) :
+    untilIGuar s N k q c G₁ G₂ ⊢
+      fupd β d E (E \ ↑N) iprop(P ∗ (P -∗ fupd β d (E \ ↑N) E (untilIGuar s N k q c G₁ G₂))) := by
+  rw [untilIGuar_unfold]
+  iintro ⟨Oa, #U⟩
+  imod untilIGuarPers_acc hc hN $$ U Oa with ⟨Oa, HP, Hclose⟩
+  imodintro
+  iframe HP
+  iintro HP
+  imod Hclose $$ HP with -
+  imodintro
+  iframe Oa U
+
+theorem untilIGuar_discharged_false {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
+    untilIGuar s N k q c G₁ G₂ ⊢ Obl.discharged k -∗ False := by
+  rw [untilIGuar_unfold]
+  iintro ⟨Oa, -⟩ D
+  iapply Obl.assigned_discharged_false k _ $$ Oa D
+
+/-! ### The share and the persistent part
+
+See `docs/adequacy.md`, §4.4. -/
+
+theorem untilIGuar_split {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
+    untilIGuar s N k q c G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers s N k c G₁ G₂ := by
+  rw [untilIGuar_unfold]
+
+/-- A share and the persistent part give the until. -/
+theorem untilIGuar_join {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
+    Obl.assigned k q.half ⊢ untilIGuarPers s N k c G₁ G₂ -∗ untilIGuar s N k q c G₁ G₂ := by
+  rw [untilIGuar_unfold]
+  iintro Oa U
+  iframe Oa U
+
+theorem untilIDoneGuar_elim : untilIDoneGuar k Q ⊢ Q ∗ Obl.discharged k := by
+  rw [untilIDoneGuar_unfold]
+
+section Update
+
+variable [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
 
 /-! ### Allocation -/
 
-section Until
-variable [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
-
-/-- The persistent part of an until on the obligation `k`, held in full, at the level `s`,
-registered with the guarantee of its left formula; half of the assignment is kept. -/
-theorem untilIGuarPers_init {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    Obl.assigned k 1 ⊢ (P ⊨ₜ[s] G₁) -∗ P -∗
-      |={E}=>m Obl.assigned k (Qp.half 1) ∗ untilIGuarPers s N k P G₁ G₂ := by
+/-- The persistent part of an until on the obligation `k`, held in full, with its invariant at
+the label `c` and its left formula `P`, read by the decoder at the label `c₁`: registered at the
+level `s` with the guarantee of `P`; half of the assignment is kept. -/
+theorem untilIGuarPers_init {s : Ordinal.{0}} {c c₁ : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    [RankIn c₁.1 β] {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hc₁ : d c₁ = P)
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) :
+    Obl.assigned k 1 ⊢ guarAt β d s P G₁ -∗ P -∗
+      mupd β d E E iprop(Obl.assigned k (Qp.half 1) ∗ untilIGuarPers s N k c G₁ G₂) := by
+  subst hc₁
   unfold untilIGuarPers
   iintro Oa #HG₁ HP
   icases (Obl.assigned_halves k).mp $$ Oa with ⟨Oa, Oa'⟩
   iapply mupd_read
   iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
-  ihave #C := guarAt_elim s P G₁ h n σ tp g i Ω W FW tc crashed $$ HG₁ [HP HI MI]
+  ihave #C := guarAt_elim s (d c₁) G₁ h n σ tp g i Ω W FW tc crashed $$ HG₁ [HP HI MI]
   · iframe HP HI MI
   icases Obl.assigned_modelInterp_lookup k _ g i Ω W FW n tc crashed $$ [Oa MI] with %hk
   · iframe Oa MI
@@ -202,122 +372,84 @@ theorem untilIGuarPers_init {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Ev
   ihave #EA := modelInterp_eventObl hk $$ MI
   ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
-  imod Obl.inv_alloc_assigned E N k P (untilDischarged s k G₂) $$ Oa' HP with #OI
-  imod temporalInterp_register (.until s N k G₁ G₂) h n σ tp $$ TI [] HI
+  icases (Obl.variant_iff_content k (d c₁) (untilDischarged s k G₂)).1 $$ [Oa' HP]
+    with ⟨#He, HV⟩
+  · iapply (Obl.variant_unfold k _ _).2
+    ileft
+    iframe Oa' HP
+  imod invAt_alloc_label c ↑N $$ [HV] with #Hinv
+  · rw [hc]
+    iexact HV
+  imod regStateFull_register (.until s N k G₁ G₂) h n σ tp $$ TI [] HI
     with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
-    simp only [regEntryInterp]
-    iexists P, c, inferInstance
-    isplitl []
-    · iexact OI
-    · iexact HG₁
-  imod temporalInterp_register (.record s G₁) h n σ tp $$ TI [] HI
-    with ⟨HI, TI, %j', #Hj'⟩
+    iapply regEntryInterp_until_intro n s N k c c₁ G₁ G₂ hc
+    iframe Hinv HG₁
+  imod regStateFull_register (.record s G₁) h n σ tp $$ TI [] HI with ⟨HI, TI, %j', #Hj'⟩
   · iintro %st -
-    simp only [regEntryInterp]
+    unfold regEntryInterp
     iexact C
   imodintro
   iframe HI TI Oa
   iexists j, j', n, (σ, tp, es), i, Ω, fu, o
-  iframe Hj Hj' HE OI EA
+  iframe Hj Hj' HE He Hinv EA
 
-/-- An until on the obligation `k`, held in full, at the level `s`, registered with the
-guarantee of its left formula, given the validity of the guarantee of its right formula. -/
-theorem untilIGuar_init {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hQ : ⊢ Q ⊨ₜ[s] G₂) :
-    Obl.assigned k 1 ⊢ (P ⊨ₜ[s] G₁) -∗ P -∗ |={E}=>m untilIGuar s N k 1 P Q G₁ G₂ := by
+/-- An until on the obligation `k`, held in full, as `untilIGuarPers_init`. -/
+theorem untilIGuar_init {s : Ordinal.{0}} {c c₁ : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    [RankIn c₁.1 β] {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hc₁ : d c₁ = P)
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) :
+    Obl.assigned k 1 ⊢ guarAt β d s P G₁ -∗ P -∗ mupd β d E E (untilIGuar s N k 1 c G₁ G₂) := by
   rw [untilIGuar_unfold]
   iintro Oa #HG₁ HP
-  imod untilIGuarPers_init (G₂ := G₂) $$ Oa HG₁ HP with ⟨Oa, #U⟩
+  imod untilIGuarPers_init hc₁ hc $$ Oa HG₁ HP with ⟨Oa, #U⟩
   imodintro
   iframe Oa U
-  ipureintro
-  exact hQ
 
 /-- The obligation and the until at once: `k` is a new child of `p`, added to the bill of `p`,
-and the formulas and their level are chosen once `k` is known. -/
-theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
-    Par.le (PROP := PROP) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
-      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
-        oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
-        ∀ (E' : CoPset) (N : Namespace) (s : Lv) (P Q : PROP)
-          (G₁ G₂ : TrProp (EventCfg Expr State Event)) (c : _)
-          (_ : Stored (Obl.content k P (untilDischarged s k G₂)) c),
-          ⌜⊢ Q ⊨ₜ[s] G₂⌝ -∗ (P ⊨ₜ[s] G₁) -∗ P -∗ |={E'}=>m untilIGuar s N k 1 P Q G₁ G₂ := by
-  iintro Hl Kp HB
-  imod Obl.new E p K B ℓ μ $$ Hl Kp HB with ⟨%k, %hk, Kp, HB, Kk, Oa, F, #W⟩
+and the formulas, their level and the labels of the content are chosen once `k` is known. -/
+theorem untilIGuar_alloc (p : Parent) (K D : OblIds) (ℓ : Layer) (μ : Measure) :
+    Par.le p ℓ ⊢@{iProp B GF} Par.kids p K -∗ Par.bill p D -∗
+      mupd β d E E iprop(∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗
+        Par.bill p (D.insert k) ∗ oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
+        ∀ (E' : NSet Name) (N : Namespace) (s : Ordinal.{0}) (P : iProp B GF)
+          (G₁ G₂ : TrProp (EventCfg Expr State Event)) (c c₁ : Label Ordinal.{2} B GF U)
+          (_ : RankIn c.1 β) (_ : RankIn c₁.1 β) (_ : d c₁ = P)
+          (_ : d c = Obl.content k P (untilDischarged s k G₂)),
+          guarAt β d s P G₁ -∗ P -∗ mupd β d E' E' (untilIGuar s N k 1 c G₁ G₂)) := by
+  iintro Hl Kp HD
+  imod Obl.new E p K D ℓ μ $$ Hl Kp HD with ⟨%k, %hk, Kp, HD, Kk, Oa, F, #W⟩
   imodintro
   iexists k
   isplitr
   · ipureintro
     exact hk
-  iframe Kp HB Kk F
+  iframe Kp HD Kk F
   isplitr
   · iexact W
-  iintro %E' %N' %s %P' %Q' %G₁ %G₂ %c %_ %hQ HG₁ HP
-  iapply untilIGuar_init hQ $$ Oa HG₁ HP
+  iintro %E' %N' %s %P' %G₁ %G₂ %c %c₁ %_ %_ %hc₁ %hc HG₁ HP
+  iapply untilIGuar_init hc₁ hc $$ Oa HG₁ HP
 
 /-! ### Done untils -/
 
-omit [TemporalRegister_gen Expr State Event PROP] in
 /-- A done until from a fresh obligation: `k`, a childless child of `p`, is discharged at once
 with `Q` at hand. -/
-theorem untilIDoneGuar_init {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)}
-    (p : Parent) (K : OblIds) (hk : k ∈ K) (hQ : ⊢ Q ⊨ₜ[s] G₂) :
+theorem untilIDoneGuar_init (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
-      |={E}=>m untilIDoneGuar s k Q G₂ ∗ Par.kids p (K.erase k) := by
+      mupd β d E E iprop(untilIDoneGuar k Q ∗ Par.kids p (K.erase k)) := by
   rw [untilIDoneGuar_unfold]
   iintro Oa Kp Kk HQ
   imod Obl.discharge_leaf E p K k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
   imodintro
   iframe HQ Kp D
-  ipureintro
-  exact hQ
-
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-theorem untilIDoneGuar_elim {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)} :
-    untilIDoneGuar s k Q G₂ ⊢ Q ∗ Obl.discharged k := by
-  rw [untilIDoneGuar_unfold]
-  iintro ⟨HQ, D, -⟩
-  iframe HQ D
 
 /-! ### Discharge -/
 
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-/-- Opening the invariant of an until held in full: its content with the whole assignment of
-`k`; after the closing, the half of the assignment kept rebuilds the until. -/
-theorem untilIGuar_acc_assigned {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
-    untilIGuar s N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> (Obl.assigned k 1 ∗ P) ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗
-      (Obl.variant k P (untilDischarged s k G₂) ={E \ ↑N, E}=∗
-        Obl.assigned k (Qp.half 1) -∗ untilIGuar s N k 1 P Q G₁ G₂) := by
-  rw [untilIGuar_unfold]
-  iintro ⟨Oa, %hQ, #U⟩
-  ihave #OI := untilIGuarPers_inv s N k P G₁ G₂ $$ U
-  imod Obl.inv_acc_assigned E N k P (untilDischarged s k G₂) hN $$ OI with H
-  icases H $$ %(Qp.half 1) Oa with ⟨H, ACC⟩
-  imodintro
-  isplitl [H]
-  · icases H with ⟨Oa₁, Oa₂, HP⟩
-    iframe HP
-    iapply (Obl.assigned_halves k).mpr
-    iframe Oa₁ Oa₂
-  isplitr
-  · ipureintro
-    exact hQ
-  iintro V
-  imod ACC $$ V with -
-  imodintro
-  iintro Oa
-  iframe Oa U
-  ipureintro
-  exact hQ
-
 /-- The record of the right formula of a discharged obligation at the current position,
 registered from `Q`, which is given back. -/
-theorem untilIGuar_record_discharged {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)}
-    (E : CoPset) :
-    (Q ⊨ₜ[s] G₂) ⊢ Obl.discharged k -∗ Q -∗ |={E}=>m Q ∗ untilDischarged s k G₂ := by
+theorem untilIGuar_record_discharged {s : Ordinal.{0}} {G₂ : TrProp (EventCfg Expr State Event)}
+    (E : NSet Name) :
+    guarAt β d s Q G₂ ⊢ Obl.discharged k -∗ Q -∗
+      mupd β d E E iprop(Q ∗ untilDischarged s k G₂) := by
   iintro #HG₂ #D HQ
   iapply mupd_read
   iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
@@ -327,24 +459,23 @@ theorem untilIGuar_record_discharged {s : Lv} {G₂ : TrProp (EventCfg Expr Stat
   · iframe D MI
   ihave #EF := modelInterp_eventObl hkd $$ MI
   iframe MI
-  imod temporalInterp_register (.record s G₂) h n σ tp $$ TI [] HI
-    with ⟨HI, TI, %j, #Hj⟩
+  imod regStateFull_register (.record s G₂) h n σ tp $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
-    simp only [regEntryInterp]
+    unfold regEntryInterp
     iexact TQ
   imodintro
   iframe HI TI HQ
-  iunfold untilDischarged
+  unfold untilDischarged
   iexists n, i, j, Ω
   iframe EF Hj
 
 /-- The discharge of an until whose invariant is open, at any mask, with `Q`, which is given back
 with the content that closes the invariant. -/
-theorem untilIGuar_discharge_opened {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)}
-    (E : CoPset) (p : Parent) (K : OblIds) (hk : k ∈ K) :
-    (Q ⊨ₜ[s] G₂) ⊢ Obl.assigned k 1 -∗ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
-      |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k ∗
-        Obl.variant k P (untilDischarged s k G₂) := by
+theorem untilIGuar_discharge_opened {s : Ordinal.{0}} {G₂ : TrProp (EventCfg Expr State Event)}
+    (E : NSet Name) (p : Parent) (K : OblIds) (hk : k ∈ K) :
+    guarAt β d s Q G₂ ⊢ Obl.assigned k 1 -∗ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+      mupd β d E E iprop(Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k ∗
+        Obl.variant k P (untilDischarged s k G₂)) := by
   iintro #HG₂ Oa Kp Kk HQ
   imod Obl.discharge_leaf E p K k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
   imod untilIGuar_record_discharged E $$ HG₂ D HQ with ⟨HQ, #R⟩
@@ -354,42 +485,41 @@ theorem untilIGuar_discharge_opened {s : Lv} {G₂ : TrProp (EventCfg Expr State
   iright
   iframe D R
 
-/-- Discharge: `P` is taken out, and once `Q` holds the until becomes a done until. -/
-theorem untilIGuar_discharge_done {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
-    untilIGuar s N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> (P ∗
+/-- Discharge, given the guarantee of the right formula `Q`: `P` is taken out, and once `Q`
+holds the until becomes a done until. -/
+theorem untilIGuar_discharge_done {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
+    [RankIn c.1 β] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (hN : ↑N ⊆ E) :
+    untilIGuar s N k 1 c G₁ G₂ ⊢ guarAt β d s Q G₂ -∗ fupd β d E (E \ ↑N) iprop(P ∗
       ∀ (p : Parent) (Kp : OblIds), ⌜k ∈ Kp⌝ → Par.kids p Kp -∗ oblKids k ∅ -∗ Q -∗
-        ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
-          (untilIDoneGuar s k Q G₂ ∗ Par.kids p (Kp.erase k))) := by
-  iintro U
-  imod untilIGuar_acc_assigned hN $$ U with ⟨H, %hQ, ACC⟩
+        ∀ E' : NSet Name, mupd β d E' E' (fupd β d (E \ ↑N) E
+          iprop(untilIDoneGuar k Q ∗ Par.kids p (Kp.erase k)))) := by
+  iintro U #HG₂
+  imod untilIGuar_acc_assigned hc hN $$ U with ⟨⟨Oa, HP⟩, ACC⟩
   imodintro
-  icases H with ⟨Oa, HP⟩
   iframe HP
   iintro %p %Kp %hk Kp Kk HQ %E'
-  imod untilIGuar_discharge_opened (P := P) E' p Kp hk $$ [] Oa Kp Kk HQ
+  imod untilIGuar_discharge_opened (P := P) E' p Kp hk $$ HG₂ Oa Kp Kk HQ
     with ⟨HQ, Kp, #D, V⟩
-  · iapply hQ
   imodintro
   imod ACC $$ V with -
   imodintro
   iframe Kp
-  iunfold untilIDoneGuar
+  rw [untilIDoneGuar_unfold]
   iframe HQ D
-  ipureintro
-  exact hQ
 
-/-- Discharge: `P` is taken out, and once `Q` holds `k` is discharged and `Q` is given back. -/
-theorem untilIGuar_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
-    untilIGuar s N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> (P ∗
+/-- Discharge, given the guarantee of the right formula `Q`: `P` is taken out, and once `Q`
+holds `k` is discharged and `Q` is given back. -/
+theorem untilIGuar_discharge {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (hN : ↑N ⊆ E) :
+    untilIGuar s N k 1 c G₁ G₂ ⊢ guarAt β d s Q G₂ -∗ fupd β d E (E \ ↑N) iprop(P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
-        ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
-          (Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
-  iintro U
-  imod untilIGuar_discharge_done hN $$ U with H
+        ∀ E' : NSet Name, mupd β d E' E' (fupd β d (E \ ↑N) E
+          iprop(Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k))) := by
+  iintro U #HG₂
+  imod untilIGuar_discharge_done hc hN $$ U HG₂ with ⟨HP, H⟩
   imodintro
-  icases H with ⟨HP, H⟩
   iframe HP
   iintro %p %K %hk Kp Kk HQ %E'
   imod H $$ %p %K %hk Kp Kk HQ %E' with H
@@ -399,328 +529,33 @@ theorem untilIGuar_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State E
   icases untilIDoneGuar_elim $$ D with ⟨HQ, Dk⟩
   iframe HQ Kp Dk
 
-/-- Discharge with the right formula at hand, in one model update; the left formula, which the
-until held, is given back with the right one. -/
-theorem untilIGuar_discharge_mupd {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (p : Parent) (Kp : OblIds) (hN : ↑N ⊆ E)
-    (hk : k ∈ Kp) :
-    Par.kids p Kp ⊢ oblKids k ∅ -∗ untilIGuar s N k 1 P Q G₁ G₂ -∗ Q -∗
-      |={E}=>m P ∗ Q ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k := by
-  iintro Kp Kk HU HQ
-  imod untilIGuar_discharge hN $$ HU with ⟨HP, HU⟩
+/-- Discharge with the right formula at hand and its guarantee, in one model update; the left
+formula, which the until held, is given back with the right one. -/
+theorem untilIGuar_discharge_mupd {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (p : Parent) (Kp : OblIds)
+    (hN : ↑N ⊆ E) (hk : k ∈ Kp) :
+    Par.kids p Kp ⊢ oblKids k ∅ -∗ untilIGuar s N k 1 c G₁ G₂ -∗ guarAt β d s Q G₂ -∗ Q -∗
+      mupd β d E E iprop(P ∗ Q ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k) := by
+  iintro Kp Kk HU #HG₂ HQ
+  imod untilIGuar_discharge hc hN $$ HU HG₂ with ⟨HP, HU⟩
   imod HU $$ %p %Kp %hk Kp Kk HQ %(E \ ↑N) with HU
   imod HU with ⟨HQ, Kp, D⟩
   imodintro
   iframe HP HQ Kp D
 
-/-! ### Sets of untils
-
-A set of untils opened at once, and a forest of them discharged in one model update. The
-contents of the set share their level. -/
-
-section Sets
-open BigSepS LawfulSet
-variable {S : OblIds} {E' : CoPset} {N : OblId → Namespace} {P Q : OblId → PROP}
-
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-/-- Opening the invariants of a finite set of untils held in full, whose namespaces are pairwise
-disjoint and outside `E'`, with one closing for all. -/
-theorem untilIGuar_acc_assigned_set {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
-    {c : OblId → K} [∀ k, Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) (c k)]
-    (hE' : E' ⊆ E)
-    (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
-    (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
-    ([∗set] k ∈ S, untilIGuar s (N k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E'}=>
-      ([∗set] k ∈ S, (Obl.assigned k 1 ∗ P k) ∗ ⌜⊢ Q k ⊨ₜ[s] G₂ k⌝) ∗
-      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k))) ={E', E}=∗
-        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
-          untilIGuar s (N k) k 1 (P k) (Q k) (G₁ k) (G₂ k))) := by
-  induction S using FiniteSet.set_ind generalizing E with
-  | hemp =>
-    iintro -
-    iapply fupd_mask_intro hE'
-    iintro Hclose
-    isplitr
-    · iapply bigSepS_empty.2
-      iempintro
-    · iintro -
-      imod Hclose with -
-      imodintro
-      iapply bigSepS_empty.2
-      iempintro
-  | hadd x T hx ih =>
-    have hNx' := hN x (mem_insert.2 (.inl rfl))
-    have hNx : ↑(N x) ⊆ E := fun p hp => (mem_diff.1 (hNx' p hp)).1
-    have hE'x : E' ⊆ E \ ↑(N x) := fun p hp =>
-      mem_diff.2 ⟨hE' p hp, fun hpN => (mem_diff.1 (hNx' p hpN)).2 hp⟩
-    have hNT : ∀ k, k ∈ T → ↑(N k) ⊆ (E \ ↑(N x)) \ E' := fun k hk p hp => by
-      have hkx : k ≠ x := fun h => hx (h ▸ hk)
-      have hp' := mem_diff.1 (hN k (mem_insert_of_mem hk) p hp)
-      exact mem_diff.2 ⟨mem_diff.2 ⟨hp'.1, fun hpN =>
-        hdisj k x (mem_insert_of_mem hk) (mem_insert.2 (.inl rfl)) hkx p ⟨hp, hpN⟩⟩, hp'.2⟩
-    have hdisjT : ∀ k k', k ∈ T → k' ∈ T → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k') :=
-      fun k k' hk hk' => hdisj k k' (mem_insert_of_mem hk) (mem_insert_of_mem hk')
-    iintro Us
-    icases (bigSepS_insert hx).1 $$ Us with ⟨U, Us⟩
-    imod untilIGuar_acc_assigned hNx $$ U with ⟨H₁, %hQ, ACC⟩
-    imod ih hE'x hNT hdisjT $$ Us with ⟨H, ACCs⟩
-    imodintro
-    isplitl [H₁ H]
-    · iapply (bigSepS_insert hx).2
-      iframe H₁ H
-      ipureintro
-      exact hQ
-    · iintro Vs
-      icases (bigSepS_insert hx).1 $$ Vs with ⟨V, Vs⟩
-      imod ACCs $$ Vs with Ws
-      imod ACC $$ V with W
-      imodintro
-      iapply (bigSepS_insert hx).2
-      iframe W Ws
-
-/-- The masks of the namespaces `N₀.@k` below `N₀`, opened from `E` to `E \ ↑N₀`. -/
-theorem ndot_masks {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
-    E \ ↑N₀ ⊆ E ∧ (∀ k : OblId, ↑(N₀.@k) ⊆ E \ (E \ ↑N₀)) ∧
-      ∀ k k' : OblId, k ≠ k' → (↑(N₀.@k) : CoPset) ## ↑(N₀.@k') :=
-  ⟨diff_subset_left, fun k p hp => mem_diff.2 ⟨hN p (nclose_subseteq N₀ k p hp),
-    fun h => (mem_diff.1 h).2 (nclose_subseteq N₀ k p hp)⟩,
-    fun _ _ hkk' => ndot_ne_disjoint N₀ hkk'⟩
-
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-/-- The opening of a set of untils whose namespaces `N₀.@k` lie below `N₀`. -/
-theorem untilIGuar_acc_assigned_set_ndot {s : Lv} {G₁ G₂ : OblId → TrProp
-    (EventCfg Expr State Event)}
-    {c : OblId → K} [∀ k, Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) (c k)]
-    {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
-    ([∗set] k ∈ S, untilIGuar s (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
-      ([∗set] k ∈ S, (Obl.assigned k 1 ∗ P k) ∗ ⌜⊢ Q k ⊨ₜ[s] G₂ k⌝) ∗
-      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k)))
-        ={E \ ↑N₀, E}=∗
-        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
-          untilIGuar s (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k))) :=
-  have ⟨hE', hNk, hdisj⟩ := ndot_masks hN
-  untilIGuar_acc_assigned_set hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
-
-/-- The records of the right formulas of a set of discharged obligations, from one resource `X`,
-given back, that implies each of them by its own wand (`OblIds.bigSepS_wand_intro` builds the
-wands from a lemma). -/
-theorem untilIGuar_record_discharged_set {s : Lv}
-    {G₂ : OblId → TrProp (EventCfg Expr State Event)} (E : CoPset) {X : PROP} :
-    ([∗set] k ∈ S, (Q k ⊨ₜ[s] G₂ k) ∗ Obl.discharged k ∗ (X -∗ Q k)) ⊢ X -∗
-      |={E}=>m X ∗ [∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
-  induction S using FiniteSet.set_ind with
-  | hemp =>
-    iintro - HX
-    imodintro
-    iframe HX
-    iapply bigSepS_empty.2
-    iempintro
-  | hadd x T hx ih =>
-    iintro Hs HX
-    icases (bigSepS_insert hx).1 $$ Hs with ⟨⟨#HG₂, #D, HXQ⟩, Hs⟩
-    ihave #HG : (iprop(X ∗ (X -∗ Q x)) ⊨ₜ[s] G₂ x) $$ []
-    · iapply guarAt_mono (P := Q x) $$ [] HG₂
-      iintro !> ⟨HX, HXQ⟩
-      iapply HXQ $$ HX
-    imod untilIGuar_record_discharged E $$ HG D [HX HXQ] with ⟨⟨HX, -⟩, #R⟩
-    · iframe HX HXQ
-    imod ih $$ Hs HX with ⟨HX, Vs⟩
-    imodintro
-    iframe HX
-    iapply (bigSepS_insert hx).2
-    iframe Vs
-    iapply (Obl.variant_unfold x (P x) _).2
-    iright
-    iframe D R
-
-/-- The discharge of a forest of untils whose invariants are open, in one model update at any
-mask, with one resource `X`, given back, that implies each right formula by its own wand. -/
-theorem untilIGuar_discharge_opened_forest {s : Lv}
-    {G₂ : OblId → TrProp (EventCfg Expr State Event)} (E : CoPset)
-    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds)
-    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
-    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
-    {X : PROP} :
-    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
-      ([∗set] k ∈ S, (Q k ⊨ₜ[s] G₂ k) ∗ Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗
-        X -∗
-        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p (K p \ S)) ∗
-          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
-  iintro Hps HS HX
-  icases bigSepS_sep.1 $$ HS with ⟨#HG, HS⟩
-  icases (bigSepS_mono_of_forall fun _ => sep_assoc.2).trans bigSepS_sep.1 $$ HS with ⟨HS, HXQ⟩
-  imod Obl.discharge_forest E ps K S kids hclosed hcovered $$ Hps [HS] with ⟨Hps, #HD⟩
-  · iapply bigSepS_mono_of_forall (fun _ => sep_comm.1) $$ HS
-  imod untilIGuar_record_discharged_set (P := P) E $$ [HXQ] HX with ⟨HX, HV⟩
-  · iapply bigSepS_sep.2
-    isplitr
-    · iexact HG
-    iapply bigSepS_sep.2
-    iframe HD HXQ
-  imodintro
-  iframe HX Hps
-  iapply bigSepS_sep.2
-  iframe HD HV
-
-/-- The discharge of a forest of untils whose invariants are open, where the parents `ps` end
-without children. -/
-theorem untilIGuar_discharge_opened_forest_all {s : Lv}
-    {G₂ : OblId → TrProp (EventCfg Expr State Event)} (E : CoPset)
-    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S)
-    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
-    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
-    {X : PROP} :
-    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
-      ([∗set] k ∈ S, (Q k ⊨ₜ[s] G₂ k) ∗ Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗
-        X -∗
-        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p ∅) ∗
-          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
-  iintro Hps HS HX
-  imod untilIGuar_discharge_opened_forest (P := P) E ps K kids hclosed hcovered
-    $$ Hps HS HX with ⟨HX, Hps, HV⟩
-  imodintro
-  iframe HX HV
-  iapply BigSepL.bigSepL_mono ?_ $$ Hps
-  intro _ p hp
-  have hp' := hK p (List.mem_of_getElem? hp)
-  rw [eq_empty_iff.2 fun y hy => (mem_diff.1 hy).2 (hp' y (mem_diff.1 hy).1)]
-
-/-- The discharge of a forest of untils whose invariants are open, below the threads `js`, which
-end without children. -/
-theorem untilIGuar_discharge_opened_forest_threads {s : Lv}
-    {G₂ : OblId → TrProp (EventCfg Expr State Event)}
-    (E : CoPset) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
-    (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
-    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
-    {X : PROP} :
-    ([∗list] j ∈ js, thKids j (K j)) ⊢
-      ([∗set] k ∈ S, (Q k ⊨ₜ[s] G₂ k) ∗ Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗
-        X -∗
-        |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗
-          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
-  let K' : Parent → OblIds := fun p => match p with
-    | .thread j => K j
-    | .obl _ => ∅
-  have h := untilIGuar_discharge_opened_forest_all (P := P) (Q := Q) (s := s) (G₂ := G₂) (X := X) E
-    (js.map .thread) K' kids
-    (fun p hp => by
-      obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hp
-      exact hK j hj)
-    hclosed
-    (fun x hx => (hcovered x hx).imp_left fun ⟨j, hj, hxj⟩ =>
-      ⟨.thread j, List.mem_map_of_mem hj, hxj⟩)
-  rw [BigSepL.bigSepL_map, BigSepL.bigSepL_map] at h
-  exact h
-
-end Sets
-
-/-! ### Access -/
-
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-theorem untilIGuar_discharged_false {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    untilIGuar s N k q P Q G₁ G₂ ⊢ Obl.discharged k -∗ False := by
-  rw [untilIGuar_unfold]
-  iintro ⟨Oa, -⟩ D
-  iapply Obl.assigned_discharged_false k _ $$ Oa D
-
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-theorem untilIGuar_acc {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
-    untilIGuar s N k q P Q G₁ G₂ ⊢
-      |={E, E \ ↑N}=> (P ∗ (P ={E \ ↑N, E}=∗ untilIGuar s N k q P Q G₁ G₂)) := by
-  rw [untilIGuar_unfold]
-  iintro ⟨Oa, %hQ, #U⟩
-  ihave #OI := untilIGuarPers_inv s N k P G₁ G₂ $$ U
-  imod Obl.inv_acc_assigned E N k P (untilDischarged s k G₂) hN $$ OI with H
-  icases H $$ %q.half Oa with ⟨H, ACC⟩
-  imodintro
-  icases H with ⟨Oa, Oa₂, HP⟩
-  iframe HP
-  iintro HP
-  imod ACC $$ [Oa₂ HP] with -
-  · iapply (Obl.variant_unfold k _ _).2
-    ileft
-    iframe Oa₂ HP
-  imodintro
-  iframe Oa U
-  ipureintro
-  exact hQ
-
-/-! ### The share and the persistent part
-
-See `docs/adequacy.md`, §4.4. -/
-
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-theorem untilIGuar_split {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    untilIGuar s N k q P Q G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers s N k P G₁ G₂ := by
-  rw [untilIGuar_unfold]
-  iintro ⟨Oa, -, U⟩
-  iframe Oa U
-
-omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
-/-- A share and the persistent part give the until, with the validity of the guarantee of the
-right formula. -/
-theorem untilIGuar_join {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hQ : ⊢ Q ⊨ₜ[s] G₂) :
-    Obl.assigned k q.half ⊢ untilIGuarPers s N k P G₁ G₂ -∗ untilIGuar s N k q P Q G₁ G₂ := by
-  rw [untilIGuar_unfold]
-  iintro Oa U
-  iframe Oa U
-  ipureintro
-  exact hQ
-
-omit [Level Lv] [TemporalInterp_gen Expr State Event PROP]
-  [TemporalRegister_gen Expr State Event PROP]
-  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-/-- Opening the invariant of an until from its persistent part and a share of the assignment,
-which is given back: the invariant is pending, with its half of the assignment and the left
-formula. -/
-theorem untilIGuarPers_acc_assigned {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
-    untilIGuarPers s N k P G₁ G₂ ⊢ Obl.assigned k q -∗ |={E, E \ ↑N}=>
-      (Obl.assigned k (Qp.half 1) ∗ P) ∗ Obl.assigned k q ∗
-      (Obl.variant k P (untilDischarged s k G₂) ={E \ ↑N, E}=∗ True) := by
-  iintro #U Oa
-  ihave #OI := untilIGuarPers_inv s N k P G₁ G₂ $$ U
-  imod Obl.inv_acc_assigned E N k P (untilDischarged s k G₂) hN $$ OI with H
-  icases H $$ %q Oa with ⟨⟨Oa, Oa₂, HP⟩, Hclose⟩
-  imodintro
-  iframe Oa Oa₂ HP
-  iintro V
-  iapply Hclose $$ V
-
-omit [Level Lv] [TemporalInterp_gen Expr State Event PROP]
-  [TemporalRegister_gen Expr State Event PROP]
-  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-/-- Reading the left formula of an until from its persistent part and a share, which is given
-back at once, with the closing. -/
-theorem untilIGuarPers_acc {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
-    untilIGuarPers s N k P G₁ G₂ ⊢ Obl.assigned k q -∗
-      |={E, E \ ↑N}=> Obl.assigned k q ∗ (P ∗ (P ={E \ ↑N, E}=∗ True)) := by
-  iintro #U Oa
-  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨⟨Oa₂, HP⟩, Oa, Hclose⟩
-  imodintro
-  iframe Oa HP
-  iintro HP
-  iapply Hclose
-  iapply (Obl.variant_unfold k P _).2
-  ileft
-  iframe HP Oa₂
-
 /-- The discharge of an until from its persistent part, the user's half and the children, at
 once, with a resource `R` that guarantees the right reading at the until's level and is given
 back; the left formula is dropped. -/
-theorem untilIGuarPers_discharge_drop {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] {R : PROP} (p : Parent)
+theorem untilIGuarPers_discharge_drop {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
+    [RankIn c.1 β] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) {R : iProp B GF} (p : Parent)
     (Kp : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ Kp) :
-    untilIGuarPers s N k P G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids p Kp -∗
-      oblKids k ∅ -∗ (R ⊨ₜ[s] G₂) -∗ R -∗
-      |={E}=>m R ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k := by
+    untilIGuarPers s N k c G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids p Kp -∗
+      oblKids k ∅ -∗ guarAt β d s R G₂ -∗ R -∗
+      mupd β d E E iprop(R ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k) := by
   iintro #U Oa Kp Kk #HG₂ HR
-  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨⟨Oa₂, -⟩, Oa, Hclose⟩
+  imod untilIGuarPers_acc_assigned hc hN $$ U Oa with ⟨⟨Oa₂, -⟩, Oa, Hclose⟩
   ihave Oa := (Obl.assigned_halves k).2 $$ [Oa Oa₂]
   · iframe Oa Oa₂
   imod Obl.discharge_leaf (E \ ↑N) p Kp k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
@@ -735,14 +570,15 @@ theorem untilIGuarPers_discharge_drop {s : Lv} {G₁ G₂ : TrProp (EventCfg Exp
 /-- The discharge of an until from its persistent part and the user's half, in the shape of a
 step: the left formula is returned, then the obligation is discharged with a resource `R` that
 guarantees the right reading at the until's level, which is given back. -/
-theorem untilIGuarPers_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] {R : PROP} (hN : ↑N ⊆ E) :
-    untilIGuarPers s N k P G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ (R ⊨ₜ[s] G₂) -∗
-      |={E, E \ ↑N}=> (P ∗ ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗
-        oblKids k ∅ -∗ R -∗ ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
-          (R ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
+theorem untilIGuarPers_discharge {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [RankIn c.1 β]
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hc : d c = Obl.content k P (untilDischarged s k G₂)) {R : iProp B GF} (hN : ↑N ⊆ E) :
+    untilIGuarPers s N k c G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ guarAt β d s R G₂ -∗
+      fupd β d E (E \ ↑N) iprop(P ∗ ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗
+        oblKids k ∅ -∗ R -∗ ∀ E' : NSet Name, mupd β d E' E' (fupd β d (E \ ↑N) E
+          iprop(R ∗ Par.kids p (K.erase k) ∗ Obl.discharged k))) := by
   iintro #U Oa #HG₂
-  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨⟨Oa₂, HP⟩, Oa, Hclose⟩
+  imod untilIGuarPers_acc_assigned hc hN $$ U Oa with ⟨⟨Oa₂, HP⟩, Oa, Hclose⟩
   imodintro
   iframe HP
   iintro %p %K %hk Kp Kk HR %E'
@@ -754,160 +590,7 @@ theorem untilIGuarPers_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr Sta
   imodintro
   iframe HR Kp D
 
-omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
-  [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
-  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-/-- Opening the invariants of a finite set of untils, whose namespaces are pairwise disjoint and
-outside `E'`, from their persistent parts, each with a label of its content, and the users'
-halves: the whole assignments, the left formulas dropped, and one closing for all. -/
-theorem untilIGuarPers_acc_assigned_set_exists {S : OblIds} {E' : CoPset}
-    {N : OblId → Namespace} {P : OblId → PROP} {s : Lv}
-    {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)} (hE' : E' ⊆ E)
-    (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
-    (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
-    ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
-      ∃ (c : K) (_ : Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) c),
-        untilIGuarPers s (N k) k (P k) (G₁ k) (G₂ k)) ⊢ |={E, E'}=>
-      ([∗set] k ∈ S, Obl.assigned k 1) ∗
-      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k))) ={E', E}=∗ True) := by
-  open BigSepS LawfulSet in
-  induction S using FiniteSet.set_ind generalizing E with
-  | hemp =>
-    iintro -
-    iapply fupd_mask_intro hE'
-    iintro Hclose
-    isplitr
-    · iapply bigSepS_empty.2
-      iempintro
-    · iintro -
-      imod Hclose with -
-      imodintro
-      itrivial
-  | hadd x T hx ih =>
-    have hNx' := hN x (mem_insert.2 (.inl rfl))
-    have hNx : ↑(N x) ⊆ E := fun p hp => (mem_diff.1 (hNx' p hp)).1
-    have hE'x : E' ⊆ E \ ↑(N x) := fun p hp =>
-      mem_diff.2 ⟨hE' p hp, fun hpN => (mem_diff.1 (hNx' p hpN)).2 hp⟩
-    have hNT : ∀ k, k ∈ T → ↑(N k) ⊆ (E \ ↑(N x)) \ E' := fun k hk p hp => by
-      have hkx : k ≠ x := fun h => hx (h ▸ hk)
-      have hp' := mem_diff.1 (hN k (mem_insert_of_mem hk) p hp)
-      exact mem_diff.2 ⟨mem_diff.2 ⟨hp'.1, fun hpN =>
-        hdisj k x (mem_insert_of_mem hk) (mem_insert.2 (.inl rfl)) hkx p ⟨hp, hpN⟩⟩, hp'.2⟩
-    have hdisjT : ∀ k k', k ∈ T → k' ∈ T → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k') :=
-      fun k k' hk hk' => hdisj k k' (mem_insert_of_mem hk) (mem_insert_of_mem hk')
-    iintro Us
-    icases (bigSepS_insert hx).1 $$ Us with ⟨⟨Oa, %c, %hc, #U⟩, Us⟩
-    imod untilIGuarPers_acc_assigned hNx $$ U Oa with ⟨⟨Oa₂, -⟩, Oa, Hclose⟩
-    imod ih hE'x hNT hdisjT $$ Us with ⟨H, ACCs⟩
-    imodintro
-    isplitl [Oa Oa₂ H]
-    · iapply (bigSepS_insert hx).2
-      iframe H
-      iapply (Obl.assigned_halves x).2
-      iframe Oa Oa₂
-    · iintro Vs
-      icases (bigSepS_insert hx).1 $$ Vs with ⟨V, Vs⟩
-      imod ACCs $$ Vs with -
-      iapply Hclose $$ V
-
-omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
-  [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
-  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-/-- `untilIGuarPers_acc_assigned_set_exists` for namespaces `N₀.@k` below `N₀`. -/
-theorem untilIGuarPers_acc_assigned_set_ndot_exists {S : OblIds} {N₀ : Namespace}
-    {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
-    (hN : ↑N₀ ⊆ E) :
-    ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
-      ∃ (c : K) (_ : Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) c),
-        untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
-      ([∗set] k ∈ S, Obl.assigned k 1) ∗
-      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k)))
-        ={E \ ↑N₀, E}=∗ True) :=
-  have ⟨hE', hNk, hdisj⟩ := ndot_masks hN
-  untilIGuarPers_acc_assigned_set_exists hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
-
-omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
-  [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
-  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-/-- Opening the invariants of a finite set of untils whose namespaces `N₀.@k` lie below `N₀`,
-from their persistent parts and the users' halves: the whole assignments, the left formulas
-dropped, and one closing for all. -/
-theorem untilIGuarPers_acc_assigned_set_ndot {S : OblIds} {N₀ : Namespace}
-    {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
-    {c : OblId → K} [∀ k, Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) (c k)]
-    (hN : ↑N₀ ⊆ E) :
-    ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
-      untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
-      ([∗set] k ∈ S, Obl.assigned k 1) ∗
-      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k)))
-        ={E \ ↑N₀, E}=∗ True) := by
-  iintro Us
-  iapply untilIGuarPers_acc_assigned_set_ndot_exists (P := P) (G₁ := G₁) (G₂ := G₂) hN
-  iapply BigSepS.bigSepS_mono_of_forall ?_ $$ Us
-  intro k
-  iintro ⟨Oa, #U⟩
-  iframe Oa
-  iexists c k, inferInstance
-  iexact U
-
-/-- The discharge of a forest of untils below the threads `js` from their persistent parts, each
-with a label of its content, in one model update; the threads end without children. -/
-theorem untilIGuarPers_discharge_forest_threads_exists {S : OblIds} {N₀ : Namespace}
-    {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
-    (hN : ↑N₀ ⊆ E) (js : List ThreadId) (Kj : ThreadId → OblIds) (kids : OblId → OblIds)
-    (hK : ∀ j, j ∈ js → Kj j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
-    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ Kj j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
-    {X : PROP} :
-    ([∗list] j ∈ js, thKids j (Kj j)) ⊢
-      ([∗set] k ∈ S, (X ⊨ₜ[s] G₂ k) ∗ Obl.assigned k (Qp.half 1) ∗ oblKids k (kids k) ∗
-        ∃ (c : K) (_ : Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) c),
-          untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) -∗ X -∗
-      |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
-  iintro Hjs HS HX
-  icases BigSepS.bigSepS_sep.1 $$ HS with ⟨#HG, HS⟩
-  icases (BigSepS.bigSepS_mono_of_forall fun _ => sep_assoc.2.trans
-    (sep_mono_left sep_comm.1 |>.trans sep_assoc.1)).trans BigSepS.bigSepS_sep.1 $$ HS
-    with ⟨HK, HU⟩
-  imod untilIGuarPers_acc_assigned_set_ndot_exists hN $$ HU with ⟨HA, Hclose⟩
-  imod Obl.discharge_forest_threads (E \ ↑N₀) js Kj S kids hK hclosed hcovered $$ Hjs [HK HA]
-    with ⟨Hjs, #HD⟩
-  · iapply BigSepS.bigSepS_sep.2
-    iframe HK HA
-  imod untilIGuar_record_discharged_set (P := P) (Q := fun _ => X) (E \ ↑N₀) $$ [] HX
-    with ⟨HX, HV⟩
-  · iapply BigSepS.bigSepS_sep.2
-    iframe HG
-    iapply BigSepS.bigSepS_sep.2
-    iframe HD
-    iapply OblIds.bigSepS_wand_intro fun _ _ => .rfl
-  imod Hclose $$ HV with -
-  imodintro
-  iframe HX Hjs HD
-
-/-- `untilIGuarPers_discharge_forest_threads_exists` with the contents' labels found by instance
-search. -/
-theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
-    {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
-    {c : OblId → K} [∀ k, Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) (c k)]
-    (hN : ↑N₀ ⊆ E) (js : List ThreadId) (Kj : ThreadId → OblIds) (kids : OblId → OblIds)
-    (hK : ∀ j, j ∈ js → Kj j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
-    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ Kj j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
-    {X : PROP} :
-    ([∗list] j ∈ js, thKids j (Kj j)) ⊢
-      ([∗set] k ∈ S, (X ⊨ₜ[s] G₂ k) ∗ Obl.assigned k (Qp.half 1) ∗ oblKids k (kids k) ∗
-        untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) -∗ X -∗
-      |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
-  iintro Hjs HS HX
-  iapply untilIGuarPers_discharge_forest_threads_exists (P := P) (s := s) (G₁ := G₁) (G₂ := G₂)
-    hN js Kj kids hK hclosed hcovered $$ Hjs [HS] HX
-  iapply BigSepS.bigSepS_mono_of_forall ?_ $$ HS
-  intro k
-  iintro ⟨#HG, Oa, Kk, #U⟩
-  iframe HG Oa Kk
-  iexists c k, inferInstance
-  iexact U
-
-end Until
+end Update
 
 end Rules
 
