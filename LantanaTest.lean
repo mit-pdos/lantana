@@ -25,6 +25,10 @@ public import LantanaTest.ProgramLogic.WeakestPre.CallSpec
 public import LantanaTest.ProgramLogic.TraceCells
 public import LantanaTest.ProgramLogic.History
 public import LantanaTest.ProgramLogic.Registry
+public import LantanaTest.ProgramLogic.Obligations.Defs
+public import LantanaTest.ProgramLogic.Record
+public import LantanaTest.ProgramLogic.Temporal
+public import LantanaTest.ProgramLogic.ModelUpdate
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang
