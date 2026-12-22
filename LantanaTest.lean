@@ -104,6 +104,7 @@ public import LantanaTest.ToyMach.Safety
 public import LantanaTest.ToyMach.Liveness
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
+public import LantanaTest.Extensions.GuaranteeSaved
 public import LantanaTest.Extensions.CrashRegistry.Basic
 public import LantanaTest.Extensions.CrashRegistry.Operations
 public import LantanaTest.Extensions.CrashRegistry.Crash
