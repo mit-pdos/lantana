@@ -72,13 +72,9 @@ private theorem container_unit (k : OblId) (ℓ : Layer) (d : Depth) :
     ⟨by depth_lt, trivial, by depth_lt⟩ $$ HB with HB
   icases (Budget.paid_seq _ _).1 $$ HB with ⟨HB, HP⟩
   icases (Budget.paid_seq _ _).1 $$ HP with ⟨HS, HU⟩
-  ihave HB := (Budget.paid_call _).1 $$ HB
   imod Budget.enter $$ HB with HGas
   imodintro
-  iframe HGas
-  isplitl [HS]
-  · iapply (Budget.paid_steps_one).1 $$ HS
-  iapply (Budget.paid_call _).1 $$ HU
+  iframe HGas HS HU
 
 end Containers
 
@@ -181,7 +177,6 @@ theorem runTask_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       simp only [Bool.false_eq_true, ↓reduceIte]
       icases Hb with ⟨HKi, HD⟩
       gas_pures
-      ihave Ft := (Budget.fund_fuel μt).1 $$ Ft
       iapply Sig.glwp_mupd
       lwp_apply Task.knownRuns_run G ℓt μt f a B i (D.insert g) (.obl g) B $$
         [$Hrun $HKi $HD $Ft $Kg] with %v ⟨HT, HKi, HD, Kg⟩
@@ -208,7 +203,6 @@ theorem runTask_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       imod Budget.seed_fund hlt μt $$ Sng with Fngt
       ihave Ft := Budget.fund_insert ng (D.insert g) μt $$ Fngt Ft
       gas_pures
-      ihave Ft := (Budget.fund_fuel μt).1 $$ Ft
       iapply Sig.glwp_mupd
       lwp_apply Task.knownRuns_run G ℓt μt f a B i ((D.insert g).insert ng) (.obl g) B $$
         [$Hrun $HKi $HD $Ft $Kg] with %v ⟨HT, HKi, HD, Kg⟩
@@ -289,7 +283,7 @@ theorem worker_spec (G : S.Know) (i : ThreadId) (D : OblIds) (ql : Val) (γ : Qu
     lwp_cofix as IH
     ihave ∗HB := Budget.unit_empty 1 workerDepth
     imod Budget.enter_keep (d := runTaskDepth) (by depth_lt) $$ HB with ⟨HB, HGas⟩
-    ihave HS := (Budget.paid_empty ℓ (.steps 1)).trans (Budget.paid_steps_one).1
+    ihave HS := Budget.paid_empty ℓ (.steps 1)
     unfold worker
     gas_step
     lwp_apply runTask_spec 1 Ordinal.zero_lt_one G i ∅ ql γ ℓ 0 false 0 $$
@@ -326,7 +320,6 @@ theorem init_spec (L : Layer) (G : S.Know) (i : ThreadId) (D : OblIds) (ℓ : La
   imod Queue.isQueue_initialize ql γ ℓ (taskElem ℓ) gj $$ Hq Kgj Wgj Agj with ⟨#IQ, Wk⟩
   icases (Budget.paid_seq _ _).1 $$ Pgj with ⟨HGj, HBj⟩
   ihave HGj := (Budget.paid_gas _).1 $$ HGj
-  ihave HBj := (Budget.paid_call _).1 $$ HBj
   gas_pures
   have hsub : ({gj} : OblIds) ⊆ D.insert gj := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz

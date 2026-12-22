@@ -50,6 +50,52 @@ instance clock_hasRank (D : OblIds) (L : Layer) (κ : Cost) {A : Type} {r : A �
     (hwf : WellFounded r) (a : A) : HasRank (clock D L κ hwf a : iProp B GF) Rank.zero := by
   unfold clock; infer_instance
 
+/-- Gas is the fund of a unit for each step. -/
+instance gas_isFund (D : OblIds) (L : Layer) (d : Depth) (μ : Measure) :
+    IsFund (gas D L d μ : iProp B GF) D L (no_index (d.unit * μ)) := ⟨.rfl⟩
+
+/-- The paid gas of a depth is the gas of the size `ℵ`. -/
+instance paid_gas_isFund (D : OblIds) (L : Layer) (d : Depth) :
+    IsFund (paid D L (.gas d) : iProp B GF) D L (no_index (d.unit * ℵ)) := ⟨.rfl⟩
+
+/-- A clock is the fund of a pass for each step down. -/
+instance clock_isFund (D : OblIds) (L : Layer) (κ : Cost) {A : Type} {r : A → A → Prop}
+    (hwf : WellFounded r) (a : A) :
+    IsFund (clock D L κ hwf a : iProp B GF) D L (no_index (κ.measure * ⟪hwf, a⟫)) := ⟨.rfl⟩
+
+-- `P` of `FromAssumption p .in P Q` is an input, which the check of the order of synthesis takes
+-- for an output.
+set_option synthInstance.checkSynthOrder false in
+/-- Gas is another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_gas (p : Bool) (P : iProp B GF) (D : OblIds)
+    (L : Layer) (d : Depth) (μ : Measure) [hP : IsFund P D L (d.unit * μ)] :
+    FromAssumption p .in P (gas D L d μ) :=
+  hP.fromAssumption (gas_isFund D L d μ)
+
+/-- Gas is framed by another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) frame_gas (p : Bool) (R : iProp B GF) (D : OblIds) (L : Layer)
+    (d : Depth) (μ : Measure) [hR : IsFund R D L (d.unit * μ)] : Frame p R (gas D L d μ) emp :=
+  hR.frame (gas_isFund D L d μ)
+
+-- `P` of `FromAssumption p .in P Q` is an input, which the check of the order of synthesis takes
+-- for an output.
+set_option synthInstance.checkSynthOrder false in
+/-- A clock is another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_clock (p : Bool) (P : iProp B GF) (D : OblIds)
+    (L : Layer) (κ : Cost) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
+    [hP : IsFund P D L (κ.measure * ⟪hwf, a⟫)] : FromAssumption p .in P (clock D L κ hwf a) :=
+  hP.fromAssumption (clock_isFund D L κ hwf a)
+
+/-- A clock is framed by another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) frame_clock (p : Bool) (R : iProp B GF) (D : OblIds) (L : Layer)
+    (κ : Cost) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
+    [hR : IsFund R D L (κ.measure * ⟪hwf, a⟫)] : Frame p R (clock D L κ hwf a) emp :=
+  hR.frame (clock_isFund D L κ hwf a)
+
 variable {D : OblIds} {L : Layer}
 
 /-! ## Gas -/

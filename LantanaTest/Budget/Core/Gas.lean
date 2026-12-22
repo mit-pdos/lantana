@@ -49,6 +49,20 @@ example (k : OblId) (d : Depth) (μ : Measure) :
   rw [insert_eq_singleton_union_extTreeSet]
   iapply gas_union {k} D d μ $$ Hk H
 
+/-- The entry takes a paid call, and the paid gas of a depth passes for the gas of the size `ℵ`. -/
+example (ds : List Depth) :
+    paid D L (.call (Depth.above ds)) ⊢@{iProp B GF} |==> paid D L (.gas (Depth.inner ds)) := by
+  iintro HB
+  imod enter $$ HB with HGas
+  imodintro
+  iexact HGas
+
+/-- A step from a paid gas. -/
+example (d : Depth) :
+    paid D L (.gas d) ⊢@{iProp B GF} |==> (gas D L d 1 ∗ Obl.fuels D 1) := by
+  iintro HG
+  iapply gas_step (Measure.natCast_lt_large 1) $$ HG
+
 /-! ## Clocks -/
 
 /-- A loop on a counter at `2`: the unit pays the clock and a first pass, and a step down pays a

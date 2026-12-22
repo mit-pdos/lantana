@@ -56,7 +56,6 @@ theorem send_spec (L : Layer) (G : S.Know) (i : ThreadId) (D : OblIds) (b : Loc)
   lwp_start
   iintro ⟨HD, HB, HP, %hK, HFK, Hb, Htask, #Hh⟩ HΦ
   imod Budget.enter $$ HB with HGas
-  ihave HFK := (Budget.seed_fuel ℓ).1 $$ HFK
   unfold send
   gas_pures
   gas_fuel HF

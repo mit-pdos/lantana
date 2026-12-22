@@ -49,7 +49,6 @@ theorem set_knownRuns (l : Loc) (k : OblId) (ℓf : Layer) :
     fun G _ i D p K' => ?_
   lwp_start
   iintro ⟨⟨Htk, Hkk, #Hflag⟩, HK, HD, HB, HP, %hK⟩ HΦ
-  ihave HB := (Budget.paid_call _).1 $$ HB
   lwp_expr_simp
   lwp_apply Flag.Budgeted.set_body_spec 0 i D l k ℓf p K' $$ [$HD $HB $HP $Hkk $Htk $Hflag] with
     ⟨HT, HD, HP, -⟩

@@ -173,7 +173,6 @@ theorem set_known (L : Layer) (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer) (
   iintro %Φ ⟨-, HD, HP, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
   icases (Budget.paid_seq _ _).1 $$ HP with ⟨HF, HB⟩
   ihave HF := Budget.paid_steps 1 $$ HF
-  ihave HB := (Budget.paid_call _).1 $$ HB
   iexists D, ∅
   isplitl [HD HF]
   · iapply stepPre_nil $$ HD HF

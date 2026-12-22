@@ -107,8 +107,6 @@ theorem nest_spec (L : Layer) (i : ThreadId) (D : OblIds) (x : Loc) (n : Int) (k
     imod Budget.pay (.seq (.call nestDepth) (.call nestForkDepth)) ⟨by depth_lt, by depth_lt⟩
       $$ HBk with HBk
     icases (Budget.paid_seq _ _).1 $$ HBk with ⟨HBk, HUk⟩
-    ihave HBk := (Budget.paid_call _).1 $$ HBk
-    ihave HUk := (Budget.paid_call _).1 $$ HUk
     imod Budget.enter $$ HBk with HGk
     gas_pures
     have hsub : ({k₀} : OblIds) ⊆ D.insert k₀ := fun z hz => by

@@ -124,6 +124,47 @@ example (μ : Measure) (d : Depth) (κ : Cost) :
     HasRank (iprop(fund D L μ ∗ unit D L d ∗ paid D L κ ∗ seed D L) : iProp B GF) Rank.zero :=
   inferInstance
 
+/-! ## The forms of a fund in the proof mode -/
+
+/-- A paid call frames the unit of its depth, and the unit is taken for the paid call. -/
+example (P : iProp B GF) (d : Depth) :
+    paid D L (.call d) ∗ P ⊢@{iProp B GF} unit D L d ∗ P := by
+  iintro ⟨HB, HP⟩
+  iframe HB HP
+
+example (d : Depth) : unit D L d ⊢@{iProp B GF} paid D L (.call d) := by
+  iintro HB
+  iexact HB
+
+/-- The fuel of each obligation of the bill meets a law of seeds, and a seed passes for it. -/
+example (ℓ : Layer) (h : L < ℓ) (d : Depth) :
+    ([∗set] k ∈ D, Obl.fuel k ℓ 1) ⊢@{iProp B GF} |==> unit D L d := by
+  iintro HF
+  iapply seed_unit h d $$ HF
+
+example (ℓ : Layer) : seed D ℓ ⊢@{iProp B GF} [∗set] k ∈ D, Obl.fuel k ℓ 1 := by
+  iintro HF
+  iexact HF
+
+/-- Units, paid steps and funds pass for the fuel of the bill and for one another. -/
+example (d : Depth) (μ : Measure) :
+    ([∗set] k ∈ D, Obl.fuel k L d.unit) ∗ paid D L (.steps 1) ∗ fund D L μ ⊢@{iProp B GF}
+      unit D L d ∗ seed D L ∗ [∗set] k ∈ D, Obl.fuel k L μ := by
+  iintro ⟨HU, HS, HF⟩
+  iframe HU HS HF
+
+/-- A law of units takes a paid call. -/
+example (d : Depth) : paid D L (.call d) ⊢@{iProp B GF} |==> seed D L := by
+  iintro HB
+  iapply unit_seed d $$ HB
+
+/- Two forms of different funds are not taken for each other. -/
+/-- error: iexact: cannot unify paid D L (Cost.call d) and unit D L d' -/
+#guard_msgs in
+example (d d' : Depth) : paid D L (.call d) ⊢@{iProp B GF} unit D L d' := by
+  iintro HB
+  iexact HB
+
 /-- So an invariant holds them, under any bound that has the rank zero. -/
 example {U : Type 3 → Type 3} [InvIn GF U] [NativeLabel U] {β : Bound Ordinal.{2}}
     [RankIn Rank.zero β] {Dc : (r : Ordinal.{2}) → LabelAt B GF U r → iProp B GF}
