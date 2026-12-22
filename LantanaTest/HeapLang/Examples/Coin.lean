@@ -29,17 +29,15 @@ def waitTwice : Val := hl_val(λ _, v(&waitZero) #(); v(&waitZero) #())
 section Client
 variable {S : Sig}
 
-/-- The client from `waitZero_spec`, by the thread `i` whose only fair choice `f` is granted at
-`0`: the count of `f` goes up by two. -/
+/-- The client from `waitZero_spec`, by the thread `i` whose coin is `f`: the count of `f` goes
+up by two. -/
 theorem waitTwice_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (f : S.Idx) (e : Nat),
-    (FairChoices.choice f).thread = i →
-    (∀ f', (FairChoices.choice f').thread = i → f' = f) →
-    (∀ n, (FairChoices.choice f).granted n ↔ n = 0) →
+    IsCoin f i →
     l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Fair.count f e }}
       hl(v(&waitTwice) #()) @ i
     l{{ RET hl_val(#()); thCarriers i D ∗ Fair.count f (e + 2) }} := by
   obtain ⟨μ, hw⟩ := waitZero_spec (S := S)
-  refine ⟨3 + μ + μ, fun i D f e hi hf hg => ?_⟩
+  refine ⟨3 + μ + μ, fun i D f e hf => ?_⟩
   lwp_start
   iintro ⟨HD, HF, Hc⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, Hw₂⟩
@@ -47,9 +45,9 @@ theorem waitTwice_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (f : 
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold waitTwice
   lwp_pures
-  lwp_apply hw i D f e hi hf hg $$ [$HD $Hw₁ $Hc] with ⟨HT, HD, Hc⟩
+  lwp_apply hw i D f e hf $$ [$HD $Hw₁ $Hc] with ⟨HT, HD, Hc⟩
   lwp_pures
-  lwp_apply hw i D f (e + 1) hi hf hg $$ [$HD $Hw₂ $Hc] with ⟨HT, HD, Hc⟩
+  lwp_apply hw i D f (e + 1) hf $$ [$HD $Hw₂ $Hc] with ⟨HT, HD, Hc⟩
   iapply HΦ
   iframe HT HD Hc
 

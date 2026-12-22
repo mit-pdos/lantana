@@ -8,16 +8,17 @@ public import Lantana.HeapLang.Examples.FlagClient
 
 /-! # A thread that waits for a fair coin
 
-`waitZero` flips `chooseNat` until `0`. At any signature, by the thread whose only fair choice is
-granted at `0`, it returns with the count of that choice one higher (`waitZero_spec`): each flip
-that is not granted gives a credit of the choice's witness, which pays for the next flip. The
+`waitZero` flips `chooseNat` until `0`. At any signature, by a thread whose only fair choice is
+granted exactly at `0` (its coin, `IsCoin`), it returns with the count of that choice one higher
+(`waitZero_spec`): each flip that is not granted gives a credit of the choice's witness, which
+pays for the next flip. The
 writer of the flag client waits for `0` twice before it sets the flag. The closing signature
 `coinSig` has one fair choice, the coin, thread `0`'s `chooseNat`, granted at `0`; under fair
 scheduling and the coin's strong fairness, the client satisfies `FlagClient.rClient`
 (`adequacy`).
 
 ## Main statements
-`waitZero_spec`, `writer_spec`, `pre`, `adequacy` -/
+`IsCoin`, `waitZero_spec`, `writer_spec`, `pre`, `adequacy` -/
 
 @[expose] public noncomputable section
 
@@ -41,23 +42,34 @@ def writer : Val :=
 /-- The initial pool: the writer (thread `0`) and the reader (thread `1`). -/
 abbrev tp0 : ThreadPool Exp := [hl(v(&writer) #()), hl(v(&reader) #())]
 
+/-! ## The coin -/
+
+/-- The fair choice `f` is the coin of the thread `i`: the thread's only fair choice, granted
+exactly when its `chooseNat` returns `0`. -/
+structure IsCoin {Idx : Type} [FairChoices Idx] (f : Idx) (i : ThreadId) : Prop where
+  /-- The choice is the thread's. -/
+  thread : (FairChoices.choice f).thread = i
+  /-- The thread has no other fair choice. -/
+  only : ∀ f', (FairChoices.choice f').thread = i → f' = f
+  /-- The choice is granted exactly at `0`. -/
+  granted : ∀ n, (FairChoices.choice f).granted n ↔ n = 0
+
 /-! ## The specifications -/
 
 section Specs
 variable {S : Sig}
 
-/-- `waitZero` by the thread `i` whose only fair choice `f` is granted at `0`, with the count `e`
-of `f`: it returns with the count `e + 1`. Its steps are paid by the bill `D` of the thread, with
-the fuel `μ` of each obligation at layer `0`, part of which the witness of `f` at `e` collects to
-pay for the flips that are not granted. -/
+/-- `waitZero` by the thread `i` whose coin is `f`, with the count `e` of `f`: it returns with
+the count `e + 1`. Its steps are paid by the bill `D` of the thread, with the fuel `μ` of each
+obligation at layer `0`, part of which the witness of `f` at `e` collects to pay for the flips
+that are not granted. -/
 theorem waitZero_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (f : S.Idx) (e : Nat),
-    (FairChoices.choice f).thread = i →
-    (∀ f', (FairChoices.choice f').thread = i → f' = f) →
-    (∀ n, (FairChoices.choice f).granted n ↔ n = 0) →
+    IsCoin f i →
     l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Fair.count f e }}
       hl(v(&waitZero) #()) @ i
     l{{ RET hl_val(#()); thCarriers i D ∗ Fair.count f (e + 1) }} := by
-  refine ⟨4 * ▽ + 4, fun i D f e hi hf hg => ?_⟩
+  refine ⟨4 * ▽ + 4, fun i D f e hc => ?_⟩
+  obtain ⟨hi, hf, hg⟩ := hc
   lwp_start
   iintro ⟨HD, HF, Hc⟩ HΦ
   icases (Obl.fuel_add_set D 0 (4 * ▽) 4).1 $$ HF with ⟨HFw, HF⟩
@@ -103,14 +115,12 @@ section Writer
 variable {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
   (F : FlagSpec S flagTr tokenTr)
 
-/-- The writer, by the thread `i` whose only fair choice `f` is granted at `0`, waits for `0`
-twice, then sets the flag, discharging its obligation `k`, and returns `()`; its steps are paid
-by the bill `{k, kl}` of the thread, whose children they are, with the fuel `μ` of each at layer
-`0`; `kl` stays a child of the thread. -/
+/-- The writer, by the thread `i` whose coin is `f`, waits for `0` twice, then sets the flag,
+discharging its obligation `k`, and returns `()`; its steps are paid by the bill `{k, kl}` of the
+thread, whose children they are, with the fuel `μ` of each at layer `0`; `kl` stays a child of
+the thread. -/
 theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId) (f : S.Idx) (e : Nat),
-    (FairChoices.choice f).thread = i →
-    (∀ f', (FairChoices.choice f').thread = i → f' = f) →
-    (∀ n, (FairChoices.choice f).granted n ↔ n = 0) →
+    IsCoin f i →
     l{{ thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : OblIds), Obl.fuel g 0 μ) ∗
         thKids i {k, kl} ∗ ⌜k ≠ kl⌝ ∗ oblKids k ∅ ∗ F.flagTk xLoc k ∗ F.isFlag xLoc k 0 ∗
         Fair.count f e }}
@@ -118,7 +128,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId) (f : S
     l{{ RET vUnit; thCarriers i {kl} ∗ thKids i {kl} }} := by
   obtain ⟨μw, hw⟩ := waitZero_spec (S := S)
   obtain ⟨μs, hset⟩ := F.set_spec
-  refine ⟨7 + μw + μw + μs, fun i k kl f e hi hf hg => ?_⟩
+  refine ⟨7 + μw + μw + μs, fun i k kl f e hf => ?_⟩
   lwp_start
   iintro ⟨HD, HF, HK, %hne, Hkk, HU, #Hflag, Hc⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, Hfs⟩
@@ -127,9 +137,9 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId) (f : S
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold writer
   lwp_pures
-  lwp_apply hw i {k, kl} f e hi hf hg $$ [$HD $Hw₁ $Hc] with ⟨HT, HD, Hc⟩
+  lwp_apply hw i {k, kl} f e hf $$ [$HD $Hw₁ $Hc] with ⟨HT, HD, Hc⟩
   lwp_pures
-  lwp_apply hw i {k, kl} f (e + 1) hi hf hg $$ [$HD $Hw₂ $Hc] with ⟨HT, HD, -⟩
+  lwp_apply hw i {k, kl} f (e + 1) hf $$ [$HD $Hw₂ $Hc] with ⟨HT, HD, -⟩
   lwp_pures
   lwp_apply hset i {k, kl} xLoc k 0 (.thread i) {k, kl} $$ [$HD $Hfs $HK $Hkk $HU $Hflag] with
     ⟨HT, HD, HK, #Hd⟩
@@ -157,15 +167,11 @@ end Specs
 section Premise
 variable {S : Sig} {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
 
-
 /-- The premise of the adequacy theorem at the initial configuration, over any flag, at a
-signature where the only fair choice `f` of the writer (thread `0`) is granted at `0`: from the
-initial resources, the flag and the commitments are allocated, their resource `clientRes`
-guarantees `gClient`, and from it each thread runs its program and terminates with its value,
-the writer with the count of `f`. -/
-theorem pre (F : FlagSpec S flagTr tokenTr) (f : S.Idx) (hi : (FairChoices.choice f).thread = 0)
-    (hf : ∀ f', (FairChoices.choice f').thread = 0 → f' = f)
-    (hg : ∀ n, (FairChoices.choice f).granted n ↔ n = 0) :
+signature where `f` is the coin of the writer (thread `0`): from the initial resources, the flag
+and the commitments are allocated, their resource `clientRes` guarantees `gClient`, and from it
+each thread runs its program and terminates with its value, the writer with the count of `f`. -/
+theorem pre (F : FlagSpec S flagTr tokenTr) (f : S.Idx) (hf : IsCoin f 0) :
     S.initRes σ0 tp0 ⊢ |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp),
       (P ⊨ₜ[s] gClient flagTr tokenTr) ∗ P ∗
         (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp0, LWP e @ j {{ lwp.liftTerm j clientPost }}) := by
@@ -206,8 +212,7 @@ theorem pre (F : FlagSpec S flagTr tokenTr) (f : S.Idx) (hi : (FairChoices.choic
   imodintro
   isplitl [HT0 HA0 HK0 HD0 Hk Hkl₁ Htk U₁ Fs Hc]
   · iapply Sig.glwp_mupd
-    iapply hw 0 k kl₁ f 0 hi hf hg []
-      $$ [$HT0 $HD0 $Fs $HK0 $Hk $Htk $Hflag $Hc]
+    iapply hw 0 k kl₁ f 0 hf [] $$ [$HT0 $HD0 $Fs $HK0 $Hk $Htk $Hflag $Hc]
     · ipureintro
       exact hne
     iintro ⟨HT, -, HK⟩
@@ -243,6 +248,8 @@ abbrev coinSig : Sig := heapSig (Idx := Unit)
 returns `0`. -/
 def coin : Fairness.Action (Cfg Exp State) := (FairChoices.choice ()).action
 
+/-- The one fair choice of the closing signature is the coin of thread `0`. -/
+theorem isCoin_unit : IsCoin () 0 := ⟨rfl, fun _ _ => rfl, fun _ => Iff.rfl⟩
 
 /-! ## Adequacy -/
 
@@ -254,7 +261,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ :=
   FlagClient.gClient_external_subset τ (Sig.plwp_adequacy_temporal (S := coinSig)
-    (pre Flag.spec () rfl (fun _ _ => rfl) fun _ => Iff.rfl)
+    (pre Flag.spec () isCoin_unit)
     ⟨hbeh, hfair, FairChoices.hold_iff_strongFair.2 fun _ => hcoin, hpos, hinit⟩)
 
 end Lantana.HeapLang.Examples.Coin
