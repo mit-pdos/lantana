@@ -14,15 +14,14 @@ of a measure. A main thread of the client of the depth `d` is paid by a unit of 
 its two obligations `kr` and `kc`, in fuel of a layer `L` at or above `ω`, the layer of the
 waiting of a lock of the level `0` (`MainSpec`); `main` has the depth `mainDepth`, above those of
 the lock's functions. The unlock obligation carries a unit of `mainDepth` at the lock's level,
-whose gas pays `release` with the thread's. The commitments are made at the layer `aleph`, each
-with a seed, which funds the main thread at `ω` (`mainRes`, `pre_of_spec`). The program, the
-commitments' contents, the properties of the runs, the initial configuration, the closing
-signature and the statements of the closed theorems are the example's.
+whose gas pays `release` with the thread's. The commitments, their resource and its guarantee are
+the example's, made at the layer `aleph` with one unit of fuel each: the seed of the funds of the
+main thread at `ω` (`pre_of_spec`). The program, the properties of the runs, the initial
+configuration, the closing signature and the statements of the closed theorems are the example's.
 
 ## Main statements
-`mainDepth`, `MainSpec`, `main_spec`, `mainRes`, `guar_mainRes`, `pre_of_spec`, `main_pre`,
-`ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`,
-`ticketLockClient_liveness_safety` -/
+`mainDepth`, `MainSpec`, `main_spec`, `pre_of_spec`, `main_pre`, `ticketLockClient_adequacy`,
+`ticketLockClient_safety_adequacy`, `ticketLockClient_liveness_safety` -/
 
 @[expose] public noncomputable section
 
@@ -109,29 +108,7 @@ theorem main_spec : MainSpec S mainDepth hl(v(&main) #()) := by
   ihave HK := Par.kids_congr hD $$ HK
   iframe HT HD HK
 
-/-- The commitments of the main thread `i`, `kr` to return `42` and `kc` to make a fair lock, as
-finallys, with its bill, the seed of its funds at the layer `aleph` and its children. -/
-def mainRes (i : ThreadId) : S.iProp :=
-  iprop(∃ kr kc : OblId, finallyI 0 returnN kr 1 (exits v42 @ i) ∗
-    finallyI 2 lockN kc 1 someFairLock ∗
-    (thCarriers i {kr, kc} ∗ Budget.seed {kr, kc} aleph ∗ thKids i {kr, kc} ∗ ⌜kr ≠ kc⌝ ∗
-      oblKids kr ∅ ∗ oblKids kc ∅))
-
 end Spec
-
-/-! ## The guarantee -/
-
-section Guarantee
-variable {S : Sig} [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool IntMap S.Base]
-  [Component (GenMap LockLevelR) S.Base]
-
-/-- Checked at the level above the finallys, the lock's guarantee at the level of the content of
-its finally. -/
-theorem guar_mainRes (i : ThreadId) : ⊢ mainRes (S := S) i ⊨ₜ[3] gMain i := by
-  unfold mainRes gMain
-  exact IntoGuarAt.into_guar
-
-end Guarantee
 
 /-! ## Adequacy -/
 
@@ -139,53 +116,20 @@ section Main
 variable {S : Sig} [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool IntMap S.Base]
   [Component (GenMap LockLevelR) S.Base]
 
-/-- The premise of a main thread `e` of the client at the initial state: the commitments are
-allocated as finallys at the layer `aleph`, each with one unit of fuel, the seed of the funds of
-`e`; their resource guarantees the property of the runs, and from it the main thread runs `e`,
-keeps both commitments and terminates with `42`. -/
+/-- The premise of a main thread `e` of the client at the initial state, from
+`TicketLock2Client.pre_of_spec`: the commitments are made at the layer `aleph` with one unit of
+fuel each, the seed of a unit of the depth of `e` at `ω`. -/
 theorem pre_of_spec {d : Depth} {e : Exp} (h : MainSpec S d e) :
     threadExpr 0 [] e ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
       Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ0 -∗
       |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp), (P ⊨ₜ[s] clientSpec 0) ∗ P ∗
-        (P -∗ |={⊤}=>m LWP e @ 0 {{ lwp.liftTerm 0 fun _ v => iprop(⌜v = v42⌝) }}) := by
-  iintro HT HA HK HD - -
-  imod Level.finallyI_alloc (E := ⊤) (.thread 0) ∅ ∅ aleph 1 $$ [] HK HD with
-    ⟨%kc, -, HK, HD, Hkc, Fkc, -, Akc⟩
-  · iapply Par.le_thread
-  imod Akc $$ %⊤ %2 %lockN %someFairLock with Hfc
-  imod Level.finallyI_alloc (E := ⊤) (.thread 0) _ _ aleph 1 $$ [] HK HD with
-    ⟨%kr, %hkr, HK, HD, Hkr, Fkr, -, Akr⟩
-  · iapply Par.le_thread
-  imod Akr $$ %⊤ %0 %returnN %code(exits v42 @ 0) with Hfr
-  have hne : kr ≠ kc := fun h => hkr (h ▸ OblIds.mem_insert.2 (.inl rfl))
-  imodintro
-  iexists 3, mainRes 0
-  isplitr
-  · iapply guarAt_weaken (gMain_external_subset 0)
-    iapply guar_mainRes
-  unfold mainRes
-  isplitl [Hfr Hfc HD Fkc Fkr HK Hkr Hkc]
-  · iexists kr, kc
-    iframe Hfr Hfc HD HK Hkr Hkc
-    isplitl
-    · iapply (Budget.seed_pair hne _).2
-      iframe Fkr Fkc
-    ipureintro
-    exact hne
-  iintro ⟨%kr, %kc, Hfr, Hfc, HD, HF, HK, %hne, Hkr, Hkc⟩
-  imod Budget.seed_unit (L := ω) (by layer_lt) d $$ HF with HB
-  imodintro
-  iapply Sig.glwp_mupd
-  iapply h ω Ordinal.le_rfl 0 kr kc [] $$ [$HT $HD $HB $HK $Hkc $Hfc]
-  · ipureintro
-    exact hne
-  iintro ⟨HT, HD, HK⟩
-  imod Sig.terminate_finally 0 ⊤ v42 kr 0 returnN $$ HT HA HK Hkr Hfr with ⟨-, Hdone⟩
-  imodintro
-  isplitl
-  · iexact Hdone
-  ipureintro
-  rfl
+        (P -∗ |={⊤}=>m LWP e @ 0 {{ lwp.liftTerm 0 fun _ v => iprop(⌜v = v42⌝) }}) :=
+  TicketLock2Client.pre_of_spec ⟨1, fun i kr kc => by
+    lwp_start
+    iintro ⟨HD, HF, HK, Hne, Hkc, Hfc⟩ HΦ
+    imod (show iprop([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph 1) ⊢
+      |==> Budget.unit {kr, kc} ω d from Budget.seed_unit (by layer_lt) d) $$ HF with HB
+    iapply h ω Ordinal.le_rfl i kr kc C $$ [$HT $HD $HB $HK $Hne $Hkc $Hfc] HΦ⟩
 
 /-- The premise of the main thread at the initial state, from `main_spec`. -/
 theorem main_pre :
