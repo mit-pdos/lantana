@@ -127,8 +127,8 @@ theorem pre_of_spec {d : Depth} {e : Exp} (h : MainSpec S d e) :
   TicketLock2Client.pre_of_spec ⟨1, fun i kr kc => by
     lwp_start
     iintro ⟨HD, HF, HK, Hne, Hkc, Hfc⟩ HΦ
-    imod (show iprop([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph 1) ⊢
-      |==> Budget.unit {kr, kc} ω d from Budget.seed_unit (by layer_lt) d) $$ HF with HB
+    ihave HF := (Budget.seed_fuel aleph).2 $$ HF
+    imod Budget.seed_unit (L := ω) (by layer_lt) d $$ HF with HB
     iapply h ω Ordinal.le_rfl i kr kc C $$ [$HT $HD $HB $HK $Hne $Hkc $Hfc] HΦ⟩
 
 /-- The premise of the main thread at the initial state, from `main_spec`. -/

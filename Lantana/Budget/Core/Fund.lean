@@ -70,6 +70,9 @@ variable {D : OblIds} {L : Layer}
 
 /-! ## Funds -/
 
+theorem fund_fuel (μ : Measure) :
+    fund D L μ ⊣⊢@{iProp B GF} [∗set] k ∈ D, Obl.fuel k L μ := .rfl
+
 theorem fund_mono {μ' μ : Measure} (h : μ' ≤ μ) :
     fund D L μ ⊢@{iProp B GF} |==> fund D L μ' :=
   Obl.fuel_mono_set D L (h _)
@@ -171,6 +174,9 @@ theorem fund_fair_ind (kw : FairWitId) (α : Fuel) (b : Measure) (Q : iProp B GF
 theorem pay {d : Depth} (κ : Cost) (h : κ.Below d) :
     unit D L d ⊢@{iProp B GF} |==> paid D L κ :=
   fund_mono (Cost.measure_le_unit κ h)
+
+theorem unit_fuel (d : Depth) :
+    unit D L d ⊣⊢@{iProp B GF} [∗set] k ∈ D, Obl.fuel k L d.unit := .rfl
 
 theorem unit_mono {L' : Layer} {d' d : Depth} (hL : L' ≤ L) (hd : d' ≤ d) :
     unit D L d ⊢@{iProp B GF} |==> unit D L' d' :=
@@ -286,6 +292,9 @@ theorem unit_fork {K : OblIds} (h : K ⊆ D) {d' d : Depth} (hd : d' < d) :
     (BIUpdate.mono ((paid_seq _ _).1.trans (sep_mono (paid_steps 1) hK)))
 
 /-! ## Seeds -/
+
+theorem seed_fuel (ℓ : Layer) :
+    seed D ℓ ⊣⊢@{iProp B GF} [∗set] k ∈ D, Obl.fuel k ℓ 1 := .rfl
 
 theorem seed_fund {ℓ : Layer} (h : L < ℓ) (μ : Measure) :
     seed D ℓ ⊢@{iProp B GF} |==> fund D L μ :=
