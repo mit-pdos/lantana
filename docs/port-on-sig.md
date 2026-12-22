@@ -29,9 +29,9 @@ the model, the trace layer), each in a general form and a form at a world. Two m
 instantiated it: a tower of resource worlds and a flat world. The two foundations of the
 package were split by directory in every layer (ranks, knowledge, the two combined). The
 judgment ranged over every invariant name, so it fit at no rank, and a program stored in an
-invariant needed a floor below the judgment's rank. Call specifications and claims were copied
-from the package with the judgment swapped, and a library had several specifications, one per
-way of storing code. The HeapLang libraries were written at one world of cameras fixed for the
+invariant needed a floor below the judgment's rank. A library could have several
+specifications, one per way of storing code (by a call specification, by the provider's
+captures, by claims). The HeapLang libraries were written at one world of cameras fixed for the
 whole development.
 
 After the port:
@@ -119,13 +119,14 @@ Counted on the two trees (`.lean` files, lines with comments):
 ### 1.4 The checks at the end
 
 `scripts/check-all.sh` (its steps: `README.md`, "Build and check") exited 0 at every step at
-`5f5b602f`, as the port's log records: build of `Lantana`, the package and the tests with
-warnings as errors (939 jobs); the audit (no `sorry`, `admit`, `axiom`, `native_decide`, and
-only the options of its list); the layering (2068 imports); `lake test`; the statement base
-(91 closed statements, `scripts/statements/`); the axioms (no declaration is an axiom; the 28
-main theorems and the 13 budgeted twins depend on `propext`, `Classical.choice` and
-`Quot.sound` only); the naming lint (0 violations). The commits after `5f5b602f` change
-documents only: no `.lean` file and no script differs between `5f5b602f` and `19c93b75`.
+`5f5b602f`, as the port's log records; it ran without `--package`, so without the package's own
+checks. The steps: the build of `Lantana`, the package and the tests with warnings as errors
+(939 jobs); the audit (no `sorry`, `admit`, `axiom`, `native_decide`, and only the options of
+its list); the layering (2068 imports); `lake test`; the statement base (91 closed statements,
+`scripts/statements/`); the axioms (no declaration is an axiom; the 28 main theorems and the 13
+budgeted twins depend on `propext`, `Classical.choice` and `Quot.sound` only); the naming lint
+(0 violations). The commits after `5f5b602f` change documents only: no `.lean` file and no
+script differs between `5f5b602f` and `19c93b75`.
 
 ## 2. Old to new
 
