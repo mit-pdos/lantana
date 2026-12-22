@@ -44,6 +44,14 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
   {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF} {s : Ordinal.{0}}
   (N N' : Namespace)
 
+/-! ### Levels -/
+
+/-- The numeral zero is below a level that is a variable. -/
+example : RankLe (0 : Ordinal.{0}) s := inferInstance
+
+/-- So a formula at the level zero is read below any successor level. -/
+example : RankLe (Rank.succ (0 : Ordinal.{0})) (Rank.succ s) := inferInstance
+
 /-! ### Existentials and checking -/
 
 /-- An existential over the fuel whose body's guarantee depends on the witness is

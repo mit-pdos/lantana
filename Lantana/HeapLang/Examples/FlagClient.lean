@@ -29,7 +29,6 @@ namespace Lantana.HeapLang.Examples.FlagClient
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Ordinals (Ordinal)
-open Iris.ProgramLogic.ToVal (ofVal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The program -/
@@ -165,11 +164,9 @@ section Guarantee
 variable {S : Sig} {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
 
 /-- Checked at the level above the handle's, the guarantees of the flag, of its token and of the
-finallys. Instance search compares a numeral with a variable level only by `RankLe.zero`, at
-`Rank.zero`, so the comparison of `0` with the handle's level is given. -/
+finallys. -/
 theorem guar_clientRes (F : FlagSpec S flagTr tokenTr) (μ₁ μ₂ : Measure) :
     ⊢ clientRes F μ₁ μ₂ ⊨ₜ[Rank.succ F.level] gClient flagTr tokenTr := by
-  haveI : RankLe (0 : Ordinal.{0}) F.level := ⟨Ordinal.zero_le _⟩
   unfold clientRes gClient
   exact IntoGuarAt.into_guar
 
@@ -179,21 +176,6 @@ end Guarantee
 
 section Premise
 variable {S : Sig} {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
-
-/-- A thread `i` that has returned `v`, whose only child is its commitment `k` to return `v`,
-stored as a finally, discharges `k` and terminates. -/
-theorem terminate_finally {G : S.Know} (i : ThreadId) (E : NSet Name) (v : Val) (k : OblId)
-    (s : Ordinal.{0}) (N : Namespace) (hN : ↑N ⊆ E := by solve_ndisj) :
-    threadExpr i [] (ofVal v) ⊢@{S.iProp} thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
-      finallyI s N k 1 (exits v @ i) -∗ |={E}=>m[G] threadExpr i [] (ofVal v) ∗ Th.done i := by
-  iintro HT HA HK Hk HF
-  imod Level.finallyI_discharge_mupd (E := E) (.thread i) {k} (OblIds.mem_insert.2 (.inl rfl)) hN
-    $$ HK Hk HF [HT] with ⟨HT, HK, -⟩
-  · iexact HT
-  rw [OblIds.erase_singleton]
-  imod Th.terminate E i $$ HA HK with Hdone
-  imodintro
-  iframe HT Hdone
 
 /-- The premise of the adequacy theorems at the initial configuration, over any flag: from the
 initial resources, the flag and the commitments are allocated, their resource `clientRes`
@@ -241,7 +223,7 @@ theorem pre (F : FlagSpec S flagTr tokenTr) :
     · ipureintro
       exact hne
     iintro ⟨HT, -, HK⟩
-    imod terminate_finally 0 ⊤ vUnit kl₁ 0 returnN $$ HT HA0 HK Hkl₁ U₁ with ⟨-, Hdone⟩
+    imod Sig.terminate_finally 0 ⊤ vUnit kl₁ 0 returnN $$ HT HA0 HK Hkl₁ U₁ with ⟨-, Hdone⟩
     imodintro
     isplitl
     · iexact Hdone
@@ -251,7 +233,7 @@ theorem pre (F : FlagSpec S flagTr tokenTr) :
   · iapply Sig.glwp_mupd
     iapply hr 1 k kl₂ [] $$ [$HT1 $HD1 $Fkl₂ $Hflag]
     iintro ⟨HT, -⟩
-    imod terminate_finally 1 ⊤ v1 kl₂ 0 returnN $$ HT HA1 HK1 Hkl₂ U₂ with ⟨-, Hdone⟩
+    imod Sig.terminate_finally 1 ⊤ v1 kl₂ 0 returnN $$ HT HA1 HK1 Hkl₂ U₂ with ⟨-, Hdone⟩
     imodintro
     isplitl
     · iexact Hdone
@@ -260,14 +242,6 @@ theorem pre (F : FlagSpec S flagTr tokenTr) :
   iempintro
 
 end Premise
-
-/-! ## A law of safety -/
-
-/-- Safety of the thread `j` is monotone in the property of its value at `j`. -/
-theorem safetyIris_mono {j : ThreadId} {Φ Ψ : ThreadId → Val → Prop}
-    (h : ∀ v, Φ j v → Ψ j v) :
-    (safetyIris j Φ : TrProp (EventCfg Exp State Empty)) ⊆ safetyIris j Ψ :=
-  TrProp.always_mono fun _ hs => ⟨hs.1, fun e v he hv => h v (hs.2 e v he hv)⟩
 
 /-! ## Adequacy -/
 

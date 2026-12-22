@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Sig.Temporal
 public import Lantana.ProgramLogic.Adequacy.Safety
+public import NoStepIndex.ProofMode.CodeNotation
 
 /-! # Adequacy at a signature
 
@@ -26,7 +27,8 @@ counts and the points-to, the commitments and then the judgment of the main thre
 `Sig.plwp_adequacy_safety`, `Sig.plwp_adequacy_temporal`, `Sig.plwp_adequacy_temporal_safety`,
 `Sig.plwp_adequacy_temporal_notStuck`, and for one main thread `Sig.plwp_adequacy_safety_main`,
 `Sig.plwp_adequacy_temporal_main`, `Sig.plwp_adequacy_temporal_safety_main`,
-`Sig.plwp_adequacy_temporal_notStuck_main` -/
+`Sig.plwp_adequacy_temporal_notStuck_main`; `Sig.terminate_finally` for the last step of a thread
+that commits to return -/
 
 @[expose] public noncomputable section
 
@@ -340,6 +342,25 @@ theorem plwp_adequacy_temporal_notStuck_main {T : TrProp (EventCfg Exp State Emp
     ((initRes_main h).trans (mupd_guar_mono lwp_singleton)) (List.cons_ne_nil _ _) hτ hΨ
 
 end Main
+
+/-! ## The end of a thread -/
+
+/-- A thread `i` that has returned `v`, whose only child is its commitment `k` to return `v`,
+stored as a finally, discharges `k` and terminates: the last step of the premise of a thread
+that commits to return. -/
+theorem terminate_finally {G : S.Know} (i : ThreadId) (E : NSet Name) (v : Val) (k : OblId)
+    (s : Ordinal.{0}) (N : Namespace) (hN : ↑N ⊆ E := by solve_ndisj) :
+    threadExpr i [] (Exp.ofVal v) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
+      S.finallyI s N k 1 code(threadExpr i [] (Exp.ofVal v)) -∗
+      S.mupdAt G E E iprop(threadExpr i [] (Exp.ofVal v) ∗ Th.done i) := by
+  iintro HT HA HK Hk HF
+  imod Level.finallyI_discharge_mupd (E := E) (.thread i) {k} (OblIds.mem_insert.2 (.inl rfl)) hN
+    $$ HK Hk HF [HT] with ⟨HT, HK, -⟩
+  · iexact HT
+  rw [OblIds.erase_singleton]
+  imod Th.terminate E i $$ HA HK with Hdone
+  imodintro
+  iframe HT Hdone
 
 end Sig
 

@@ -10,8 +10,9 @@ public import Lantana.Upstream.CodeBinders
 public import Lantana.Upstream.CodeLabel
 public import Lantana.Upstream.FUpd
 public import Lantana.Upstream.InvAt
+public import Lantana.Upstream.RankZero
 
 /-! # Laws of the package `NoStepIndex` that it does not state, in its namespace and under its
 binders: ownership in a product, the masked update, the codes of the quantifiers over data at
-the universe of the base and of a big separating conjunction over a set, and invariants at a
-label at any decoder -/
+the universe of the base and of a big separating conjunction over a set, invariants at a label
+at any decoder, and the numeral zero below every ordinal rank -/

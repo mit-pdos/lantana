@@ -217,11 +217,7 @@ theorem main_pre :
   · ipureintro
     exact hne
   iintro ⟨HT, HD, HK⟩
-  imod Level.finallyI_discharge_mupd (E := ⊤) (.thread 0) {kr} (OblIds.mem_insert.2 (.inl rfl))
-    $$ HK Hkr Hfr [HT] with ⟨HT, HK, -⟩
-  · iexact HT
-  rw [OblIds.erase_singleton]
-  imod Th.terminate ⊤ 0 $$ HA HK with Hdone
+  imod Sig.terminate_finally 0 ⊤ v42 kr 0 returnN $$ HT HA HK Hkr Hfr with ⟨-, Hdone⟩
   imodintro
   isplitl
   · iexact Hdone

@@ -93,6 +93,11 @@ abbrev trueLabel : Label Ordinal.{2} Base GF NativeOnly :=
 theorem d_trueLabel : d trueLabel = iprop(True) :=
   ReadsNative.read_repr (D := nativeOnlyInterp) (fits_true _)
 
+/-- Safety with a weaker property of the value. -/
+example {τ : Trace (EventCfg Exp St Unit)} (hτ : FairFrom Empty () [.work 1] τ) :
+    safetyIris 0 (fun _ v => v = v) τ :=
+  safetyIris_mono (fun _ _ => rfl) τ (work_safety hτ)
+
 /-- **Every fair run of the worker `[work 1]` is always as an always registered at its start
 says, and it is safe**: the premise allocates the always of `True` at the level zero, which
 guarantees its always at the level one. -/

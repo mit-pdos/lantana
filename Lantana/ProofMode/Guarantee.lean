@@ -6,6 +6,7 @@ module
 
 public import Lantana.ProgramLogic.TemporalRun
 public import Lantana.ProgramLogic.Formula.TemporalRules
+public import Lantana.Upstream.RankZero
 
 /-! # Inferring guarantees
 

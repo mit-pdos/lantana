@@ -56,6 +56,11 @@ satisfies `Φ j`. -/
 def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg Expr State Event) :=
   □ₜ safeNow j Φ
 
+/-- Safety of the thread `j` is monotone in the property of its value at `j`. -/
+theorem safetyIris_mono {j : ThreadId} {Φ Ψ : ThreadId → Val → Prop} (h : ∀ v, Φ j v → Ψ j v) :
+    (safetyIris j Φ : TrProp (EventCfg Expr State Event)) ⊆ safetyIris j Ψ :=
+  TrProp.always_mono fun _ hs => ⟨hs.1, fun e v he hv => h v (hs.2 e v he hv)⟩
+
 end Defs
 
 variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
