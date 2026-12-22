@@ -2,8 +2,7 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# The checks of the code of the repository, in order; stops at the first one that fails. The
-# port of Lantana to the interface of the package NoStepIndex is complete: there is no tree old/.
+# The checks of the code of the repository, in order; stops at the first one that fails.
 #   1. the build of the three libraries, with warnings as errors;
 #   2. no sorry, admit, axiom or native_decide, and no option outside the list of the audit
 #      (scripts/audit.sh);
