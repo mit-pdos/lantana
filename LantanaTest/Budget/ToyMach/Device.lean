@@ -13,7 +13,7 @@ of the depth `deviceDepth` in the device's promise, after which the device runs 
 `dev_spec_era`. Every test is at a signature `S` and a knowledge `G`.
 See `docs/budget.md`, §10. -/
 
-namespace LantanaTest.Budget.ToyMach
+namespace LantanaTest.Budget.ToyMach.Device
 
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.ToyMach Lantana.Model
@@ -93,4 +93,4 @@ end Registry
 
 end Device
 
-end LantanaTest.Budget.ToyMach
+end LantanaTest.Budget.ToyMach.Device

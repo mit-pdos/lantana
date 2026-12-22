@@ -55,7 +55,7 @@ Theorem names:
   what it does (`Obl.new`, `Obl.move`, `Wit.fuels_add`, `Th.terminate`).
 - Namespaces.
   - Lemmas used with dot notation live in the namespace of their type or definition
-    (`Model.ChownRel.fuel_in`, `HeapLang.Loc.add_assoc`).
+    (`Model.ChownRel.fuel_in`, `HeapLang.Loc.add_le_mono`).
   - A family of lemmas about a definition may also be flat, named after it: `Model.oforest_*`
     is about `Model.oforest`, `osat_*` about `osat`.
   - A lemma about a namespaced definition lives in that namespace, whichever module proves it:
@@ -70,8 +70,8 @@ Theorem names:
     its spelling (`HeapLang.Examples.Nondet.nondet_spec` is about the program `nondet`), and a
     lemma beside a family of the same namespace joins it (`Obl.discharge_leaf_roots`, not
     `obl_discharge_leaf_roots`).
-  - A word has one casing, and two words are written apart everywhere: `unexpBinOp`, as the
-    type `BinOp`; `OWitRel` and `OWitInv`, as the namespace `OWit`.  A word made of
+  - A word has one casing, and two words are written apart everywhere: `lwpCmpXchgSuc`, as the
+    constructor `Exp.cmpXchg`; `OWitRel` and `OWitInv`, as the namespace `OWit`.  A word made of
     a capital prefix and a word is lowercased as a whole in lowerCamelCase, as Iris-Lean's
     `BUpd` and `FUpd` are `bupd` and `fupd`: `owit` (`owitInv_exists_witnesses`), `oforest`,
     `osat`.
@@ -164,8 +164,7 @@ Instance names follow the instance of Iris-Lean they correspond to:
   `lwp.CallSpec_gen` and `lwp.CallSpec`, `lwp_adequacy_safety_gen` and `lwp_adequacy_safety`);
   `docs/interface.md`, §2 says what the two forms are.  The members of the general form are in
   its namespace (`ModelGS_gen.ofNames`, at a world `ModelGS.ofNames`).  The user's side writes
-  the forms at a world only (`scripts/check-surface.py`), and the lint checks a name `X_gen` as
-  `X`.
+  the forms at a world only (`scripts/check-surface.py`).
 - Namespace constants are `fooN`, from their label (Iris-Lean's `ticketLockN`):
   `ticketLockN := nroot.@"ticket_lock"`, `invN`, `eventuallyN`, `returnN`.
 - Specification lemmas.  In the examples, a lemma `gMain … ⊆ rMain …` from the guarantee of a
@@ -183,7 +182,8 @@ Instance names follow the instance of Iris-Lean they correspond to:
     namespace of its path (`LantanaTest.ProgramLogic.Coind` in
     `LantanaTest/ProgramLogic/Coind.lean` tests `Lantana/ProgramLogic/Coind.lean`); a test of a
     topic with no module of its own sits in the directory of its layer
-    (`LantanaTest/HeapLang/Loops.lean`).
+    (`LantanaTest/HeapLang/Loops.lean`).  The namespace of a test's path may mirror another
+    test's (`LantanaTest.ProofMode.Temporal` beside `LantanaTest.Temporal`).
 - General facts about the types of Lean and of Iris-Lean live in `Lantana.Prelude`
   (`Lantana/Prelude/List.lean`), in the type's namespace (`List.getElem?_set_append`,
   `Option.Rel.inv`, `Iris.Qp.half_add`).
@@ -196,11 +196,11 @@ Instance names follow the instance of Iris-Lean they correspond to:
   declared there, for dot notation (`s.MaybeReducible (e, σ)`).  The first is Iris-Lean's
   `Stuckness.MaybeReducible`, with the same signature; it lives in
   `Iris.ProgramLogic.WeakestPre`, which Lantana does not import.
-- Iris-Lean's names in the ghost libraries and the update laws.  The declarations of
-  `Lantana/BaseLogic/Ghost/` and `Lantana/BaseLogic/FUpd.lean` that restate one of Iris-Lean's
-  keep its name: `ghost_var`, `ghost_map_auth`, `ghost_map_elem`, `MonoNat.auth_own`, `lb_own`,
-  `idx_own`, `genHeapGS`, `genHeapPreS`, `iOwn_valid_l`, `iOwn_valid_r`, `fupd_exist`,
-  `fupd_mask_subseteq`, `fupd_mask_intro_subseteq` (the list is in `lint.py`).
+- Iris-Lean's names in HeapLang.  The declarations of `Lantana/HeapLang/` that restate one of
+  Iris-Lean's HeapLang keep its name: `Exp.binop`, `Exp.unop`, `unexpBinop`, `unexpUnop`,
+  `loc_add_n`, `loc_add_assoc`, `loc_add_zero`, `loc_add_inj` (the list is in `lint.py`).
+- The package's names.  A twin of a declaration of the package keeps its name: `iProp` and
+  `Sig.iProp`, Iris's word for the propositions of its program logic (`iProp Σ`).
 - lowerCamelCase theorem names.  A theorem may be named in lowerCamelCase in two cases:
   - it is named after its conclusion (`Model.ModelHistoryWf.isPrefix`,
     `Stuckness.PureSafe.maybeReducible`);
@@ -229,25 +229,28 @@ Instance names follow the instance of Iris-Lean they correspond to:
     definition;
   - an abbreviation of a definition's name (`sf`, `ndf`, `obls`; the list is in `lint.py`),
     also inside the camel-case name of a definition (`workerObls`);
-  - a theorem or an instance named after the flat spelling of a namespaced definition
-    (`witLayers_persistent`, when the definition is `Wit.layers`), or named `foo_bar…` beside
+  - a theorem or an instance named after the flat spelling of a namespaced definition of the
+    library (`witLayers_persistent`, when the definition is `Wit.layers`), unless a definition
+    of the library has that name (`oblInv`, beside `Obl.inv`), or named `foo_bar…` beside
     the family `Foo.bar…` of the same namespace (`obl_discharge_leaf_roots`);
   - a theorem whose first word repeats its namespace (`Crash.crash_adequacy`), unless that
     word is a definition in scope or the namespace is a class;
-  - a word cased differently from the namespace or type it comes from (`OwitRel`), and two
-    words written as one (`unexpBinop`, when the type is `BinOp`);
+  - a word cased differently from the namespace or type of the library it comes from
+    (`OwitRel`), and two words written as one (`lwpCmpxchgSuc`, when the constructor is
+    `cmpXchg`);
   - an `N…` namespace constant;
   - types and constructors in the wrong case;
-  - a declaration in a namespace that mirrors one of an enclosing namespace (`HeapLang.Obl`);
+  - a declaration in a namespace that mirrors one of an enclosing namespace (`HeapLang.Obl`),
+    except a test's in the namespace of its path (§2);
   - two public theorems of the library with the same statement (the hash ignores binder names
     and implicitness).  A theorem in the namespace `Budgeted` of an example may restate the
     theorem of the same name outside it (`docs/budget.md`, §8).
 
 The check of the result sort is syntactic: an IProp-, `TrProp`- or Set-valued definition counts
 as term-valued.  Its exceptions, and the restatements kept on purpose, are listed in `lint.py`
-with their reasons.  Apart from the statement hash, the lint reads names: it rejects the
-words of the vocabulary, but that a name says what its statement says (`subset` for `⊆`,
-`insert` for an insertion) is checked by review.
+with their reasons; an exception that matches no finding is a violation.  Apart from the
+statement hash, the lint reads names: it rejects the words of the vocabulary, but that a name
+says what its statement says (`subset` for `⊆`, `insert` for an insertion) is checked by review.
 
 ## 5. Renaming declarations
 

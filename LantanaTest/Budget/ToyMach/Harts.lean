@@ -13,7 +13,7 @@ after which the invariant on the flag is allocated and the two harts run by `pri
 `secondary_spec`. The test is at a signature `S` and a knowledge `G`.
 See `docs/budget.md`, §10. -/
 
-namespace LantanaTest.Budget.ToyMach
+namespace LantanaTest.Budget.ToyMach.Harts
 
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.ToyMach Lantana.Model
@@ -73,4 +73,4 @@ example (i : ThreadId) (d₃ : Depth) :
 
 end Harts
 
-end LantanaTest.Budget.ToyMach
+end LantanaTest.Budget.ToyMach.Harts

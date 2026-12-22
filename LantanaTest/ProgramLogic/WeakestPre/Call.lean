@@ -159,7 +159,7 @@ abbrev skip : LCallSpec Base GF Exp Unit := skipSpec 2
 
 /-- A call of `skip` is a call of `step` whose callback, `work (n + 1)`, is a call of `step`
 whose callback is the caller's. -/
-theorem skip_impl (i : ThreadId) (E : NSet Name) (e : Exp) (Q : Unit → iProp Base GF) :
+theorem skip_implemented (i : ThreadId) (E : NSet Name) (e : Exp) (Q : Unit → iProp Base GF) :
     (skip (GF := GF)).spec (plwpConf β d (skip ∪ step) ⊥) i E e Q ⊢
       lwpStep β d step (plwpConf β d (skip ∪ step) ⊥) (i, E, e, Q) := by
   refine Entails.trans ?_ (call_lwpStep (Ectx := Unit))
@@ -183,7 +183,7 @@ theorem skip_impl (i : ThreadId) (E : NSet Name) (e : Exp) (Q : Unit → iProp B
 /-- A client of `skip` that hands over the callback `work n`, closed at `step`. -/
 example (n : Nat) :
     plwp β d (skip ∪ step) ⊥ i E (.work n) Φ ⊢ plwp β d step ⊥ i E (.work (n + 2)) Φ := by
-  refine Entails.trans ?_ (LCallSpec.plwp_close skip_impl)
+  refine Entails.trans ?_ (LCallSpec.plwp_close skip_implemented)
   iintro H
   iapply LCallSpec.glwp_call_le LCallSpec.le_union_left
   iexists n, E, Φ
