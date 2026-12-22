@@ -97,6 +97,8 @@ public import LantanaTest.HeapLang.Examples.Coin
 public import LantanaTest.HeapLang.Examples.FlagClient
 public import LantanaTest.HeapLang.Examples.FlagFork
 public import LantanaTest.HeapLang.Examples.FlagStableClient
+public import LantanaTest.HeapLang.Examples.HandoffClient
+public import LantanaTest.HeapLang.Examples.HandoffFlagStableClient
 public import LantanaTest.HeapLang.Examples.Nondet
 public import LantanaTest.HeapLang.Examples.TicketLock2Client
 public import LantanaTest.HeapLang.Examples.TicketLock2Contended

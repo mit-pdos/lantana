@@ -8,7 +8,6 @@ public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.NonstrictMove
 public import Lantana.HeapLang.Examples.Paradox
-public import Lantana.HeapLang.Examples.HandoffClient
 
 /-! # Tests of the examples of HeapLang
 
@@ -40,7 +39,6 @@ example : NonstrictMove.loop = hl_val(rec loop _ := loop #()) := rfl
 before allocation, and the cameras of the handoff and of the paradox. -/
 noncomputable example : TemporalGpreS Empty Exp State Empty ExGF := inferInstance
 noncomputable example : HeapStateGpreS ExGF := inferInstance
-noncomputable example : Handoff.HandoffG ExGF := inferInstance
 noncomputable example : Paradox.ParadoxG ExGF := inferInstance
 
 /-- The world of the examples at the index type `Unit`, the coin's. -/
