@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Lib.TicketLock.Invariant
+public import Lantana.Upstream.CodeBigSep
 
 /-! # The starvation-free ticket lock: program, ghost state and invariant
 
@@ -18,13 +19,13 @@ will be served (`served`). The protected resource is a code `R`.
 
 The invariant is a code. Its entries, nested under the big separating conjunctions of the
 invariant, are propositions: an acknowledgement has a rank, and a ticket a code, which the big
-separating conjunction over a map passes on (`bigSepM_hasCode`). The handles the client holds,
+separating conjunction over a map passes on (`HasCode.bigSepM`). The handles the client holds,
 `isFairLock` and `lockToken`, are propositions with a code. The lemmas on the entries close the
 file.
 
 ## Main statements
 `tkLayer`, `served`, `ticketEntry`, `ackEntry`, `lockInv`, `isFairLock`, `lockToken`,
-`bigSepM_hasCode`, `ticketEntry_take`, `ticketEntry_serve`, `ackEntry_take`, `ackEntry_serve` -/
+`ticketEntry_take`, `ticketEntry_serve`, `ackEntry_take`, `ackEntry_serve` -/
 
 @[expose] public noncomputable section
 
@@ -102,15 +103,6 @@ structure TicketLockName where
   γa : GName
   /-- The level of the lock. -/
   γc : GName
-
-/-! ## A code for a big separating conjunction over a map -/
-
-/-- A big separating conjunction over a map has a code when its elements have one: the code of
-the big separating conjunction over the list of the bindings of the map. -/
-instance bigSepM_hasCode {S : Sig} {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K]
-    (Φ : K → V → S.iProp) [∀ k v, HasCode S.level (Φ k v)] (m : M V) :
-    HasCode S.level iprop([∗map] k ↦ v ∈ m, Φ k v) :=
-  ⟨Code.bigSepL (fun kv : K × V => Code.ofHasCode (Φ kv.1 kv.2)) (toList m), rfl⟩
 
 /-! ## The invariant -/
 
