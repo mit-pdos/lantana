@@ -4,6 +4,10 @@ Study of [Call.lean](../../no-step-index/NoStepIndex/ProgramLogic/WeakestPre/Cal
 at `db320d1b`. The Lean files in this directory are experiments. The package, its API,
 and its build configuration are unchanged.
 
+**Implementing the guarded interface?** Start with the
+[agent handoff](Handoff.md). It includes two checked Lean examples,
+a callback test and the remaining work at the public signature.
+
 ## Accepted interface decision
 
 Use ordinary guarded WP hypotheses as the **primary proof interface** for stored
