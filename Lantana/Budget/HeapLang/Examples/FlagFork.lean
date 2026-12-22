@@ -14,8 +14,10 @@ measure. `main` has the depth `mainDepth`, above those of the functions it calls
 paid by a unit of it for each of its two obligations `kr` and `kc`, in fuel of a layer `L` above
 the flag's `0`. The flag's obligation `k` carries a unit of `mainDepth` at its layer, whose gas
 pays with the thread's until the fork; the fork gives `k` the fuel of the forked thread's first
-step and a unit of the depth of `set` (`Budget.unit_fork`). The program, the commitments, their
-guarantee, the initial configuration and the closed statements are the example's.
+step and a unit of the depth of `set` (`Budget.unit_fork`). The commitments are made at
+`mainLayer`, each with a seed, which funds `main` at the layer `1` (`mainRes`, `main_pre`). The
+program, the properties of the runs, the initial configuration and the statements of the closed
+theorems are the example's.
 
 ## Main statements
 `mainDepth`, `main_spec`, `mainLayer`, `mainRes`, `guar_mainRes`, `main_pre`, `main_adequacy`,
