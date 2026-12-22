@@ -1,4 +1,4 @@
-import CallStudy.Frame
+import CallStudy.Service
 import CallStudy.Machine
 
 /-! A suspended process can yield repeatedly or return into its older
@@ -156,12 +156,6 @@ abbrev after (G : Table) (i : PC) := resumeWP jobs bound G ⊤ i post
 theorem wake : G i ∗ held i ⊢ after G i :=
   (sep_mono_right deliver).trans (resume jobs (c := i) rfl)
 
-theorem switch : G i ∗ input G i ⊢ after G (other i) := by
-  iintro ⟨Hk, Hin⟩
-  imod store $$ Hin with H
-  imod exchange $$ [$Hk $H] with H'
-  iapply wake $$ H'
-
 /-- A private cell licenses one instruction. The same resources can be
 reassembled on the successor side of that step. -/
 theorem move {R : WProp} (keyed : R ⊢ privateCell i)
@@ -217,18 +211,37 @@ theorem keyed (i : PC) : env G i ⊢ privateCell i := by
     · exact .rfl
     · exact sep_elim_left.trans sep_elim_left
 
-theorem proof (ih : env G ≤ G) (i : PC) : env G i ∗ input G i ⊢ start G i := by
+/-- Two immediate operations. A client can park a continuation or
+exchange it for the peer in one update. Neither operation executes code. -/
+def services (G : Table) : Prop := env G ≤ G ∧
+  ∀ i, env G i ∗ input G i ⊢ fupd bound (world G) ⊤ ⊤ iprop(G (other i) ∗ held (other i))
+
+theorem provide (issue : env G ≤ G) : services G := by
+  refine ⟨issue, fun i => ?_⟩
+  iintro ⟨Hk, Hin⟩
+  imod store $$ Hin with H
+  iapply exchange
+  isplitl [Hk]
+  · exact issue i
+  · iexact H
+
+theorem proof (ops : services G) (i : PC) : env G i ∗ input G i ⊢ start G i := by
   refine move (sep_elim_left.trans (keyed i)) ?_
   intro j edge
   cases edge with
-  | switch => exact (sep_mono_left (ih _)).trans switch
+  | switch =>
+    iintro H
+    imod ops.2 i $$ H with H'
+    iapply wake $$ H'
   | pop n =>
     unfold env
     iintro ⟨⟨⟨-, Hold⟩, Hk⟩, -⟩
     iapply wake $$ [$Hk $Hold]
 
-theorem build (g : Retain.stage V G) : env G ≤ G :=
-  Frame.group jobs bound id env mono (fun _ _ ih => proof ih) g
+theorem link (g : Retain.stage V G) : services G :=
+  Service.link bound jobs id env mono services (fun _ _ => provide) (fun _ _ => proof) G g
+
+theorem build (g : Retain.stage V G) : env G ≤ G := (link g).1
 
 theorem wrapper (n : Nat) : layer n ⊢ Frame.map V (proc n) (proc (n+1)) :=
   Frame.map_iff.mpr fun _ g => build g (proc (n+1))
