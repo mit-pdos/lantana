@@ -86,18 +86,18 @@ abbrev mainLayer : Layer := 1
 
 /-- The commitments `kq` and `kf` of the main thread `i`, the initial heap and the thread's
 children, bill and the seeds of its obligations. -/
-def mainRes (x y : Loc) (i : ThreadId) (kq kf : OblId) : S.iProp :=
-  iprop(finallyI 1 qN kq 1 (cdQ x y kf) ∗ finallyI 0 fN kf 1 (x ↦ v2) ∗ x ↦ v0 ∗ y ↦ v7 ∗
-    (thKids i {kq, kf} ∗ thCarriers i {kq, kf} ∗ oblKids kq ∅ ∗ oblKids kf ∅ ∗ ⌜kq ≠ kf⌝ ∗
-      Budget.seed {kq, kf} mainLayer))
+def mainRes (x y : Loc) (i : ThreadId) : S.iProp :=
+  iprop(∃ kq kf : OblId, finallyI 1 qN kq 1 (cdQ x y kf) ∗ finallyI 0 fN kf 1 (x ↦ v2) ∗
+    x ↦ v0 ∗ y ↦ v7 ∗ (thKids i {kq, kf} ∗ thCarriers i {kq, kf} ∗ oblKids kq ∅ ∗
+      oblKids kf ∅ ∗ ⌜kq ≠ kf⌝ ∗ Budget.seed {kq, kf} mainLayer))
 
 end Spec
 
 /-! ## The guarantee -/
 
 /-- Checked at the level above the first commitment's, part by part. -/
-theorem guar_mainRes {S : Sig} (x y : Loc) (i : ThreadId) (kq kf : OblId) :
-    ⊢ mainRes (S := S) x y i kq kf ⊨ₜ[2] gMain x y := by
+theorem guar_mainRes {S : Sig} (x y : Loc) (i : ThreadId) :
+    ⊢ mainRes (S := S) x y i ⊨ₜ[2] gMain x y := by
   unfold mainRes gMain
   exact IntoGuarAt.into_guar
 
@@ -127,18 +127,19 @@ theorem main_pre : threadExpr 0 [] hl(v(&main) #x0 #y0) ⊢ thActive 0 -∗ thKi
   imod Aq $$ %⊤ %1 %qN %(cdQ x0 y0 kf) with Uq
   have hne : kq ≠ kf := fun h => hkq (h ▸ OblIds.mem_insert.2 (.inl rfl))
   imodintro
-  iexists 2, mainRes x0 y0 0 kq kf
+  iexists 2, mainRes x0 y0 0
   isplitr
-  · iapply (guar_mainRes x0 y0 0 kq kf).trans (guarAt_weaken (gMain_external_subset x0 y0))
+  · iapply (guar_mainRes x0 y0 0).trans (guarAt_weaken (gMain_external_subset x0 y0))
   unfold mainRes
   isplitl [Uq Uf Hx Hy HK HD Hkq Hkf Fkq Fkf]
-  · iframe Uq Uf Hx Hy HK HD Hkq Hkf
+  · iexists kq, kf
+    iframe Uq Uf Hx Hy HK HD Hkq Hkf
     isplitr
     · ipureintro
       exact hne
     iapply (Budget.seed_pair hne _).2
     iframe Fkq Fkf
-  iintro ⟨HQ, HFf, Hx, Hy, HK, HD, Hkq, Hkf, -, HF⟩
+  iintro ⟨%kq, %kf, HQ, HFf, Hx, Hy, HK, HD, Hkq, Hkf, %hne, HF⟩
   imod Budget.seed_unit (L := 0) (by layer_lt) mainDepth $$ HF with HB
   imodintro
   iapply Sig.glwp_mupd

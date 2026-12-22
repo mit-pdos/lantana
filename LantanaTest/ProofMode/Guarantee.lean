@@ -11,16 +11,19 @@ public import Lantana.Prelude.Ordinal
 
 /-! # Tests of the inference of guarantees
 
-`GuarOfAt` and `IntoGuarAt` under any bound at any decoder, over any language. At the general
-layer: ghost and trace-visible existentials, checking mode and the inferred trace property, a big
-separating conjunction, a guarded state fact, the tokens over labels at a level above theirs
-(the comparison of levels by instance search, and its refusal pinned), an until over a label
-given as a local instance, a done until, the parts of a whole checked at its level, and raising
-the level of an instance. At a level given as a variable, with handles and the standard
-connectives: an always over a code with a binder, an always over a stored code, a finally beside
-a stored code, an existential over codes, checking against canonical properties, a done until of
-a stored code, the flag by inference, the commitments of a main thread, and the words of a
-signature as reducible abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
+`GuarOfAt` and `IntoGuarAt` under any bound at any decoder, over any language. At the general layer:
+ghost and trace-visible existentials, checking mode and the inferred trace property, a big
+separating conjunction, a guarded state fact, a state predicate with an argument that plays no role
+(accepted by inference, refused by a check), the tokens over labels at a level above theirs (the
+comparison of levels by instance search, and its refusal pinned), an until over a label given as a
+local instance, a done until, the parts of a whole checked at its level, a target that leaves out
+parts, and raising the level of an instance. At a level given as a variable, with handles and the
+standard connectives: an always over a code with a binder, an always over a stored code, a finally
+beside a stored code, an existential over codes, checking against canonical properties, a done until
+of a stored code, the flag by inference, a stable flag, a part that no instance reads, a client's
+code in a finally (inferred, and checked against `⌜True⌝ₜ`), the commitments of a main thread, with
+two obligations bound around a finally that names one, and the words of a signature as reducible
+abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -104,6 +107,35 @@ example (φ : Prop) (P Q : iProp B GF) (G H : TrProp (EventCfg Expr State Event)
     rcases TrProp.canonAt_le GuarOfAt.guar_of τ h with ⟨-, hG⟩ | ⟨hnφ, -⟩
     · exact hG
     · exact absurd hφ hnφ
+
+/-! ### A predicate with an argument that plays no role
+
+As the fraction of a points-to in its state predicate. -/
+
+/-- `φ`, with an argument `q` that plays no role. -/
+def dropped (φ : State → ThreadPool Expr → Prop) (_q : Qp) : State → ThreadPool Expr → Prop :=
+  φ
+
+/-- An inferred property is compared with the stated one by unfolding definitions, so a state
+fact at one value of the argument guarantees a stated property at another. -/
+example (A : iProp B GF) (φ : State → ThreadPool Expr → Prop) (q : Qp)
+    [StateFact A (dropped φ q)] :
+    ⊢ guarAt β d s A (TrProp.state (dropped φ 1)) :=
+  GuarOfAt.guar_of
+
+-- A check compares the parts without unfolding definitions: refused.
+/--
+error: failed to synthesize instance of type class
+  IntoGuarAt β d s A (TrProp.state (dropped φ 1))
+
+Hint: Type class instance resolution failures can be inspected with the
+`set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs (whitespace := lax) in
+example (A : iProp B GF) (φ : State → ThreadPool Expr → Prop) (q : Qp)
+    [StateFact A (dropped φ q)] :
+    ⊢ guarAt β d s A (TrProp.state (dropped φ 1)) :=
+  IntoGuarAt.into_guar
 
 /-! ### The tokens over labels -/
 
@@ -196,6 +228,12 @@ example {X : Type} {C : X → iProp B GF} {H : X → TrProp (EventCfg Expr State
 /-- Nested. -/
 example [IntoGuarAt β d 3 R G₁] [StateFact A φ] [StateFact A' φ'] :
     ⊢ guarAt β d 3 iprop((A ∨ A') ∗ R) ((TrProp.state φ ∨ₜ TrProp.state φ') ∧ₜ G₁) :=
+  IntoGuarAt.into_guar
+
+/-- A target that leaves out parts of the resource, as the property of a handle leaves out its
+ghost state: the parts it leaves out are dropped. -/
+example (ψ : Prop) [IntoGuarAt β d 1 R G] :
+    ⊢ guarAt β d 1 iprop(⌜ψ⌝ ∗ A ∗ R ∗ A') (⌜ψ⌝ₜ ∧ₜ G) :=
   IntoGuarAt.into_guar
 
 /-- An instance given at the level `1`, raised to the level `3` of the whole. -/
@@ -318,6 +356,61 @@ example (C : OblId → OblId → iProp B GF) (F : iProp B GF) [HasRank F Rank.ze
         (C kr kc ∗ C kc kr ∗ C kr kr ∗ C kc kc ∗ ⌜kr ≠ kc⌝ ∗ C kr kc))
       (◇ₜ TrProp.state φ ∧ₜ ◇ₜ ρ ∧ₜ ⌜True⌝ₜ) :=
   IntoGuarAt.into_guar
+
+/-- The content of a stable flag: an until whose right code is an always, or the discharge with
+the same always. -/
+abbrev stable : Code L :=
+  code(L.untilI 1 N' k q PA (L.alwaysI 0 N PB) ∨ Obl.discharged k ∗ L.alwaysI 0 N PB)
+
+/-- Each formula reads its content once, so the answer for the stable flag stays below
+`synthInstance.maxSize` and its inferred property keeps the always of the second disjunct. -/
+example :
+    TrProp.inferredAt L.bound (L.dec G) 3 (L.alwaysI 2 N (stable N N' PA PB k q)) =
+      □ₜ ((TrProp.state φ Uₜ □ₜ TrProp.state ψ) ∨ₜ (⌜True⌝ₜ ∧ₜ □ₜ TrProp.state ψ)) :=
+  rfl
+
+/-- A part that no instance reads is named in the inferred property: a resource whose state
+fact is not in scope (its instance not imported, say) is inferred as `TrProp.unread` of it. -/
+example (PC : iProp B GF) [HasRank PC Rank.zero] : True := by
+  have h := (inferInstance : GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) _)
+  guard_hyp h :ₛ GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) (◇ₜ TrProp.unread PC)
+  trivial
+
+/-- A finally over a state fact and a client's code `R`: inferred, `R` guarantees its canonical
+property. -/
+example (R : Code L) :
+    TrProp.inferredAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 code(PA ∗ R)) =
+      ◇ₜ (TrProp.state φ ∧ₜ L.canon 0 R) :=
+  rfl
+
+/-- A library that holds its client's code states `⌜True⌝ₜ` for it, which a check accepts
+without reading the code. -/
+example (R : Code L) :
+    ⊢ L.guarAt G 1 (L.finallyI 0 N k 1 code(PA ∗ R)) (◇ₜ (TrProp.state φ ∧ₜ ⌜True⌝ₜ)) :=
+  IntoGuarAt.into_guar
+
+/-- A content with formulas nested in it: a state fact, an always and a finally on `kf`. -/
+abbrev nested (kf : OblId) : Code L :=
+  code(PA ∗ L.alwaysI 0 N PB ∗ L.finallyI 0 N' kf 1 PB)
+
+/-- Two obligations bound around a finally whose content names the second: the resource of a
+main thread that discharges `kq` and then `kf`. Each formula reads its content once, so the
+answer stays below `synthInstance.maxSize` under the binders of the obligations and of the
+knowledge, at the default heartbeats. -/
+example :
+    ⊢ L.guarAt G 2 iprop(∃ kq kf : OblId, L.finallyI 1 N kq 1 (nested N N' PA PB kf) ∗
+        L.finallyI 0 N' kf 1 PB ∗ PA ∗ ⌜kq ≠ kf⌝)
+      (◇ₜ (TrProp.state φ ∧ₜ □ₜ TrProp.state ψ ∧ₜ ◇ₜ TrProp.state ψ) ∧ₜ ◇ₜ TrProp.state ψ ∧ₜ
+        TrProp.state φ ∧ₜ ⌜True⌝ₜ) :=
+  IntoGuarAt.into_guar
+
+/-- The same resource, inferred. -/
+example :
+    TrProp.inferredAt L.bound (L.dec G) 2 iprop(∃ kq kf : OblId,
+        L.finallyI 1 N kq 1 (nested N N' PA PB kf) ∗ L.finallyI 0 N' kf 1 PB ∗ PA ∗ ⌜kq ≠ kf⌝) =
+      ∃ₜ kq kf : OblId, (◇ₜ (TrProp.state φ ∧ₜ □ₜ TrProp.state ψ ∧ₜ ◇ₜ TrProp.state ψ) ∧ₜ
+        ◇ₜ TrProp.state ψ ∧ₜ TrProp.state φ ∧ₜ ⌜kq ≠ kf⌝ₜ) :=
+  rfl
 
 end Flag
 

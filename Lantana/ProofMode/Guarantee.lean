@@ -13,7 +13,8 @@ public import Lantana.Upstream.RankZero
 `GuarOfAt β d s P G` (inference, `G` an output) and `IntoGuarAt β d s P G` (checking against a
 target) prove the guarantee `guarAt β d s P G` from the shape of `P`, under the bound `β` at the
 decoder `d`, at the level `s`. The instances of the connectives pass the level to the parts
-unchanged; an existential is ghost or trace-visible (`SimplExistsAt`). A token reads a level
+unchanged; an existential is ghost or trace-visible (`SimplExistsAt`); a part that no instance
+reads is inferred as the true property named after it (`TrProp.unread`). A token reads a level
 below the level of the guarantee, which instance search compares (`RankLe` at the levels
 `Ordinal.{0}`, the comparison of the package's ranks: numerals, successors, maxima).
 
@@ -24,10 +25,10 @@ that a content that mixes formulas, propositions and stored codes is inferred; a
 registered with a chosen property guarantees that property. See `docs/adequacy.md`, §3.
 
 ## Main statements
-`GuarOfAt`, `IntoGuarAt`, `SimplExistsAt`, `guarOfAt_exists`, `guarOfAt_sep`,
+`GuarOfAt`, `IntoGuarAt`, `TrProp.unread`, `SimplExistsAt`, `guarOfAt_exists`, `guarOfAt_sep`,
 `intoGuarAt_canonAt`, `guarOfAt_alwaysIGuarAt`, `guarOfAt_untilIDone`, `GuarOfAt.mono_level`,
-`guarOfAt_pred`, `intoGuarAt_canon`, `guarOfAt_alwaysIAs`, `guarOfAt_alwaysI`, `guarOfAt_untilI`,
-`guarOfAt_finallyI`, `guarAt_inferred` -/
+`IsConst`, `guarOfAt_pred`, `intoGuarAt_canon`, `guarOfAt_alwaysIAs`, `guarOfAt_alwaysI`,
+`guarOfAt_untilI`, `guarOfAt_finallyI`, `guarAt_inferred` -/
 
 @[expose] public noncomputable section
 
@@ -40,7 +41,7 @@ open Iris.Std LawfulPartialMap
 open Ordinals (Ordinal)
 open scoped Lantana.TrProp
 
-universe u
+universe u v
 
 section General
 
@@ -72,9 +73,15 @@ instance (priority := low) intoGuarAt_of_guarOfAt (s : Ordinal.{0}) (P : iProp B
     (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] : IntoGuarAt β d s P G :=
   ⟨GuarOfAt.guar_of⟩
 
-/-- Inference is total: what has no other instance guarantees the true property. -/
+/-- The property inferred for a part that no instance reads: the true property, named after the
+part, so that an inferred property shows the parts that were not read. -/
+abbrev TrProp.unread (_P : iProp B GF) : TrProp (EventCfg Expr State Event) :=
+  ⌜True⌝ₜ
+
+/-- Inference is total: what has no other instance guarantees the true property, written
+`TrProp.unread P`. -/
 instance (priority := low) guarOfAt_default (s : Ordinal.{0}) (P : iProp B GF) :
-    GuarOfAt β d s P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+    GuarOfAt β d s P (TrProp.unread (Expr := Expr) (State := State) (Event := Event) P) :=
   ⟨guarAt_true⟩
 
 /-! ## Existentials -/
@@ -208,10 +215,17 @@ end Infer
 /-! ## Checking against a target
 
 The instances follow the shape of the target; the fallback is inference
-(`intoGuarAt_of_guarOfAt`). -/
+(`intoGuarAt_of_guarOfAt`), and then a part of a separating conjunction that the target leaves
+out (`intoGuarAt_sep_drop_left`). -/
 
 section Check
 variable {P Q : iProp B GF} {s : Ordinal.{0}}
+
+/-- The true property is guaranteed by every resource, which is then not read: a library that
+holds its client's resource states `⌜True⌝ₜ` for it. -/
+instance (priority := high) intoGuarAt_true :
+    IntoGuarAt β d s P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+  ⟨guarAt_true⟩
 
 /-- The canonical trace property at the same level is always guaranteed. -/
 instance intoGuarAt_canonAt : IntoGuarAt β d s P (TrProp.canonAt β d s P) :=
@@ -227,6 +241,19 @@ instance intoGuarAt_sep (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGu
     [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
   ⟨(IntoGuarAt.into_guar (P := Q)).trans
     (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_sep))⟩
+
+/-- A separating conjunction, against what its right part guarantees: the left part is not read.
+Tried last, after the fallback on inference, so that a target that leaves out parts of the
+resource is checked against the part it keeps. -/
+instance (priority := low - 1) intoGuarAt_sep_drop_left (G : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s Q G] : IntoGuarAt β d s iprop(P ∗ Q) G :=
+  ⟨IntoGuarAt.into_guar.trans guarAt_sep_drop_left⟩
+
+/-- A separating conjunction, against what its left part guarantees, as
+`intoGuarAt_sep_drop_left`. -/
+instance (priority := low - 1) intoGuarAt_sep_drop_right (G : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P G] : IntoGuarAt β d s iprop(P ∗ Q) G :=
+  ⟨IntoGuarAt.into_guar.trans guarAt_sep_drop_right⟩
 
 /-- A conjunction, against a conjunction. -/
 instance intoGuarAt_and (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]
@@ -368,6 +395,18 @@ end Read
 
 end General
 
+/-! ## A constant family -/
+
+/-- `F` is the constant family of `a`. A class for instance search, as Iris-Lean's `IsCons`: its
+instance matches `F` with a constant function. -/
+class IsConst {K : Sort u} {α : Sort v} (F : K → α) (a : outParam α) : Prop where
+  /-- Every value of the family is `a`. -/
+  is_const : ∀ k, F k = a
+
+/-- A constant function is constant. -/
+instance isConst_const {K : Sort u} {α : Sort v} (a : α) : IsConst (fun _ : K => a) a :=
+  ⟨fun _ => rfl⟩
+
 /-! ## At a level
 
 Under the bound of a level `L` and at its decoder at a knowledge `G`. A formula reads the meanings
@@ -378,11 +417,11 @@ The meaning of a code with no syntax to read, as a stored code `p.pred G`, guara
 canonical property of the code (`Level.guarAt_canon`); against the canonical property of a code
 as target, the meaning of the code, written `P G` with `[p.Means P]`, is checked by the same rule.
 
-Inference reads the meaning at every knowledge `G'` as a function `F G'` of the knowledge, then
-checks the meaning at every knowledge against `F G`. Instance search does not return a property
-found under the binder of `G'` in a variable outside it while the implicit arguments of the
-property (the language, the model) are still to be found, which is the case of
-`L.canon s p`. -/
+Inference reads the meaning at every knowledge `G'` as a function `F G'` of the knowledge, and
+asks that `F` not depend on it (`IsConst`): the content is read once. Instance search does not
+return a property found under the binder of `G'` in a variable outside it while the implicit
+arguments of the property (the language, the model) are still to be found, which is the case of
+`L.canon s p`; once `F` is found, `IsConst` matches it with a constant function. -/
 
 section AtLevel
 open NoStepIndex.Formula
@@ -415,13 +454,12 @@ instance intoGuarAt_alwaysIAs [hst : RankLe (Rank.succ s) t] :
   ⟨Level.guar_alwaysIAs (Rank.succ_le_iff.mp hst.le)⟩
 
 /-- An always is inferred as the always of what the meaning of its code guarantees at its level,
-at every knowledge: found as a function `F` of the knowledge, and checked at every knowledge
-against its value at `G`. -/
+at every knowledge: found as a function `F` of the knowledge that does not depend on it. -/
 instance guarOfAt_alwaysI [p.Means P] {F : L.Know → TrProp (EventCfg Expr State Event)}
-    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (P G') (F G')]
-    [h : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (P G') (F G)]
-    [hst : RankLe (Rank.succ s) t] : GuarOfAt L.bound (L.dec G) t (L.alwaysI s N p) (□ₜ F G) :=
-  ⟨Level.guar_alwaysI_valid (Rank.succ_le_iff.mp hst.le) fun G' => (h G').into_guar⟩
+    [h : ∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (P G') (F G')] [hF : IsConst F T]
+    [hst : RankLe (Rank.succ s) t] : GuarOfAt L.bound (L.dec G) t (L.alwaysI s N p) (□ₜ T) :=
+  ⟨Level.guar_alwaysI_valid (Rank.succ_le_iff.mp hst.le) fun G' =>
+    hF.is_const G' ▸ (h G').guar_of⟩
 
 /-- An always, against the always of what the meaning of its code guarantees at every
 knowledge. -/
@@ -434,17 +472,15 @@ section Until
 variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
 
 /-- An until is inferred as the until of what the meanings of its codes guarantee at its level,
-at every knowledge, found and checked as in `guarOfAt_alwaysI`. -/
+at every knowledge, found as in `guarOfAt_alwaysI`. -/
 instance guarOfAt_untilI [p.Means P] [p'.Means Q]
     {F₁ F₂ : L.Know → TrProp (EventCfg Expr State Event)}
-    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (P G') (F₁ G')]
-    [h₁ : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (P G') (F₁ G)]
-    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (Q G') (F₂ G')]
-    [h₂ : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (Q G') (F₂ G)]
+    [h₁ : ∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (P G') (F₁ G')] [hF₁ : IsConst F₁ T₁]
+    [h₂ : ∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (Q G') (F₂ G')] [hF₂ : IsConst F₂ T₂]
     [hst : RankLe (Rank.succ s) t] :
-    GuarOfAt L.bound (L.dec G) t (L.untilI s N k q p p') (F₁ G Uₜ F₂ G) :=
-  ⟨Level.guar_untilI_valid (Rank.succ_le_iff.mp hst.le) (fun G' => (h₁ G').into_guar)
-    fun G' => (h₂ G').into_guar⟩
+    GuarOfAt L.bound (L.dec G) t (L.untilI s N k q p p') (T₁ Uₜ T₂) :=
+  ⟨Level.guar_untilI_valid (Rank.succ_le_iff.mp hst.le)
+    (fun G' => hF₁.is_const G' ▸ (h₁ G').guar_of) fun G' => hF₂.is_const G' ▸ (h₂ G').guar_of⟩
 
 /-- An until, against the until of what the meanings of its codes guarantee at every knowledge.
 A finally is reducible to an until, so that it is checked by this instance too. -/
@@ -457,14 +493,14 @@ instance intoGuarAt_untilI [p.Means P] [p'.Means Q]
     fun G' => (h₂ G').into_guar⟩
 
 /-- A finally is inferred as the finally of what the meaning of its code guarantees at its level,
-at every knowledge, found and checked as in `guarOfAt_alwaysI`. Declared after
-`guarOfAt_untilI`, so that it is tried first on a finally. -/
+at every knowledge, found as in `guarOfAt_alwaysI`. Declared after `guarOfAt_untilI`, so that it
+is tried first on a finally. -/
 instance guarOfAt_finallyI [p'.Means Q] {F : L.Know → TrProp (EventCfg Expr State Event)}
-    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (Q G') (F G')]
-    [h : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (Q G') (F G)]
+    [h : ∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (Q G') (F G')] [hF : IsConst F T]
     [hst : RankLe (Rank.succ s) t] :
-    GuarOfAt L.bound (L.dec G) t (L.finallyI s N k q p') (◇ₜ F G) :=
-  ⟨Level.guar_finallyI_valid (Rank.succ_le_iff.mp hst.le) fun G' => (h G').into_guar⟩
+    GuarOfAt L.bound (L.dec G) t (L.finallyI s N k q p') (◇ₜ T) :=
+  ⟨Level.guar_finallyI_valid (Rank.succ_le_iff.mp hst.le) fun G' =>
+    hF.is_const G' ▸ (h G').guar_of⟩
 
 end Until
 
