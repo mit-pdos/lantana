@@ -78,10 +78,12 @@ example (L : Layer) (Φ : Val → iProp B GF) :
   gas_pures
   iapply H $$ HT
 
-/- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
+/- The second step into `spin` leaves as much code as there was: the gas does not pay for it.
+The message names the gas and the expression. -/
 /--
-error: gas_step: the code that is left has the size 2, which is not below 2: a spec has to pay
-for it
+error: gas_step: no unit left in HGas : Budget.gas D L (Depth.inner []) ↑3 for a step of
+  hl((v(rec spin x := spin x)) #())
+the code that is left has the size 2, which is not below 2: a spec has to pay for it
 -/
 #guard_msgs in
 example (L : Layer) (Φ : Val → iProp B GF) :
@@ -209,8 +211,9 @@ example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
 /- The fuel and the units record the size of the code as it stands: a second unit before a step
 is refused. The size of the gas is a numeral. -/
 /--
-error: gas_unit: the code that is left has the size 4, which is not below 4: a spec has to pay
-for it
+error: gas_unit: no unit left in HGas : Budget.gas D L (Depth.inner [δ]) ↑4 for a call in
+  hl(v(&f) #(); v(&f) #())
+the code that is left has the size 4, which is not below 4: a spec has to pay for it
 -/
 #guard_msgs in
 example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
@@ -284,6 +287,21 @@ example (L : Layer) (δ : Depth) {f : Idx} {e : Nat} (hi : (FairChoices.choice f
       glwp β d J r g i E hl(chooseNat()) Φ := by
   iintro HT HD HGas Hc
   gas_choose glwp_chooseNat_count hi hf $$ [$Hc] with %n
+
+/- The gas does not pay for the step before the choice: the message names it. -/
+/--
+error: gas_choose: no unit left in HGas : Budget.gas D L δ 3 for a step of
+  hl(if #true then if #true then chooseNat() else #0 else #0)
+the code that is left has the size 2, which is not below 2: a spec has to pay for it
+-/
+#guard_msgs in
+example (L : Layer) (δ : Depth) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i)
+    (Φ : Val → iProp B GF) :
+    threadExpr i C hl(if #true then (if #true then chooseNat() else #0) else #0) ⊢
+      thCarriers i D -∗ Budget.gas D L δ 3 -∗
+      glwp β d J r g i E hl(if #true then (if #true then chooseNat() else #0) else #0) Φ := by
+  iintro HT HD HGas
+  gas_choose glwp_chooseNat hi with %n
 
 /- No `chooseNat()` in evaluation position. -/
 /--
@@ -545,8 +563,9 @@ example (i : ThreadId) (D : OblIds) (L : Layer) (v w : Val)
 
 /- The second step into `spin` is refused, the code that is left being as large. -/
 /--
-error: gas_pures: the code that is left has the size 2, which is not below 2: a spec has to pay
-for it
+error: gas_pures: no unit left in HGas : Budget.gas D L (Depth.inner []) ↑3 for a step of
+  hl((v(rec spin x := spin x)) #())
+the code that is left has the size 2, which is not below 2: a spec has to pay for it
 -/
 #guard_msgs in
 example (i : ThreadId) (D : OblIds) (L : Layer) :

@@ -32,8 +32,8 @@ The steps are those of HeapLang's driver (`evalStep`, `evalPures`) with the gas 
 See `docs/budget.md`, §7.
 
 ## Main statements
-`tac_gas_step`, `findGasHyps`, `runGasStep`, the tactics `size_lt_open`, `gas_step`,
-`gas_pures`, `gas_fuel`, `gas_unit`, `gas_choose` -/
+`tac_gas_step`, `findGasHyps`, `runGasStep`, `gasRunOut?`, the tactics `size_lt_open`,
+`gas_step`, `gas_pures`, `gas_fuel`, `gas_unit`, `gas_choose` -/
 
 @[expose] public section
 
@@ -140,6 +140,8 @@ structure GasPart where
   depth : Expr
   /-- The size `μ`, which bounds the size of the code. -/
   bound : Expr
+  /-- The hypothesis, `Budget.gas K L d μ`. -/
+  type : Expr
 
 /-- How gases of the context pay a bill: one gas for the whole of it, the gases of the two parts
 of an insertion or a union, or the gases of a bill that has lost the obligation `k` or the
@@ -163,7 +165,7 @@ def GasCover.parts : GasCover → Array GasPart
   | .erase _ c | .diff _ c => c.parts
 
 /-- What a step takes from the context: the token, the bill and the gases that pay it, with the
-context `C` of the token. -/
+context `C` and the expression `e` of the token. -/
 structure GasHyps where
   /-- The name of the token `threadExpr i C e`. -/
   token : Name
@@ -173,6 +175,8 @@ structure GasHyps where
   cover : GasCover
   /-- The context `C` of the token. -/
   ctx : Expr
+  /-- The expression `e` of the token. -/
+  expr : Expr
 
 /-- The thread ids `i` and `j` are equal by definition: a rule may state the thread of a fair
 choice, which is a number only after its instance is unfolded. -/
@@ -188,7 +192,7 @@ def findGasPart? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi 
     | return none
   let args := ty.getAppArgs
   return some { name, layer := args[args.size - 3]!, depth := args[args.size - 2]!,
-                bound := args.back! }
+                bound := args.back!, type := ty }
 
 /-- The gases of the context that pay the bill `D`: one gas of `D`, the gases of the parts of an
 insertion or a union, or the gases of `S` for `S.erase k` and `S \ K`. -/
@@ -225,7 +229,7 @@ def findGasHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM GasHyps := d
     | throwError "{tac}: no gas of the bill{indentExpr D}\nof the thread: a hypothesis \
         Budget.gas D _ _ _ for it, one for each part of an insertion or a union, or those of S \
         for S.erase k or S \\ K"
-  return { token, bill, cover, ctx }
+  return { token, bill, cover, ctx, expr := e }
 
 /-- The hypotheses of the thread of the main goal, a `glwp` of HeapLang, and the code of the
 thread. -/
@@ -237,13 +241,22 @@ def gasHypsOfGoal (tac : String) : TacticM (GasHyps × Expr) := withMainContext 
 
 /-! ## Taking from the gases -/
 
-/-- A size above the code `code` as a measure, and a proof that it is below `bound`, which is `ℵ`
-or a natural number (a cast or a numeral). The size is that of `code`, which is about to lose a
-node, or with `after`, one more than that of `code`, which is the code after the step. -/
-def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
-    TacticM (Term × Term) := do
+/-- The message of the tactic `tac` whose gas `p` has no unit left for `what` (a step, a call) of
+the thread's expression `e`: the code that is left has the size `n`, which is not below `m`. -/
+def noGasMsg (tac : String) (p : GasPart) (what : String) (e : Expr) (n m : Nat) :
+    MessageData :=
+  m!"{tac}: no unit left in {p.name} : {p.type} for {what}{indentExpr e}\nthe code that is left \
+    has the size {n}, which is not below {m}: a spec has to pay for it"
+
+/-- A size above the code `code` as a measure, and a proof that it is below the size of the gas
+`p`, which is `ℵ` or a natural number (a cast or a numeral). The size is that of `code`, which is
+about to lose a node, or with `after`, one more than that of `code`, which is the code after the
+step. When the sizes are numbers and the gas does not pay, the message names the gas, `what` it
+pays for and the thread's expression `e` (`noGasMsg`). -/
+def sizeBelow (tac : String) (code : Expr) (p : GasPart) (what : String) (e : Expr)
+    (after : Bool := false) : TacticM (Term × Term) := do
   let size := mkApp (mkConst ``Exp.size) (← closeCode code)
-  let bound := (← instantiateMVars bound).consumeMData
+  let bound := (← instantiateMVars p.bound).consumeMData
   let large := bound.isConstOf ``Lantana.Measure.large
   let boundNat? :=
     if bound.isAppOfArity ``Nat.cast 3 then some bound.appArg!
@@ -260,9 +273,7 @@ def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
     if large then return (μ', ← `(Measure.natCast_lt_large _))
     match ← evalNatKernel? boundNat?.get! with
     | some m =>
-      unless n' < m do
-        throwError "{tac}: the code that is left has the size {n}, which is not below \
-          {if after then m - 1 else m}: a spec has to pay for it"
+      unless n' < m do throwError noGasMsg tac p what e n (if after then m - 1 else m)
       return (μ', ← `(Measure.natCast_lt_natCast (by decide)))
     | none => return (μ', ← `(Measure.natCast_lt_natCast $unknown))
   | none =>
@@ -273,9 +284,11 @@ def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
     return (μ', ← `(Measure.natCast_lt_natCast $unknown))
 
 /-- What a tactic does with the gases of a cover: `take p μ' μ hlt H` is the tactic that takes `H`
-from the gas `p`, which stays the gas of the size `μ'` with `hlt : μ' < μ`, and the four rules
-join what the parts gave. -/
+from the gas `p`, which stays the gas of the size `μ'` with `hlt : μ' < μ`, for `what` (a step, a
+call), and the four rules join what the parts gave. -/
 structure CoverRules where
+  /-- What the gases pay for, in the message of a gas that does not pay (`noGasMsg`). -/
+  what : String
   /-- The tactic that takes from one gas. -/
   take : GasPart → Term → Term → Term → Ident → TacticM (TSyntax `tactic)
   /-- The rule that joins what the two parts of an insertion gave. -/
@@ -288,38 +301,39 @@ structure CoverRules where
   diff : Term → TacticM Term
 
 /-- Takes from each gas of the cover `c` and joins what they gave as the hypothesis `out`. The
-sizes are compared with that of `code`, as in `sizeBelow`; a side condition that is not proved
-stops the tactic. -/
-partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after : Bool)
+sizes are compared with that of `code`, as in `sizeBelow`, at the thread's expression `e`; a side
+condition that is not proved stops the tactic. -/
+partial def takeCover (tac : String) (r : CoverRules) (code e : Expr) (after : Bool)
     (c : GasCover) (out : Ident) : TacticM Unit := withMainContext do
   let sub (s : String) : Ident := mkIdent (Name.mkSimple (out.getId.toString ++ "✝" ++ s))
   match c with
   | .part p =>
-    let (μ', hlt) ← sizeBelow tac code p.bound (after := after)
+    let (μ', hlt) ← sizeBelow tac code p r.what e (after := after)
     let μ ← Term.exprToSyntax p.bound
     Term.withoutErrToSorry <| evalTactic (← r.take p μ' μ hlt out)
   | .insert ck cS =>
-    takeCover tac r code after ck (sub "k")
-    takeCover tac r code after cS (sub "s")
+    takeCover tac r code e after ck (sub "k")
+    takeCover tac r code e after cS (sub "s")
     evalTactic (← `(tactic| ihave $out:ident :=
       $(r.insert):term $$ $(sub "k"):ident $(sub "s"):ident))
   | .union cS cT =>
-    takeCover tac r code after cS (sub "s")
-    takeCover tac r code after cT (sub "t")
+    takeCover tac r code e after cS (sub "s")
+    takeCover tac r code e after cT (sub "t")
     evalTactic (← `(tactic| ihave $out:ident :=
       $(r.union):term $$ $(sub "s"):ident $(sub "t"):ident))
   | .erase k c =>
-    takeCover tac r code after c (sub "e")
+    takeCover tac r code e after c (sub "e")
     let rule ← r.erase (← Term.exprToSyntax k)
     evalTactic (← `(tactic| ihave $out:ident := $rule:term $$ $(sub "e"):ident))
   | .diff K c =>
-    takeCover tac r code after c (sub "d")
+    takeCover tac r code e after c (sub "d")
     let rule ← r.diff (← Term.exprToSyntax K)
     evalTactic (← `(tactic| ihave $out:ident := $rule:term $$ $(sub "d"):ident))
 
 /-- The fuel of one step from each gas. -/
 def fuelRules : TacticM CoverRules := do
   return {
+    what := "a step of"
     take := fun p μ' μ hlt H => do
       let HGas := mkIdent p.name
       `(tactic| imod Budget.gas_step (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
@@ -336,6 +350,7 @@ def unitRules (d' L' : Term) : TacticM CoverRules := do
   let hL ← `(by first | layer_le | fail "gas_unit: the layer of the unit is not known to be at \
     or below the layer of the gas")
   return {
+    what := "a call in"
     take := fun p μ' μ hlt H => do
       let HGas := mkIdent p.name
       `(tactic| imod Budget.gas_call (μ' := $μ') (μ := $μ) (d' := $d') (L' := $L') $hlt $hL $hd
@@ -352,7 +367,7 @@ def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMa
   let (H, HD) := (mkIdent h.token, mkIdent h.bill)
   match h.cover with
   | .part p =>
-    let (μ', hlt) ← sizeBelow tac code p.bound (after := true)
+    let (μ', hlt) ← sizeBelow tac code p "a step of" h.expr (after := true)
     let μ ← Term.exprToSyntax p.bound
     let HGas := mkIdent p.name
     let step ← `(tactic|
@@ -363,11 +378,27 @@ def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMa
       throwError "{tac}: the step with {H} {HD} {HGas} fails:{indentD ex.toMessageData}"
   | c =>
     let HF := mkIdent (Name.mkSimple "gas✝")
-    takeCover tac (← fuelRules) code true c HF
+    takeCover tac (← fuelRules) code h.expr true c HF
     let step ← `(tactic| iapply tac_lwp_step ?hφ $$ $H:ident $HD:ident $HF:ident)
     let back ← `(tactic| iintro $HD:ident - $H:ident)
     try Term.withoutErrToSorry <| stepAtMain step back
     catch ex => throwError "{tac}: the step with {H} {HD} fails:{indentD ex.toMessageData}"
+
+/-- At the main goal whose expression has a one-step pure redex, with the token, the bill and its
+gases in the context, the message of the tactic `tac` that cannot take the step because a gas
+does not pay for it (`sizeBelow`); `none` otherwise. A tactic that fails where the pure steps
+before it have stopped for want of gas gives this message. -/
+def gasRunOut? (tac : String) : TacticM (Option MessageData) := withMainContext do
+  let some g ← lwpGoal? (← getMainTarget) | return none
+  if ← isValExp g.e then return none
+  let some (_, e', _) ← findPureRedex? g.e | return none
+  let some h ← try pure (some (← findGasHyps tac g.ig g.i g.e)) catch _ => pure none
+    | return none
+  let code ← localCode h.ctx e'
+  for p in h.cover.parts do
+    try discard <| sizeBelow tac code p "a step of" g.e (after := true)
+    catch ex => return some ex.toMessageData
+  return none
 
 /-! ## The tactics -/
 
@@ -378,7 +409,8 @@ union, or by the gases of `S` for `S.erase k` or `S \ K`. The size of the thread
 the step, plus one, has to be below `μ`, and becomes the size of the gas; the bill, the gas and
 the token at the reduct `e'` come back under their names, and the goal is at the hypotheses
 `g g` and at `e'`, computed by `lwp_expr_simp` if it has something to compute. The pure
-condition is tried with `trivial` and `decide`, else left as a goal. -/
+condition is tried with `trivial` and `decide`, else left as a goal. When a gas does not pay for
+the step, the message names the gas and the expression (`noGasMsg`). -/
 syntax (name := gasStep) "gas_step" : tactic
 
 elab_rules : tactic
@@ -408,7 +440,7 @@ syntax (name := gasFuel) "gas_fuel " colGt ident : tactic
 elab_rules : tactic
   | `(tactic| gas_fuel $HF:ident) => withMainContext do
     let (h, code) ← gasHypsOfGoal "gas_fuel"
-    takeCover "gas_fuel" (← fuelRules) code false h.cover HF
+    takeCover "gas_fuel" (← fuelRules) code h.expr false h.cover HF
 
 /-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit D L d`, the unit of
 one call. `gas_unit HB : d'` gives the unit of the depth `d'`, which is at or below the depth
@@ -423,7 +455,7 @@ elab_rules : tactic
     let (h, code) ← gasHypsOfGoal "gas_unit"
     match h.cover, d'?, L'? with
     | .part p, none, none =>
-      let (μ', hlt) ← sizeBelow "gas_unit" code p.bound
+      let (μ', hlt) ← sizeBelow "gas_unit" code p "a call in" h.expr
       let μ ← Term.exprToSyntax p.bound
       let HGas := mkIdent p.name
       evalTactic (← `(tactic|
@@ -445,7 +477,7 @@ elab_rules : tactic
             throwError "gas_unit: the gases of the bill are at different layers: give the layer \
               of the unit (gas_unit HB : d' at L')"
           Term.exprToSyntax first.layer
-      takeCover "gas_unit" (← unitRules d' L') code false c HB
+      takeCover "gas_unit" (← unitRules d' L') code h.expr false c HB
 
 /-- `gas_choose law $$ spats with %n pat`: the step of the first `chooseNat()` in evaluation
 position, after the pure steps before it (`gas_pures`), by the law `law`, as `lwp_choose` takes
@@ -453,7 +485,8 @@ it: the gases of the bill `thCarriers i D` of the token `threadExpr i C e` give 
 step (`gas_fuel`), which makes its precondition `stepPre i D ∅` (`applyChoose`). The token and
 the bill come back under their names, the number chosen under `%n`, and what the law gives
 beside the token and the bill under `pat`, which is given exactly when the law gives
-something. -/
+something. When the pure steps before the choice stop for want of gas, the message names the gas
+and the expression (`gasRunOut?`). -/
 syntax (name := gasChoose) "gas_choose" ppSpace colGt pmTerm " with" ppSpace colGt icasesPat
   (ppSpace colGt icasesPat)? : tactic
 
@@ -470,10 +503,12 @@ elab_rules : tactic
     if (← missing).isSome then
       try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
       try evalPures findGasHyps runGasStep "gas_pures" catch _ => pure ()
-      if let some e ← missing then throwError "{tac}: no chooseNat() in{indentExpr e}"
+      if let some e ← missing then
+        if let some m ← gasRunOut? tac then throwError m
+        throwError "{tac}: no chooseNat() in{indentExpr e}"
     let (h, code) ← gasHypsOfGoal tac
     let (HF, pre) := (mkIdent (Name.mkSimple "gas✝"), mkIdent (Name.mkSimple "pre✝"))
-    takeCover tac (← fuelRules) code false h.cover HF
+    takeCover tac (← fuelRules) code h.expr false h.cover HF
     evalTactic (← `(tactic| icases stepPre_nil _ _ $$ $(mkIdent h.bill):ident $HF:ident with
       $pre:ident))
     applyChoose `gas_choose (← liftMacroM <| PMTerm.parse pmt) pre h.token h.bill n pat
