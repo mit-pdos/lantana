@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Sig.Temporal
-public import Lantana.ProgramLogic.Adequacy.Safety
+public import Lantana.ProgramLogic.Formula.Adequacy
 public import NoStepIndex.ProofMode.CodeNotation
 
 /-! # Adequacy at a signature
@@ -15,11 +15,11 @@ The adequacy theorems of HeapLang at a signature `S : Sig`, for the judgment at 
 premise starts from the initial resources of the run (`Sig.initRes`): for each thread its token,
 its running handle, its empty children and its empty bill; the counts of the fair choices of the
 signature, each at zero; and the heap of `σ` as points-to.
-The ghost state of the run, its state interpretation and the decoder are built inside. What the
-general theorems (`Lantana/ProgramLogic/Adequacy/`) ask of the bound is met at the signature: its
-program parameters at rank zero (`Sig.lProgramRank`), the decoder of what is known below the
-bound, and a positive bound; of the postconditions, a temporal theorem asks that they fit at the
-rank of the bound, which a postcondition with a rank does on its own. The forms for one main
+The ghost state of the run and its state interpretation are built inside; each theorem is the
+one at the theory of the signature (`Lantana/ProgramLogic/Formula/Adequacy.lean`), as what is
+known closes the calls of the judgments of the threads. What a temporal theorem asks is met here:
+its program parameters at rank zero (`Sig.lProgramRank`); of the postconditions, that they fit at
+the rank of the bound, which a postcondition with a rank does on its own. The forms for one main
 thread (`tp = [e]`) take the premise of the main thread alone: from its token, its handles, the
 counts and the points-to, the commitments and then the judgment of the main thread.
 
@@ -134,13 +134,12 @@ private theorem initial_baseInit (es : List Empty) :
     (S.baseInit_valid σ tp es)
   ⟨w, sep_mono_left (S.ownBase_baseInit σ tp es) w hw⟩
 
-/-- The judgments at what is known of the threads of a pool, under the model update of what is
-known, are those of the general theorems: what is known closes its calls. -/
-private theorem mupd_lwps_plwps {Ψ : ThreadId → Val → S.iProp} :
-    S.mupd ⊤ ⊤ ([∗list] j ↦ e ∈ tp, S.lwp j ⊤ e (lwp.liftTerm j Ψ)) ⊢
-      Lantana.mupd S.bound (S.level.dec S.known) ⊤ ⊤
-        ([∗list] j ↦ e ∈ tp, plwp S.bound (S.level.dec S.known) ∅ ⊥ j ⊤ e (lwp.liftTerm j Ψ)) :=
-  mupd_mono (BigSepL.bigSepL_mono fun _ => Theory.plwp_close S.theory)
+/-- The judgments at what is known of the threads of a pool are those of the theorems at the
+theory: what is known closes its calls. -/
+private theorem lwps_plwps {Ψ : ThreadId → Val → S.iProp} :
+    ([∗list] j ↦ e ∈ tp, S.lwp j ⊤ e (lwp.liftTerm j Ψ)) ⊢
+      [∗list] j ↦ e ∈ tp, plwp S.bound (S.level.dec S.known) ∅ ⊥ j ⊤ e (lwp.liftTerm j Ψ) :=
+  BigSepL.bigSepL_mono fun _ => Theory.plwp_close S.theory
 
 /-! ## Safety -/
 
@@ -154,19 +153,21 @@ theorem plwp_adequacy_safety (j : ThreadId) (φ : ThreadId → Val → Prop)
     (h : S.initRes σ tp ⊢ S.mupd ⊤ ⊤
       ([∗list] i ↦ e ∈ tp, S.lwp i ⊤ e (lwp.liftTerm i fun i v => iprop(⌜φ i v⌝))))
     (hj : j < tp.length) {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ tp τ) :
-    safetyIris j φ τ := by
-  refine Lantana.plwp_adequacy_safety (β := S.bound) j φ initial_baseInit ?_ hj hτ
-  iintro HQ Hk Hc
-  ihave H := start_mupd h $$ HQ Hk Hc
-  imod H
-  imodintro
-  iexists S.level.dec S.known
-  imod H with ⟨Hs, H⟩
-  imodintro
-  iframe Hs
-  iapply mupd_lwps_plwps $$ H
+    safetyIris j φ τ :=
+  S.theory.plwp_adequacy_safety j φ initial_baseInit (start_mupd (h.trans (mupd_mono lwps_plwps)))
+    hj hτ
 
 /-! ## Temporal adequacy -/
+
+/-- A model update of a guarantee, a resource and the update of `X` from it gives that of `Y`,
+when `X` gives `Y`. -/
+private theorem mupd_guar_mono {T : TrProp (EventCfg Exp State Empty)} {X Y : S.iProp}
+    (h : X ⊢ Y) :
+    S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp), S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ X)) ⊢
+      S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp),
+        S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ Y)) :=
+  mupd_mono (exists_mono fun _ => exists_mono fun _ => sep_mono_right (sep_mono_right
+    (wand_mono_right (mupd_mono h))))
 
 /-- **Temporal adequacy at a signature.** Every fair run from `(tp, σ)` (`FairFrom`: a behavior,
 fairly scheduled, on which the fair choices of the signature are strongly fair, from `(tp, σ)`)
@@ -182,37 +183,9 @@ theorem plwp_adequacy_temporal {T : TrProp (EventCfg Exp State Empty)}
     {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ tp τ)
     (hΨ : ∀ j v, Fits (Rank.succ S.rank) (Ψ j v) :=
       by exact fun _ _ => HasRank.fits_of_le RankLe.le) :
-    T τ := by
-  refine Lantana.plwp_adequacy_temporal (Rank.lt_succ_iff.2 (Rank.zero_le _)) S.lProgramRank
-    initial_baseInit ?_ hτ
-  iintro HQ Hk Hc
-  ihave H := start_mupd h $$ HQ Hk Hc
-  imod H
-  imodintro
-  iexists S.level.dec S.known, Ψ
-  isplitr
-  · ipureintro
-    exact ⟨inferInstance, hΨ⟩
-  imod H with ⟨Hs, H⟩
-  imodintro
-  iframe Hs
-  iapply mupd_mono $$ H
-  iintro ⟨%s, %P, #HG, HP, HW⟩
-  iexists s, P
-  iframe HG HP
-  iintro HP
-  iapply mupd_lwps_plwps $$ [HW HP]
-  iapply HW $$ HP
-
-/-- The premise of temporal adequacy gives that of safety: the guarantee is dropped. -/
-private theorem mupd_drop_guar {T : TrProp (EventCfg Exp State Empty)} {X : S.iProp} :
-    S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp), S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ X)) ⊢
-      S.mupd ⊤ ⊤ X := by
-  iintro H
-  iapply mupd_trans
-  iapply mupd_mono $$ H
-  iintro ⟨%s, %P, -, HP, HW⟩
-  iapply HW $$ HP
+    T τ :=
+  S.theory.plwp_adequacy_temporal S.lProgramRank initial_baseInit
+    (start_mupd (h.trans (mupd_guar_mono lwps_plwps))) hτ hΨ
 
 /-- **Temporal adequacy and safety on the same runs at a signature**, from the premise of temporal
 adequacy with the pure postconditions `φ`: every fair run from `(tp, σ)` (`FairFrom`) satisfies
@@ -225,7 +198,8 @@ theorem plwp_adequacy_temporal_safety {T : TrProp (EventCfg Exp State Empty)} (j
         ([∗list] i ↦ e ∈ tp, S.lwp i ⊤ e (lwp.liftTerm i fun i v => iprop(⌜φ i v⌝))))))
     (hj : j < tp.length) {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ tp τ) :
     T τ ∧ safetyIris j φ τ :=
-  ⟨plwp_adequacy_temporal h hτ, plwp_adequacy_safety j φ (h.trans mupd_drop_guar) hj hτ⟩
+  S.theory.plwp_adequacy_temporal_safety S.lProgramRank j φ initial_baseInit
+    (start_mupd (h.trans (mupd_guar_mono lwps_plwps))) hj hτ
 
 /-- **No thread is ever stuck**, beside the temporal property, at a signature, from the premise of
 temporal adequacy, for a pool with a thread: every fair run from `(tp, σ)` (`FairFrom`)
@@ -237,24 +211,11 @@ theorem plwp_adequacy_temporal_notStuck {T : TrProp (EventCfg Exp State Empty)}
     (htp : tp ≠ []) {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ tp τ)
     (hΨ : ∀ j v, Fits (Rank.succ S.rank) (Ψ j v) :=
       by exact fun _ _ => HasRank.fits_of_le RankLe.le) :
-    T τ ∧ (□ₜ TrProp.atomic fun c : EventCfg Exp State Empty => c.cfg.NotStuck) τ := by
-  refine ⟨plwp_adequacy_temporal h hτ hΨ, TrProp.always_mono (fun _ h => h.1) τ
-    (plwp_adequacy_safety 0 (fun _ _ => True) ((h.trans mupd_drop_guar).trans ?_)
-      (List.length_pos_iff.mpr htp) hτ)⟩
-  exact mupd_mono (BigSepL.bigSepL_mono fun _ =>
-    glwp_mono fun _ => sep_mono_right (pure_intro trivial))
+    T τ ∧ (□ₜ TrProp.atomic fun c : EventCfg Exp State Empty => c.cfg.NotStuck) τ :=
+  S.theory.plwp_adequacy_temporal_notStuck S.lProgramRank initial_baseInit
+    (start_mupd (h.trans (mupd_guar_mono lwps_plwps))) htp hτ hΨ
 
 /-! ## One main thread -/
-
-/-- A model update of a guarantee, a resource and the update of `X` from it gives that of `Y`,
-when `X` gives `Y`. -/
-private theorem mupd_guar_mono {T : TrProp (EventCfg Exp State Empty)} {X Y : S.iProp}
-    (h : X ⊢ Y) :
-    S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp), S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ X)) ⊢
-      S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp),
-        S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ Y)) :=
-  mupd_mono (exists_mono fun _ => exists_mono fun _ => sep_mono_right (sep_mono_right
-    (wand_mono_right (mupd_mono h))))
 
 section Main
 variable {e : Exp}
