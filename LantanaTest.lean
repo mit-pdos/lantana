@@ -135,6 +135,7 @@ public import LantanaTest.Extensions.CrashRegistry.Basic
 public import LantanaTest.Extensions.CrashRegistry.Operations
 public import LantanaTest.Extensions.CrashRegistry.Crash
 public import LantanaTest.Budget.Core.Layer
+public import LantanaTest.Budget.Core.Depth
 public import LantanaTest.Budget.Core.Fund
 public import LantanaTest.Budget.Core.Gas
 public import LantanaTest.Budget.HeapLang.Tactics
