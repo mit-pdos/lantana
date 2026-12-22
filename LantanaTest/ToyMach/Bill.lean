@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Rules
 public import NoStepIndex.ProofMode.Invariants
+public import Lantana.ToyMach.System.Wait
 
 /-! # Tests of the bill and its fuel
 
@@ -13,7 +14,9 @@ A hart that owes an obligation runs instructions paid by the ledger; a blocked s
 the ledger as well; the device's loop head with a reserve and a witness; the fuel of a lap and its
 package; and the two ledger operations as model updates in front of a thread's weakest
 precondition: under a hart, with its children in an open invariant, under the device, and by the
-power thread under another thread's bill.
+power thread under another thread's bill. At a signature `S` and a knowledge `G`, the secondary's
+first boundaries are paid from its reserve and its later laps from a witness's package, and the
+exit of its loop at the empty bill costs nothing.
 See `docs/toymach.md`, §6. -/
 
 @[expose] public noncomputable section
@@ -257,5 +260,46 @@ example (N : Namespace) {c : Idx → Nat} {D : OblIds} {ℓ : Layer} {μ : Measu
   iapply K $$ Hw Hf
 
 end Invariant
+
+/-! ## The secondary's wait -/
+
+section Wait
+
+open NoStepIndex.Formula
+
+variable {S : Sig} {G : S.Know}
+
+/-- The secondary that owes `k`, with the stores frozen at `[0, 1]`: its reserve pays the
+boundaries of its entry and of its first load; the witness of `visible i 1`, allocated at its
+count, pays the three boundaries of a lap per credit. -/
+example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
+    (code(storesHalf γs [0, 1]) : S.Code).handle ↑N ⊢ resvAlways g γs -∗ lapFuels {k} 2 -∗
+      Obl.fuel k ℓ (lapMeasure 3 * ▽) -∗
+      (∀ c', S.wpHartAt G γs g .secondary i c' {k} (.jump .spinExit)) -∗
+      S.wpHartAt G γs g .secondary i c {k} secondaryProg := by
+  iintro #Hst #Hres Hlap Hp Hexit
+  icases (lapFuels_succ {k} 1).1 $$ Hlap with ⟨Hf₁, Hlap⟩
+  icases (lapFuels_succ {k} 0).1 $$ Hlap with ⟨Hf₂, -⟩
+  unfold secondaryProg
+  iapply wpHartAt_jump $$ Hf₁
+  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
+  iintro %kw #Hw
+  icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
+  iapply wpThreadAt_fupd
+  imod lapPackage_fair_fill kw α {k} ℓ 3 $$ Hfu [Hp] with Hfu
+  · iapply BigSepS.bigSepS_singleton.mpr
+    iexact Hp
+  imodintro
+  iapply spin_wait_obl N α rfl $$ Hst Hres Hw Hfu Hf₂ Hexit
+
+/-- The exit of the secondary's loop at the empty bill costs nothing. -/
+example {c : Idx → Nat} :
+    resvAlways g γs ⊢@{S.iProp} S.wpHartAt G γs g .secondary i c ∅ (.jump .spinExit) := by
+  iintro #Hres
+  iapply spin_exit $$ Hres []
+  · iapply lapFuels_empty
+  iapply wpHartAt_halt
+
+end Wait
 
 end LantanaTest.ToyMach.Bill

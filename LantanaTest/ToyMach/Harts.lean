@@ -9,45 +9,44 @@ public import Lantana.ToyMach.System.Harts
 /-! # Tests of the two harts with their promises
 
 The power-on on the registry, after which the invariant on the flag is allocated from what the
-power-on hands out, and the two harts run by `primary_spec` and `secondary_spec`.
+power-on hands out, and the two harts run by `primary_spec` and `secondary_spec`. The test is at a
+signature `S` and a knowledge `G`.
 See `docs/toymach.md`, §8. -/
 
 namespace LantanaTest.ToyMach
 
-open Iris Iris.BI Iris.ProofMode
-open Lantana Lantana.ToyMach
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana Lantana.ToyMach Lantana.Model
 open scoped Lantana.Measure
 
 /-- The namespace of the invariant of the events in the tests of the harts. -/
-def hartsEventsN : Namespace := nroot.@"toyHartsTest"
-
-theorem hartsEventsN_subset : (↑hartsEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+abbrev hartsEventsN : Namespace := nroot.@"toyHartsTest"
 
 section Harts
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-
-variable {g : Nat}
+variable {S : Sig} {G : S.Know} {g : Nat}
+  [Component (GenMap (GhostVarR (List CrashRegistry.Member))) S.Base]
+  [GhostMapIn Parent OblIds ParentMap S.Base] [GhostMapIn OblId (Promise × Parent) OblMap S.Base]
+  [Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) S.Base]
+  [Component (GenMap (GhostVarR (List Nat))) S.Base]
 
 /-- The power-on with the harts' reserves, the era's invariants allocated by an assumed model
 update and the other threads' weakest preconditions assumed: the invariant on the flag is
 allocated, and the two harts run from the counts zero with their promises in their bills. -/
 example (i : ThreadId) (μ₃ : Measure) :
-    inv hartsEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
+    (code(∃ es, eventsVar es) : S.Code).handle ↑hartsEventsN ⊢ powerVar g false -∗
       (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outQuarter γs [] -∗
-        |={∅}=>m ∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs) -∗
+        S.mupdAt G ∅ ∅ iprop(∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs)) -∗
       (∀ γs γr k₃, eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
-        wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
+        S.wpDevAt G γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
       (∀ γr, powerVar g true -∗ CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
-        wpPower i) -∗
-      wpPower i := by
-  have hN := hartsEventsN_subset
+        S.wpPower G i) -∗
+      S.wpPower G i := by
   iintro #Hinv Hp Halloc Hd Hw
   iapply wpPower_on_era i g primaryReserve secondaryReserve μ₃ $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   icases HE with ⟨%es₀, He'⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩

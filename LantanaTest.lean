@@ -93,6 +93,8 @@ public import LantanaTest.ToyMach.Fair
 public import LantanaTest.ToyMach.Bill
 public import LantanaTest.ToyMach.Sig
 public import LantanaTest.ToyMach.Era
+public import LantanaTest.ToyMach.Harts
+public import LantanaTest.ToyMach.Device
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
 public import LantanaTest.Extensions.CrashRegistry.Basic

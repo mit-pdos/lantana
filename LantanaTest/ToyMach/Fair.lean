@@ -5,12 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Rules
+public import Lantana.ToyMach.System.Wait
 
 /-! # Tests of the rules at exact counts
 
 The counts after a load; a load with a witness of the oldest store, which is always granted; the
 primary's store, which retries at the same counts while blocked, by coinduction; the device's
-loop head, which reaches the pop arm by induction on a witness's budget.
+loop head, which reaches the pop arm by induction on a witness's budget; and, at a signature `S`
+and a knowledge `G`, the secondary's program from the fork, which waits on a witness allocated at
+its count.
 See `docs/toymach.md`, §5. -/
 
 @[expose] public noncomputable section
@@ -102,5 +105,26 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
       imod Fair.fuels_decr kw α ∅ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, -⟩
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu
+
+/-! ## The wait on a fairness witness -/
+
+section Wait
+
+open NoStepIndex.Formula
+
+variable {S : Sig} {G : S.Know}
+
+/-- The secondary's program from the fork, at the counts zero, with the stores of its era frozen
+at `[0, 1]`: it jumps into its loop and waits for the flag on a witness allocated at its count. -/
+example (N : Namespace) :
+    (code(storesHalf γs [0, 1]) : S.Code).handle ↑N ⊢ resvAlways g γs -∗
+      S.wpHartAt G γs g .secondary i (fun _ => 0) ∅ secondaryProg := by
+  iintro #Hst #Hres
+  unfold secondaryProg
+  iapply wpHartAt_jump $$ []
+  · iapply Obl.fuels_empty
+  iapply spin_wait_alloc N $$ Hst Hres
+
+end Wait
 
 end LantanaTest.ToyMach.Fair
