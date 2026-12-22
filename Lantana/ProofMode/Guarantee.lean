@@ -24,11 +24,14 @@ code with no syntax to read guarantees the canonical property of the code (`L.ca
 that a content that mixes formulas, propositions and stored codes is inferred; an always
 registered with a chosen property guarantees that property. See `docs/adequacy.md`, §3.
 
+The tactic `guar_check` checks a guarantee and, when the check fails, reports the property
+inferred for the resource beside the stated one.
+
 ## Main statements
 `GuarOfAt`, `IntoGuarAt`, `TrProp.unread`, `SimplExistsAt`, `guarOfAt_exists`, `guarOfAt_sep`,
 `intoGuarAt_canonAt`, `guarOfAt_alwaysIGuarAt`, `guarOfAt_untilIDone`, `GuarOfAt.mono_level`,
 `IsConst`, `guarOfAt_pred`, `intoGuarAt_canon`, `guarOfAt_alwaysIAs`, `guarOfAt_alwaysI`,
-`guarOfAt_untilI`, `guarOfAt_finallyI`, `guarAt_inferred` -/
+`guarOfAt_untilI`, `guarOfAt_finallyI`, `guarAt_inferred`, `guar_check` -/
 
 @[expose] public noncomputable section
 
@@ -505,5 +508,20 @@ instance guarOfAt_finallyI [p'.Means Q] {F : L.Know → TrProp (EventCfg Expr St
 end Until
 
 end AtLevel
+
+/-! ## A check that reports its failure -/
+
+open Lean Elab Tactic Meta in
+/-- `guar_check` proves a guarantee `⊢ guarAt β d s P G` by a check (`IntoGuarAt`). When the check
+fails, it reports the property inferred for `P` (`GuarOfAt`), whose parts that no instance reads
+show as `TrProp.unread`, beside the stated `G`. -/
+elab "guar_check" : tactic => do
+  try withoutRecover <| evalTactic (← `(tactic| exact IntoGuarAt.into_guar))
+  catch _ =>
+    evalTactic (← `(tactic| refine GuarOfAt.guar_of.trans (guarAt_weaken ?_)))
+    let_expr HasSubset.Subset _ _ G' G := ← instantiateMVars (← getMainTarget)
+      | throwError "guar_check: the goal is not a guarantee"
+    throwError "the check fails: the resource guarantees{indentExpr G'}\nnot the stated \
+      property{indentExpr G}"
 
 end Lantana

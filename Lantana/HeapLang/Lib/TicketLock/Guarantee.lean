@@ -72,34 +72,6 @@ the holders' finally; the handles at the level `2`. -/
 section Guarantee
 variable {S : Sig}
 
-theorem guar_finally_released (G : S.Know) (κ : OblId) (q : Qp) (curr : Loc) (c : Int)
-    (R : S.Code) :
-    ⊢ finallyI 0 eventuallyN κ q (released curr c R) ⊨ₜ[1][G] releasedTrSpec curr c :=
-  IntoGuarAt.into_guar
-
-theorem guar_holderSt [GhostMapIn Int TicketInfo IntMap S.Base]
-    [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
-    (G : S.Know) (γt γo γc : GName) (curr : Loc) (R : S.Code) (c n : Int) :
-    ∀ {Q : S.Know → S.iProp} [(holderSt γt γo γc curr R c n).Means Q],
-      ⊢ Q G ⊨ₜ[1][G] holderTrSpec curr c n := by
-  have h' : (holderSt γt γo γc curr R c n).Means _ := inferInstance
-  intro Q h
-  obtain rfl := h.pred_eq.symm.trans h'.pred_eq
-  unfold holderTrSpec
-  iapply guarAt_or
-  · iapply IntoGuarAt.into_guar
-  iapply guarAt_sep
-  · iapply guarAt_pure
-  iapply guarAt_exists_ghost
-  iintro %ℓ
-  iapply guarAt_exists_ghost
-  iintro %κ
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_right
-  iapply guar_finally_released
-
 theorem guar_lockInvAlive [GhostMapIn Int TicketInfo IntMap S.Base]
     [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
     (G : S.Know) (γt γo γc : GName) (next curr : Loc) (R : S.Code) :
@@ -108,7 +80,13 @@ theorem guar_lockInvAlive [GhostMapIn Int TicketInfo IntMap S.Base]
   have h' : (lockInvAlive NextCell.pointsTo γt γo γc next curr R).Means _ := inferInstance
   intro Q h
   obtain rfl := h.pred_eq.symm.trans h'.pred_eq
-  unfold lockInvAliveTrSpec
+  -- The pure fact of the invariant, against its bounds on `c`.
+  have (A B : Prop) (c n : Int) : IntoGuarAt S.bound (S.level.dec G) 1
+      iprop(⌜A ∧ B ∧ 0 ≤ c ∧ c ≤ n⌝) ⌜0 ≤ c ∧ c ≤ n⌝ₜ :=
+    ⟨guarAt_pure_weaken fun h => h.2.2⟩
+  unfold lockInvAliveTrSpec holderTrSpec
+  -- The existentials by the rules: under the binders of the ghost maps, the answer of the check
+  -- exceeds `synthInstance.maxSize`.
   iapply guarAt_exists
   iintro %n
   iapply guarAt_exists
@@ -117,17 +95,7 @@ theorem guar_lockInvAlive [GhostMapIn Int TicketInfo IntMap S.Base]
   iintro %tickets
   iapply guarAt_exists_ghost
   iintro %obls
-  iapply guarAt_sep
-  · iapply IntoGuarAt.into_guar
-  iapply guarAt_sep
-  · iapply IntoGuarAt.into_guar
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep
-  · iapply guarAt_pure_weaken
-    exact fun h => ⟨h.2.2.1, h.2.2.2⟩
-  iapply guarAt_sep_drop_left
-  iapply guar_holderSt G γt γo γc curr R c n
+  iapply IntoGuarAt.into_guar
 
 theorem guar_lockInv [GhostMapIn Int TicketInfo IntMap S.Base]
     [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
@@ -152,17 +120,7 @@ theorem guar_lockTokenInv [Component (GenMap (GhostVarR Int)) S.Base]
   intro Q h
   obtain rfl := h.pred_eq.symm.trans h'.pred_eq
   unfold lockTokenInvTrSpec
-  iapply guarAt_exists
-  iintro %c
-  iapply guarAt_or
-  · iapply guarAt_true
-  iapply guarAt_exists_ghost
-  iintro %κ
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep
-  · iapply IntoGuarAt.into_guar
-  iapply guarAt_sep_drop_left
-  iapply guar_finally_released
+  exact IntoGuarAt.into_guar
 
 variable [GhostMapIn Int TicketInfo IntMap S.Base] [GhostMapIn Int (Option OblId) IntMap S.Base]
   [Component (GenMap (GhostVarR Int)) S.Base] [Component (GenMap LockLevelR) S.Base]

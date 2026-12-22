@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.System.EraRegistry
+public import Lantana.ProofMode.Guarantee
 public import Lantana.ProofMode.Temporal
 
 /-! # ToyMach: the invariants of the safety properties
@@ -328,10 +329,8 @@ theorem guar_toyContent {P : S.Know → S.iProp} [hP : (toyContent (S := S)).Mea
       ipureintro
       exact (h.eras_eq hS.eras).1
     have h3b : ⊢ S.guarAt G 2 iprop(∃ γs, resvAlways g γs) (□ₜ resvSpec g) := by
-      iapply guarAt_exists_ghost
-      iintro %γs
       unfold resvAlways
-      exact Level.guar_alwaysIAs (Ordinal.ofNat_lt_ofNat_iff.2 (by decide))
+      exact IntoGuarAt.into_guar
     have h3c : ⊢ S.guarAt G 2 iprop(∃ γr, CrashRegistry.registry (eraSpec S g) γr)
         (□ₜ (eraReadings g).spec) := by
       iapply guarAt_exists_ghost

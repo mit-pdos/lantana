@@ -20,10 +20,11 @@ local instance, a done until, the parts of a whole checked at its level, a targe
 parts, and raising the level of an instance. At a level given as a variable, with handles and the
 standard connectives: an always over a code with a binder, an always over a stored code, a finally
 beside a stored code, an existential over codes, checking against canonical properties, a done until
-of a stored code, the flag by inference, a stable flag, a part that no instance reads, a client's
-code in a finally (inferred, and checked against `⌜True⌝ₜ`), the commitments of a main thread, with
-two obligations bound around a finally that names one, and the words of a signature as reducible
-abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
+of a stored code, the flag by inference, a stable flag, a part that no instance reads (and the
+report of a failing `guar_check`), a client's code in a finally (inferred, and checked against
+`⌜True⌝ₜ`), the commitments of a main thread, with two obligations bound around a finally that
+names one, and the words of a signature as reducible abbreviations. See
+`Lantana/ProofMode/Guarantee.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -110,7 +111,8 @@ example (φ : Prop) (P Q : iProp B GF) (G H : TrProp (EventCfg Expr State Event)
 
 /-! ### A predicate with an argument that plays no role
 
-As the fraction of a points-to in its state predicate. -/
+Behind a definition that instance search does not unfold, as the fraction of a points-to would be
+if its state predicate (`PointsToSat`) were not reducible. -/
 
 /-- `φ`, with an argument `q` that plays no role. -/
 def dropped (φ : State → ThreadPool Expr → Prop) (_q : Qp) : State → ThreadPool Expr → Prop :=
@@ -375,6 +377,24 @@ example (PC : iProp B GF) [HasRank PC Rank.zero] : True := by
   have h := (inferInstance : GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) _)
   guard_hyp h :ₛ GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) (◇ₜ TrProp.unread PC)
   trivial
+
+/-- `guar_check` proves what a check proves. -/
+example :
+    ⊢ L.guarAt G 1 iprop(L.finallyI 0 N k 1 PA ∗ PA) (◇ₜ TrProp.state φ ∧ₜ TrProp.state φ) := by
+  guar_check
+
+-- A failing check by `guar_check` reports the property inferred for the resource, where the part
+-- that no instance reads shows.
+/--
+error: the check fails: the resource guarantees
+  ◇ₜ TrProp.unread PC ∧ₜ TrProp.state φ
+not the stated property
+  ◇ₜ TrProp.state φ ∧ₜ TrProp.state φ
+-/
+#guard_msgs (whitespace := lax) in
+example (PC : iProp B GF) [HasRank PC Rank.zero] :
+    ⊢ L.guarAt G 1 iprop(L.finallyI 0 N k 1 PC ∗ PA) (◇ₜ TrProp.state φ ∧ₜ TrProp.state φ) := by
+  guar_check
 
 /-- A finally over a state fact and a client's code `R`: inferred, `R` guarantees its canonical
 property. -/
