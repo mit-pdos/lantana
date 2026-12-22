@@ -10,12 +10,13 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals
 open Machine (free bound post rank)
 open Opaque Opaque.Action Probe
-open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU Base CellGF WProp cellInv cellInv_acc)
+open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
+  (CellU Base CellGF WProp cellInv cellInv_acc)
 open Roles Switch
 
 abbrev chainS := jobs saveS
 abbrev V := chainS.valid bound ∅
-abbrev E := Frame.K chainS bound
+abbrev E := Frame.evidence chainS bound
 abbrev chosen := table iprop(True) permit
 
 theorem no_exact : ¬ ∃ X, X = V X := right_impossible
@@ -85,7 +86,6 @@ theorem rejects_free : ¬ (slot ⊢ proc E) := by
 
 theorem misses : ¬ (chosen ≤ E) :=
   fun h => rejects_free (true_intro.trans (h (q false)))
-
 
 theorem final_wand : ⊢ chainS.plain bound ∅ E (q false) := by
   unfold chainS

@@ -96,7 +96,7 @@ variable {U : Type 1 → Type 1} [InvIn GF U]
   (A : Claims B GF U Expr Val C) (β : Bound Ordinal.{0})
 
 abbrev V₀ := A.valid β ∅
-abbrev K := final (V₀ A β)
+abbrev evidence := final (V₀ A β)
 
 theorem adapter
     (proof : ∀ X, stage (V₀ A β) X →
@@ -113,12 +113,12 @@ theorem group {D : Type _} (out : D → C) (env : Table B GF C → Table B GF D)
   introduce out env mono
     (fun X hx ih a => (wand_intro (check X hx ih a)).trans guarded_valid) g
 
-theorem run : K A β i ∗ A.pre (K A β) i ⊢
-    pwp β (A.dec (K A β)) ∅ ⊥ (A.mask i) (A.expr i) (A.post (K A β) i) :=
-  wand_elim (Claims.Consistent.plain (A := A) (G := K A β) (Retain.sound (V := V₀ A β)) _)
+theorem run : evidence A β i ∗ A.pre (evidence A β) i ⊢
+    pwp β (A.dec (evidence A β)) ∅ ⊥ (A.mask i) (A.expr i) (A.post (evidence A β) i) :=
+  wand_elim (Claims.Consistent.plain (A := A) (G := evidence A β) (Retain.sound (V := V₀ A β)) _)
 
 theorem ranked {b : Ordinal.{0}} [RankLe (Rank.succ Rank.zero) b] (hr : A.AtRank b) :
-    FitsAll b (K A (.rank b)) :=
+    FitsAll b (evidence A (.rank b)) :=
   hr.fits_generated (Retain.generated Lattice.generated_known)
 
 end Programs

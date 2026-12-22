@@ -84,7 +84,7 @@ abbrev jobs : Claims Base CellGF CellU PC Empty PC where
   post _ _ := post
 
 abbrev V := jobs.valid bound ∅
-abbrev E := Frame.K jobs bound
+abbrev E := Frame.evidence jobs bound
 
 variable {G : Table} {i j : PC}
 
@@ -121,7 +121,6 @@ theorem deliver : held i ⊢ input G i := sep_mono_right or_intro_l
 
 theorem store : input G i ⊢ fupd bound (world G) ⊤ ⊤ (held i) :=
   (sep_mono_right (or_elim fupd_intro (allocate i))).trans fupd_frame_left
-
 
 theorem arms : body G (level i) = iprop(arm G i ∨ arm G (other i)) := by
   cases i
@@ -186,7 +185,6 @@ theorem move {R : WProp} (keyed : R ⊢ privateCell i)
       isplitl [H]
       · iapply go j edge $$ H
       · iempintro
-
 
 abbrev layer (n : Nat) := iprop(privateCell (proc (n+1)) ∗ held (proc n))
 

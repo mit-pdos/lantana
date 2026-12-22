@@ -96,7 +96,6 @@ theorem distinct (n) : (locations n).Nodup := by
     simp [addr]
     omega
 
-
 theorem divide (n) : ([∗list] l ∈ locations n, ownAt l) ⊢ pool n := by
   induction n with
   | zero =>
@@ -146,7 +145,6 @@ theorem safe (n) : Adequate (proc n) none (fun _ => True) := by
   have ok : ⊢ (stateInterp (B := Base) (GF := CellGF) (Val := Empty) none) := true_intro
   exact emp_sep.2.trans (sep_mono ok (init.trans ((run n).trans
     (gwp_mono fun w => nomatch w))))
-
 
 abbrev fault := some (proc 0)
 

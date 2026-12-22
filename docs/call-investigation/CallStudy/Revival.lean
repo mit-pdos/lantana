@@ -33,7 +33,7 @@ abbrev jobs : Claims Base CellGF CellU Action Empty Role where
 
 abbrev V := jobs.valid bound ∅
 abbrev K := jobs.known bound ∅
-abbrev E := Frame.K jobs bound
+abbrev E := Frame.evidence jobs bound
 
 /-- The sole successor spins, so the first step already suffices. -/
 theorem project {W : Conf Base CellGF Action Empty → WProp} :
@@ -78,7 +78,6 @@ theorem admitted : ⊢ E client := by
     emp_sep.2.trans ((sep_mono_left transport).trans (Frame.apply hx))
   exact wand_intro (emp_sep.1.trans ((sep_mono_left law).trans wand_elim_right))
 
-
 theorem once : neg iprop(True) = checkWP :=
   Std.le_antisymm (sep_true_mpr.trans wand_elim_left) (wand_intro sep_elim_left)
 
@@ -101,8 +100,6 @@ theorem rejected : ¬ (slot ⊢ K client) := by
 
 theorem strict : K ≤ E ∧ ¬ E ≤ K :=
   ⟨Retain.includes, fun h => rejected (affine.trans (admitted.trans (h client)))⟩
-
-
 
 /-- The free client claim has a real input and runs in the good state. -/
 theorem usable : free ⊢ request E client := by

@@ -72,7 +72,6 @@ theorem resume {back : Bool} (ok : S.admissible i m a) :
       pwp β (d (E S d e β)) ∅ ⊥ ⊤ (e a) (fun v => nomatch v) :=
   handoff S ok (Frame.run (chain S d e) β (i := (i, m, a)))
 
-
 theorem fits {b : Ordinal.{0}} [RankLe (Rank.succ Rank.zero) b]
     (ranked : (chain S d e).AtRank b)
     (hA : ∀ X, FitsAll b X → Fits b (A X)) :
@@ -93,7 +92,6 @@ theorem compose {k : I} {r : M} :
   isplitl [Houter]
   · iexact Houter
   · iexact Hk
-
 
 /-- A handler which invokes a return channel can receive the recursive
 evidence under two contravariant arrows. All other fields are fixed. -/
