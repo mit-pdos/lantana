@@ -160,6 +160,33 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
   imodintro
   iapply H $$ HT Hl
 
+/-! ## A step that observes a witness -/
+
+/-- A load in a context that observes the witness `k`: its layer is given, and its credit, or
+`k` discharged, comes back under the name of the pattern. -/
+example (l : Loc) (v : Val) (k : OblId) (ℓ : Layer) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l + #1) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗ l ↦ v ∗ Wit.layer k ℓ ∗
+      (threadExpr i C hl(&(Exp.ofVal v) + #1) -∗ Obl.fuels D 1 -∗
+        (Wit.cred k 1 ∨ Obl.discharged k) -∗ glwp β d J g g i E hl(&(Exp.ofVal v) + #1) Φ)
+      ⊢ glwp β d J r g i E hl(!#l + #1) Φ := by
+  iintro ⟨HT, HD, HF, Hl, #Wk, H⟩
+  lwp_load $$ Wk with Hc
+  iapply H $$ HT HF Hc
+
+/-- A store that observes the witness `k`, its credit taken apart by the pattern. -/
+example (l : Loc) (v w : Val) (k : OblId) (ℓ : Layer) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(#l ← v(&w)) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v ∗ Wit.layer k ℓ ∗
+      (Wit.cred k 1 -∗ Φ hl_val(#())) ∗ (Obl.discharged k -∗ Φ hl_val(#()))
+      ⊢ glwp β d J r g i E hl(#l ← v(&w)) Φ := by
+  iintro ⟨HT, HD, HF, Hl, #Wk, Hc, Hd⟩
+  lwp_store $$ Wk with (Hk | #Hk)
+  · lwp_value
+    imodintro
+    iapply Hc $$ Hk
+  · lwp_value
+    imodintro
+    iapply Hd $$ Hk
+
 /-! ## Allocation -/
 
 /-- `ref(v)` gives a fresh location, here loaded at once. -/
@@ -484,6 +511,25 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(!#l) ∗ thCarriers i D ∗ Obl.fuels D 1 ⊢ glwp β d J r g i E hl(!#l) Φ := by
   iintro ⟨HT, HD, HF⟩
   lwp_load
+
+/-- error: lwp_load: no hypothesis Wk (the layer of the witness) -/
+#guard_msgs in
+example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v ⊢
+      glwp β d J r g i E hl(!#l) Φ := by
+  iintro ⟨HT, HD, HF, Hl⟩
+  lwp_load $$ Wk with Hc
+
+/--
+error: lwp_load: the hypothesis Hl is not the layer Wit.layer _ _ of a witness:
+  l ↦ v
+-/
+#guard_msgs in
+example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v ⊢
+      glwp β d J r g i E hl(!#l) Φ := by
+  iintro ⟨HT, HD, HF, Hl⟩
+  lwp_load $$ Hl with Hc
 
 /-- error: lwp_store: the points-to Hl of l is at the fraction DFrac.own
   q: a write needs the whole points-to l ↦ _ in the spatial context -/

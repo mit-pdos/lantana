@@ -14,13 +14,14 @@ thread `i` at the subexpression `e'` of `e = fill K e'` in evaluation position, 
 the law of the step at the token `threadExpr i (K ++ C) e'`, pays with the bill `thCarriers i D`
 and one unit of its fuel, observes no witness, and continues at the hypotheses `g g` with the
 bill, the rest of the fuel, the token at `fill K w` and what the law gives back
-(`tac_lwp_atomic`). Allocation gives back a fresh location (`tac_lwp_alloc`). Fork moves the
+(`tac_lwp_atomic`); a step that observes a witness takes its layer and gives back its credit
+(`tac_lwp_atomic_wit`). Allocation gives back a fresh location (`tac_lwp_alloc`). Fork moves the
 children `K'` of the thread into the forked thread, whose goal is the premise `∀ j, …`
 (`tac_lwp_fork`). A pure step given by its own instance of `PureExec` at a subexpression in
 evaluation position, as the β-step of a function whose name stays folded, is `tac_lwp_step_at`.
 
 ## Main statements
-`tac_lwp_atomic`, `tac_lwp_alloc`, `tac_lwp_fork`, `tac_lwp_step_at` -/
+`tac_lwp_atomic`, `tac_lwp_atomic_wit`, `tac_lwp_alloc`, `tac_lwp_fork`, `tac_lwp_step_at` -/
 
 @[expose] public section
 
@@ -74,6 +75,32 @@ theorem tac_lwp_atomic (e' : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx e' e 
   iintro ⟨HT, ⟨HD, -⟩, HQ⟩
   rw [threadExpr_append_ofVal]
   iapply H $$ HD HF HT HQ
+
+/-- The atomic step of `tac_lwp_atomic` that observes the witness `k`: its layer is taken beside
+the bill and the fuel, and the continuation gets its credit, or `k` discharged. -/
+theorem tac_lwp_atomic_wit (e' : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx e' e K]
+    (he : toVal e' = none) {P Q : iProp B GF} {w : Val} {D : OblIds} {m : Nat} {k : OblId}
+    {ℓ : Layer}
+    (hlaw : ∀ Ψ : Val → iProp B GF, ⊢ threadExpr i (K ++ C) e' ∗ stepPre i D {k} ∗ P -∗
+      (threadExpr i (K ++ C) (ofVal w) ∗ stepPost i D {k} ∗ Q -∗ Ψ w) -∗
+      glwp β d J ⊥ g i E e' Ψ) :
+    threadExpr i C e ⊢ thCarriers i D -∗ Obl.fuels D ((m + 1 : Nat) : Measure) -∗
+      Wit.layer k ℓ -∗ P -∗
+      (thCarriers i D -∗ Obl.fuels D (m : Measure) -∗ threadExpr i C (fill K (ofVal w)) -∗
+        Q -∗ (Wit.cred k 1 ∨ Obl.discharged k) -∗ glwp β d J g g i E (fill K (ofVal w)) Φ) -∗
+      glwp β d J r g i E e Φ := by
+  iintro HT HD HF Hk HP H
+  iapply tac_lwp_bind_guarded e' he $$ HT
+  iintro HT
+  rw [Nat.add_comm m 1]
+  icases Obl.fuels_add 1 m D $$ HF with ⟨HF1, HF⟩
+  ihave Hpre := stepPre_wit i D k ℓ $$ HD HF1 Hk
+  iapply hlaw $$ [HT Hpre HP]
+  · iframe
+  iintro ⟨HT, ⟨HD, HW⟩, HQ⟩
+  rw [threadExpr_append_ofVal]
+  ihave HW := Wit.creds_singleton k $$ HW
+  iapply H $$ HD HF HT HQ HW
 
 /-- The allocation of one cell holding `v` at the subexpression `ref(v)` of `e`: the
 continuation takes the fresh location `l` with `l ↦ v`, at `g g`. -/

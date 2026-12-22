@@ -201,12 +201,8 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
   · iexfalso
     iapply ghostVar_full_false $$ [AL Hdel]
     iframe AL Hdel
-  icases Obl.fuels_add_nat (D.insert gu) (m₁ := 1) (m₂ := 2) rfl $$ HF with ⟨HF1, HF⟩
-  ihave Hpre := stepPre_wit i (D.insert gu) κ ℓ₀ $$ HD HF1 Wl0
-  iapply glwp_mupd
-  lwp_apply glwp_load curr (DFrac.own Qp.quarter) hl_val(#c) $$ [$Hpre $PtrCurr] with
-    ⟨HT, ⟨HD, HW⟩, PtrCurr⟩
-  ihave Wc := Wit.creds_singleton κ $$ HW
+  lwp_load $$ Wl0 with Wc
+  lwp_value
   icombine GMAt GMEt0 gives %hlt
   have hmy := (Domt (my + 1)).mp (by simp [hlt])
   by_cases hc : c = my

@@ -13,15 +13,17 @@ The tactics of HeapLang beyond the pure steps of `Lantana/HeapLang/Tactics.lean`
 `Δ ⊢ glwp β d J r g i E e Φ` of the proof mode (or `plwp`). A step of the heap or a fork takes
 the subexpression of its redex in evaluation position, after the pure steps before it if it is
 not there yet; it finds the token `threadExpr i C e`, the bill `thCarriers i D`, one unit of its
-fuel and the resources of its law in the context, observes no witness, and continues at the
-hypotheses `g g` with the bill, the rest of the fuel, the token at the new expression and what
-the law gives back, under their names. The new expression is computed (`lwp_expr_simp`); at a
-value the postcondition is left to `lwp_value`.
+fuel and the resources of its law in the context, observes no witness unless one is given, and
+continues at the hypotheses `g g` with the bill, the rest of the fuel, the token at the new
+expression and what the law gives back, under their names. The new expression is computed
+(`lwp_expr_simp`); at a value the postcondition is left to `lwp_value`.
 
 * `lwp_load`, `lwp_cmpxchg_fail`: a read, with a points-to of the location at any fraction in
   either context (`l ↦□ v` included); `lwp_store`, `lwp_xchg`, `lwp_faa`, `lwp_free`,
   `lwp_cmpxchg_suc`: a write, with the whole points-to in the spatial context. The side
-  conditions of a compare-and-exchange are tried, else left as goals.
+  conditions of a compare-and-exchange are tried, else left as goals. Each observes the witness
+  `k` of the layer `W : Wit.layer k ℓ` when written `… $$ W with pat`, and `pat` introduces its
+  credit `Wit.cred k 1 ∨ Obl.discharged k`.
 * `lwp_alloc l with H`, `lwp_alloc l`: the allocation `ref(v)`, the fresh location `l` with
   `H : l ↦ v`.
 * `lwp_fork K $$ [H₁ … Hₙ]`: fork, the children `K` of the thread into the forked thread, with
@@ -41,7 +43,8 @@ value the postcondition is left to `lwp_value`.
   the function of the call and keeps it folded in the body.
 
 ## Main statements
-`findOnPath?`, `findHeapRedex`, `runAtomic`, `assertRule`, `applyRule`, the tactics above -/
+`findOnPath?`, `findHeapRedex`, `witnessOf`, `runAtomic`, `assertRule`, `applyRule`, the tactics
+above -/
 
 @[expose] public section
 
@@ -208,27 +211,65 @@ def appendGoals (pending : List MVarId) : TacticM Unit := do
 
 /-! ## The atomic steps -/
 
+/-- The witness that an atomic step observes, `$$ W with pat`: the layer `W : Wit.layer k ℓ` of
+the witness `k`, and the pattern that introduces its credit, `Wit.cred k 1 ∨ Obl.discharged k`. -/
+syntax lwpWitness := " $$ " colGt ident " with " colGt introPat
+
+/-- The hypothesis `W` of the clause `w` and the pattern of the credit, after checking that `W`
+is the layer `Wit.layer k ℓ` of a witness in the context of the main goal. -/
+def witnessOf (tac : String) (w : Option (TSyntax ``lwpWitness)) :
+    TacticM (Option (Ident × TSyntax `introPat)) := do
+  let some w := w | return none
+  let `(lwpWitness| $$ $W:ident with $pat:introPat) := w | throwUnsupportedSyntax
+  withMainContext do
+    let some ig := parseIrisGoal? (← instantiateMVars (← getMainTarget))
+      | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+    let some (_, _, _, ty) ← ig.hyps.findM? fun n _ _ _ => return n == W.getId
+      | throwError "{tac}: no hypothesis {W} (the layer of the witness)"
+    unless (lastArgs? (← whnfR ty.consumeMData) ``Wit.layer 2).isSome do
+      throwError "{tac}: the hypothesis {W} is not the layer Wit.layer _ _ of a witness:\
+        {indentExpr ty}"
+  return some (W, pat)
+
 /-- The step `tac_lwp_atomic` at the redex `r` by the law `law`, with the resource `res` of the
 law (intuitionistic if `intu`); the bill, the fuel, the token and what the law gives back come
 back under their names (the copy of an intuitionistic resource is dropped), and the new
-expression is computed; the side conditions `pending` of the law come last. -/
+expression is computed; the side conditions `pending` of the law come last. With the witness
+`wit` (`witnessOf`) the step is `tac_lwp_atomic_wit`, and the pattern introduces the credit; the
+new expression is computed in each goal the pattern makes. -/
 def runAtomic {α : Type} (tac : String) (r : HeapRedex α) (law : Term) (res : Name)
-    (intu : Bool) (pending : List MVarId := []) : TacticM Unit := do
+    (intu : Bool) (pending : List MVarId := []) (wit : Option (Ident × TSyntax `introPat) := none) :
+    TacticM Unit := do
   let (H, HD, HF, Hl) :=
     (mkIdent r.hyps.token, mkIdent r.hyps.bill, mkIdent r.hyps.fuel, mkIdent res)
   let (K, inst, e') :=
     (← Term.exprToSyntax r.K, ← Term.exprToSyntax r.inst, ← Term.exprToSyntax r.redex)
-  let step ← `(tactic|
-    iapply tac_lwp_atomic (K := $K) (h := $inst) $e' rfl (fun _ => $law) $$
-      $H:ident $HD:ident $HF:ident $Hl:ident)
-  let back ← if intu then `(tactic| iintro $HD:ident $HF:ident $H:ident -)
-    else `(tactic| iintro $HD:ident $HF:ident $H:ident $Hl:ident)
-  try Term.withoutErrToSorry do
-    evalTactic step
-    dropGoals pending
-    evalTactic back
-  catch ex => throwError "{tac}: the step fails:{indentD ex.toMessageData}"
-  simpIfNeeded
+  let resPat ← if intu then `(introPat| -) else `(introPat| $Hl:ident)
+  let (step, back) ← match wit with
+    | none => pure (← `(tactic|
+        iapply tac_lwp_atomic (K := $K) (h := $inst) $e' rfl (fun _ => $law) $$
+          $H:ident $HD:ident $HF:ident $Hl:ident),
+        ← `(tactic| iintro $HD:ident $HF:ident $H:ident $resPat))
+    | some (W, pat) => pure (← `(tactic|
+        iapply tac_lwp_atomic_wit (K := $K) (h := $inst) $e' rfl (fun _ => $law) $$
+          $H:ident $HD:ident $HF:ident $W:ident $Hl:ident),
+        ← `(tactic| iintro $HD:ident $HF:ident $H:ident $resPat $pat))
+  let others ← try Term.withoutErrToSorry do
+      evalTactic step
+      dropGoals pending
+      let others := (← getGoals).drop 1
+      evalTactic back
+      pure others
+    catch ex => throwError "{tac}: the step fails:{indentD ex.toMessageData}"
+  let mut out := #[]
+  for m in ← getGoals do
+    if others.contains m then
+      out := out.push m
+    else
+      setGoals [m]
+      simpIfNeeded
+      out := out ++ (← getGoals)
+  setGoals out.toList
   appendGoals pending
 
 /-- The redex `!#l`. -/
@@ -244,68 +285,93 @@ def writeRedex (c : Name) (e : Expr) : MetaM (Option (Expr × Expr)) := do
   return some (l, v)
 
 /-- `lwp_load`: the load at the first `!#l`, with a points-to of `l` at any fraction in either
-context, which comes back under its name. -/
-elab "lwp_load" : tactic => do
-  let tac := "lwp_load"
-  let r ← findHeapRedex tac "load of a location" loadRedex
-  withMainContext do
-    let (Hl, intu, dq, v) ← readPointsTo tac r.goal.ig.hyps r.data
-    let law ← `(glwp_load $(← Term.exprToSyntax r.data) $(← Term.exprToSyntax dq)
-      $(← Term.exprToSyntax v))
-    runAtomic tac r law Hl intu
+context, which comes back under its name. `lwp_load $$ W with pat` observes the witness of
+`W` (`lwpWitness`). -/
+syntax (name := lwpLoad) "lwp_load" (ppSpace colGt lwpWitness)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_load $[$w]?) => do
+    let tac := "lwp_load"
+    let wit ← witnessOf tac w
+    let r ← findHeapRedex tac "load of a location" loadRedex
+    withMainContext do
+      let (Hl, intu, dq, v) ← readPointsTo tac r.goal.ig.hyps r.data
+      let law ← `(glwp_load $(← Term.exprToSyntax r.data) $(← Term.exprToSyntax dq)
+        $(← Term.exprToSyntax v))
+      runAtomic tac r law Hl intu (wit := wit)
 
 /-- `lwp_store`: the store at the first `#l ← v`, with the whole points-to of `l`, which comes back
-under its name holding `v`. -/
-elab "lwp_store" : tactic => do
-  let tac := "lwp_store"
-  let r ← findHeapRedex tac "store to a location" (writeRedex ``Exp.store)
-  withMainContext do
-    let (l, v) := r.data
-    let (Hl, v') ← writePointsTo tac r.goal.ig.hyps l
-    let law ← `(glwp_store $(← Term.exprToSyntax l) $(← Term.exprToSyntax v')
-      $(← Term.exprToSyntax v))
-    runAtomic tac r law Hl false
+under its name holding `v`. `lwp_store $$ W with pat` observes the witness of `W`
+(`lwpWitness`). -/
+syntax (name := lwpStore) "lwp_store" (ppSpace colGt lwpWitness)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_store $[$w]?) => do
+    let tac := "lwp_store"
+    let wit ← witnessOf tac w
+    let r ← findHeapRedex tac "store to a location" (writeRedex ``Exp.store)
+    withMainContext do
+      let (l, v) := r.data
+      let (Hl, v') ← writePointsTo tac r.goal.ig.hyps l
+      let law ← `(glwp_store $(← Term.exprToSyntax l) $(← Term.exprToSyntax v')
+        $(← Term.exprToSyntax v))
+      runAtomic tac r law Hl false (wit := wit)
 
 /-- `lwp_xchg`: the exchange at the first `xchg(#l, v)`, with the whole points-to of `l`, which
-comes back under its name holding `v`. -/
-elab "lwp_xchg" : tactic => do
-  let tac := "lwp_xchg"
-  let r ← findHeapRedex tac "exchange at a location" (writeRedex ``Exp.xchg)
-  withMainContext do
-    let (l, v) := r.data
-    let (Hl, v') ← writePointsTo tac r.goal.ig.hyps l
-    let law ← `(glwp_xchg $(← Term.exprToSyntax l) $(← Term.exprToSyntax v')
-      $(← Term.exprToSyntax v))
-    runAtomic tac r law Hl false
+comes back under its name holding `v`. `lwp_xchg $$ W with pat` observes the witness of `W`
+(`lwpWitness`). -/
+syntax (name := lwpXchg) "lwp_xchg" (ppSpace colGt lwpWitness)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_xchg $[$w]?) => do
+    let tac := "lwp_xchg"
+    let wit ← witnessOf tac w
+    let r ← findHeapRedex tac "exchange at a location" (writeRedex ``Exp.xchg)
+    withMainContext do
+      let (l, v) := r.data
+      let (Hl, v') ← writePointsTo tac r.goal.ig.hyps l
+      let law ← `(glwp_xchg $(← Term.exprToSyntax l) $(← Term.exprToSyntax v')
+        $(← Term.exprToSyntax v))
+      runAtomic tac r law Hl false (wit := wit)
 
 /-- `lwp_faa`: the fetch-and-add at the first `faa(#l, #n)`, with the whole points-to of `l`,
-which holds an integer and comes back under its name with the sum. -/
-elab "lwp_faa" : tactic => do
-  let tac := "lwp_faa"
-  let r ← findHeapRedex tac "fetch-and-add of an integer at a location" fun e => do
-    let some (l, v) ← writeRedex ``Exp.faa e | return none
-    let some n ← valInt? v | return none
-    return some (l, n)
-  withMainContext do
-    let (l, n₂) := r.data
-    let (Hl, v') ← writePointsTo tac r.goal.ig.hyps l
-    let some n₁ ← valInt? v'
-      | throwError "{tac}: the points-to {Hl} of {l} does not hold an integer:{indentExpr v'}"
-    let law ← `(glwp_faa $(← Term.exprToSyntax l) $(← Term.exprToSyntax n₁)
-      $(← Term.exprToSyntax n₂))
-    runAtomic tac r law Hl false
+which holds an integer and comes back under its name with the sum. `lwp_faa $$ W with pat`
+observes the witness of `W` (`lwpWitness`). -/
+syntax (name := lwpFaa) "lwp_faa" (ppSpace colGt lwpWitness)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_faa $[$w]?) => do
+    let tac := "lwp_faa"
+    let wit ← witnessOf tac w
+    let r ← findHeapRedex tac "fetch-and-add of an integer at a location" fun e => do
+      let some (l, v) ← writeRedex ``Exp.faa e | return none
+      let some n ← valInt? v | return none
+      return some (l, n)
+    withMainContext do
+      let (l, n₂) := r.data
+      let (Hl, v') ← writePointsTo tac r.goal.ig.hyps l
+      let some n₁ ← valInt? v'
+        | throwError "{tac}: the points-to {Hl} of {l} does not hold an integer:{indentExpr v'}"
+      let law ← `(glwp_faa $(← Term.exprToSyntax l) $(← Term.exprToSyntax n₁)
+        $(← Term.exprToSyntax n₂))
+      runAtomic tac r law Hl false (wit := wit)
 
 /-- `lwp_free`: the free at the first `free(#l)`, with the whole points-to of `l`, which comes
-back under its name as that of a freed location. -/
-elab "lwp_free" : tactic => do
-  let tac := "lwp_free"
-  let r ← findHeapRedex tac "free of a location" fun e => do
-    unless e.isAppOfArity ``Exp.free 1 do return none
-    expLoc? (e.getArg! 0)
-  withMainContext do
-    let (Hl, v) ← writePointsTo tac r.goal.ig.hyps r.data
-    let law ← `(glwp_free $(← Term.exprToSyntax r.data) $(← Term.exprToSyntax v))
-    runAtomic tac r law Hl false
+back under its name as that of a freed location. `lwp_free $$ W with pat` observes the witness
+of `W` (`lwpWitness`). -/
+syntax (name := lwpFree) "lwp_free" (ppSpace colGt lwpWitness)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_free $[$w]?) => do
+    let tac := "lwp_free"
+    let wit ← witnessOf tac w
+    let r ← findHeapRedex tac "free of a location" fun e => do
+      unless e.isAppOfArity ``Exp.free 1 do return none
+      expLoc? (e.getArg! 0)
+    withMainContext do
+      let (Hl, v) ← writePointsTo tac r.goal.ig.hyps r.data
+      let law ← `(glwp_free $(← Term.exprToSyntax r.data) $(← Term.exprToSyntax v))
+      runAtomic tac r law Hl false (wit := wit)
 
 /-- The redex `cmpXchg(#l, v₁, v₂)`: the location and the two values. -/
 def cmpXchgRedex (e : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
@@ -317,37 +383,47 @@ def cmpXchgRedex (e : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
 
 /-- `lwp_cmpxchg_suc`: the successful compare-and-exchange at the first `cmpXchg(#l, v₁, v₂)`,
 with the whole points-to `l ↦ v`, which comes back under its name holding `v₂`; `v = v₁`
-(`heq`) and the safety of the comparison (`hsafe`) are tried, else left as goals. -/
-elab "lwp_cmpxchg_suc" : tactic => do
-  let tac := "lwp_cmpxchg_suc"
-  let r ← findHeapRedex tac "compare-and-exchange at a location" cmpXchgRedex
-  withMainContext do
-    let (l, v₁, v₂) := r.data
-    let (Hl, v) ← writePointsTo tac r.goal.ig.hyps l
-    let (heq, g₁) ← sideCondition (← mkEq v v₁) `heq
-    let (hsafe, g₂) ← sideCondition (← mkEq (← mkAppM ``Val.compareSafe #[v, v₁])
-      (mkConst ``true)) `hsafe
-    let law ← `(glwp_cmpXchg_suc $(← Term.exprToSyntax l) $(← Term.exprToSyntax v)
-      $(← Term.exprToSyntax v₁) $(← Term.exprToSyntax v₂) $(← Term.exprToSyntax heq)
-      $(← Term.exprToSyntax hsafe))
-    runAtomic tac r law Hl false (g₁.toList ++ g₂.toList)
+(`heq`) and the safety of the comparison (`hsafe`) are tried, else left as goals.
+`lwp_cmpxchg_suc $$ W with pat` observes the witness of `W` (`lwpWitness`). -/
+syntax (name := lwpCmpxchgSuc) "lwp_cmpxchg_suc" (ppSpace colGt lwpWitness)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_cmpxchg_suc $[$w]?) => do
+    let tac := "lwp_cmpxchg_suc"
+    let wit ← witnessOf tac w
+    let r ← findHeapRedex tac "compare-and-exchange at a location" cmpXchgRedex
+    withMainContext do
+      let (l, v₁, v₂) := r.data
+      let (Hl, v) ← writePointsTo tac r.goal.ig.hyps l
+      let (heq, g₁) ← sideCondition (← mkEq v v₁) `heq
+      let (hsafe, g₂) ← sideCondition (← mkEq (← mkAppM ``Val.compareSafe #[v, v₁])
+        (mkConst ``true)) `hsafe
+      let law ← `(glwp_cmpXchg_suc $(← Term.exprToSyntax l) $(← Term.exprToSyntax v)
+        $(← Term.exprToSyntax v₁) $(← Term.exprToSyntax v₂) $(← Term.exprToSyntax heq)
+        $(← Term.exprToSyntax hsafe))
+      runAtomic tac r law Hl false (g₁.toList ++ g₂.toList) wit
 
 /-- `lwp_cmpxchg_fail`: the failing compare-and-exchange at the first `cmpXchg(#l, v₁, v₂)`, with a
 points-to `l ↦{dq} v` at any fraction in either context, which comes back under its name;
-`v ≠ v₁` (`hne`) and the safety of the comparison (`hsafe`) are tried, else left as goals. -/
-elab "lwp_cmpxchg_fail" : tactic => do
-  let tac := "lwp_cmpxchg_fail"
-  let r ← findHeapRedex tac "compare-and-exchange at a location" cmpXchgRedex
-  withMainContext do
-    let (l, v₁, v₂) := r.data
-    let (Hl, intu, dq, v) ← readPointsTo tac r.goal.ig.hyps l
-    let (hne, g₁) ← sideCondition (mkNot (← mkEq v v₁)) `hne
-    let (hsafe, g₂) ← sideCondition (← mkEq (← mkAppM ``Val.compareSafe #[v, v₁])
-      (mkConst ``true)) `hsafe
-    let law ← `(glwp_cmpXchg_fail $(← Term.exprToSyntax l) $(← Term.exprToSyntax dq)
-      $(← Term.exprToSyntax v) $(← Term.exprToSyntax v₁) $(← Term.exprToSyntax v₂)
-      $(← Term.exprToSyntax hne) $(← Term.exprToSyntax hsafe))
-    runAtomic tac r law Hl intu (g₁.toList ++ g₂.toList)
+`v ≠ v₁` (`hne`) and the safety of the comparison (`hsafe`) are tried, else left as goals.
+`lwp_cmpxchg_fail $$ W with pat` observes the witness of `W` (`lwpWitness`). -/
+syntax (name := lwpCmpxchgFail) "lwp_cmpxchg_fail" (ppSpace colGt lwpWitness)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_cmpxchg_fail $[$w]?) => do
+    let tac := "lwp_cmpxchg_fail"
+    let wit ← witnessOf tac w
+    let r ← findHeapRedex tac "compare-and-exchange at a location" cmpXchgRedex
+    withMainContext do
+      let (l, v₁, v₂) := r.data
+      let (Hl, intu, dq, v) ← readPointsTo tac r.goal.ig.hyps l
+      let (hne, g₁) ← sideCondition (mkNot (← mkEq v v₁)) `hne
+      let (hsafe, g₂) ← sideCondition (← mkEq (← mkAppM ``Val.compareSafe #[v, v₁])
+        (mkConst ``true)) `hsafe
+      let law ← `(glwp_cmpXchg_fail $(← Term.exprToSyntax l) $(← Term.exprToSyntax dq)
+        $(← Term.exprToSyntax v) $(← Term.exprToSyntax v₁) $(← Term.exprToSyntax v₂)
+        $(← Term.exprToSyntax hne) $(← Term.exprToSyntax hsafe))
+      runAtomic tac r law Hl intu (g₁.toList ++ g₂.toList) wit
 
 /-! ## Allocation and fork -/
 
