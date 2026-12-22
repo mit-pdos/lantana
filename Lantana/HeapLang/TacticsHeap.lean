@@ -34,7 +34,11 @@ expression and what the law gives back, under their names. The new expression is
   so that the token is at the context of the bind; a rule stated for `plwp` applies too. The
   rule is elaborated with its instances and its arguments given by a tactic postponed, its
   conclusion unified with the goal first; at the precondition of a triple the token is framed.
-  `lwp_smart_apply` takes pure steps until `t` applies.
+  Where `t` does not apply, the closures of the goal that unfold constants of its type are folded
+  back and it is tried again. `lwp_smart_apply` takes pure steps until `t` applies.
+* `lwp_choose law $$ spats with %n pat`: `chooseNat()` by one of its laws, the precondition of
+  the step made from one unit of fuel and framed with the token; `pat` introduces what the law
+  gives beside the token and the bill.
 * `lwp_value`, `lwp_finish`: at a value, the postcondition, under a model update unless it
   eliminates one; `lwp_finish` computes the expression first and also succeeds elsewhere.
 * `lwp_rec`, `lwp_lam`, `lwp_let`, `lwp_seq`, `lwp_if`, `lwp_if_true`, `lwp_if_false`,
@@ -43,8 +47,8 @@ expression and what the law gives back, under their names. The new expression is
   the function of the call and keeps it folded in the body.
 
 ## Main statements
-`findOnPath?`, `findHeapRedex`, `witnessOf`, `runAtomic`, `assertRule`, `applyRule`, the tactics
-above -/
+`findOnPath?`, `findHeapRedex`, `witnessOf`, `runAtomic`, `assertRule`, `applyRule`,
+`applyFolded`, `applyChoose`, the tactics above -/
 
 @[expose] public section
 
@@ -117,7 +121,8 @@ structure HeapRedex (α : Type) where
 
 /-- The redex at which `pat` gives its data, for the tactic `tac`: at once if it is in evaluation
 position, else after the expression is computed and, if `pures`, the pure steps before it are
-taken. -/
+taken. If there is none where a pure step is left for want of fuel, the message says so
+(`fuelRunOut?`). -/
 def findHeapRedex {α : Type} (tac : String) (what : MessageData)
     (pat : Expr → MetaM (Option α)) (pures : Bool := true) : TacticM (HeapRedex α) := do
   let find : TacticM (LwpGoal × Option (Expr × α)) := withMainContext do
@@ -128,10 +133,12 @@ def findHeapRedex {α : Type} (tac : String) (what : MessageData)
   let (g, found) ← match ← find with
     | (_, none) =>
       try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
-      if pures then try evalTactic (← `(tactic| lwp_pures)) catch _ => pure ()
+      if pures then try evalPures findStepHyps runStep "lwp_pures" catch _ => pure ()
       find
     | r => pure r
-  let some (e', a) := found | throwError "{tac}: no {what} in{indentExpr g.e}"
+  let some (e', a) := found | do
+    if let some m ← fuelRunOut? tac then throwError m
+    throwError "{tac}: no {what} in{indentExpr g.e}"
   withMainContext do
     let some (K, inst) ← inCtx? e' g.e
       | throwError "{tac}: the redex{indentExpr e'}\nis not in evaluation position in\
@@ -563,7 +570,8 @@ def valueHead : TacticM Bool := do
 
 /-- `lwp_value`: at a value `v`, after the expression is computed, the postcondition: `Φ v` if it
 eliminates the model update `mupd β d E E` (a `glwp` at `E`, or a model update from `E`), else
-`mupd β d E E (Φ v)`. It fails if the expression is not a value. -/
+`mupd β d E E (Φ v)`. It fails if the expression is not a value, with the message of the step
+tactics first if a pure step is left for want of fuel (`fuelRunOut?`). -/
 elab "lwp_value" : tactic => do
   let tac := "lwp_value"
   let some g ← withMainContext do lwpGoal? (← getMainTarget)
@@ -573,7 +581,10 @@ elab "lwp_value" : tactic => do
   unless ← valueHead do
     let some g ← withMainContext do lwpGoal? (← getMainTarget)
       | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
-    throwError "{tac}: the expression is not a value:{indentExpr g.e}"
+    let msg := m!"{tac}: the expression is not a value:{indentExpr g.e}"
+    match ← fuelRunOut? tac with
+    | some m => throwError "{m}\n{msg}"
+    | none => throwError msg
 
 /-- `lwp_finish`: the expression computed and, at a value, the postcondition as `lwp_value`
 leaves it; elsewhere the goal stays a `glwp`. -/
@@ -756,13 +767,13 @@ def tokenFor {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀
     | return none
   return some (mkIdent n)
 
-/-- The pattern `spat` with the token `tok` framed, if it is the pattern of a spatial goal that
-does not name the token. -/
-def framingToken (tok : Ident) (spat : SpecPat) : Option SpecPat :=
+/-- The pattern `spat` with the hypothesis `h` framed, if it is the pattern of a spatial goal that
+does not name `h`. -/
+def framingHyp (h : Ident) (spat : SpecPat) : Option SpecPat :=
   match spat.spat with
   | .goal g n =>
-    if g.kind == .intuitionistic || (g.frame ++ g.hyps).any (·.getId == tok.getId) then none
-    else some ⟨spat.ref, .goal { g with frame := tok :: g.frame } n⟩
+    if g.kind == .intuitionistic || (g.frame ++ g.hyps).any (·.getId == h.getId) then none
+    else some ⟨spat.ref, .goal { g with frame := h :: g.frame } n⟩
   | _ => none
 
 /-- The thread and the expression of the judgment `goal`, `glwp … i E e Φ` up to reducible
@@ -776,7 +787,7 @@ def judgmentThreadExp? (goal : Expr) : MetaM (Option (Expr × Expr)) := do
 conclusion unified with the goal (`unifyConclusion`), then specialised with its patterns
 (`synthKnownInsts` before each). The token of the goal's thread goes in the goal of the
 precondition of a triple when the rule reaches it (`tokenFor`): framed in the pattern given for
-it (`framingToken`), or in a goal of its own if no pattern is left. -/
+it (`framingHyp`), or in a goal of its own if no pattern is left. -/
 def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (goal : Q($prop)) (pmt : PMTerm) :
     ProofModeM ((e' : Q($prop)) × Hyps bi e' × (p : Q(Bool)) × (A : Q($prop)) ×
@@ -830,7 +841,7 @@ def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
         | .pure _ => pure ()
         | _ =>
           placed := true
-          if let some spat' := framingToken tok spat then spat := spat'
+          if let some spat' := framingHyp tok spat then spat := spat'
     st ← processWand st spat
   synthKnownInsts side.insts
   unless placed do
@@ -926,6 +937,48 @@ def applyOnPath (tac : Name) (pmt : PMTerm) : TacticM (Option MessageData) := do
   return some m!"{tac}: cannot apply the rule at a subexpression of{indentExpr g.e}\n\
     {indentD err}"
 
+/-- The constants of type `Val`, defined, that the type of the rule `pmt` mentions (none if it is
+not a term that elaborates; nothing is kept of the elaboration). -/
+def ruleClosureConsts (pmt : PMTerm) : TacticM (Array Name) := withMainContext do
+  withoutModifyingState do
+    try
+      let e ← Term.withoutErrToSorry <| Tactic.elabTerm pmt.term none (mayPostpone := true)
+      let ty ← instantiateMVars (← inferType e)
+      let env ← getEnv
+      return ty.getUsedConstants.filter fun c => match env.find? c with
+        | some (.defnInfo d) => d.levelParams.isEmpty && d.type == mkConst ``Val
+        | _ => false
+    catch _ => return #[]
+
+/-- The closures `Val.rec_ f x e` of the expression of the main goal that unfold one of the
+constants `cs`, written as that constant in the goal and its context (a definitional change);
+whether there was one. -/
+def foldClosures (cs : Array Name) : TacticM Bool := withMainContext do
+  if cs.isEmpty then return false
+  let some g ← lwpGoal? (← getMainTarget) | return false
+  let target ← instantiateMVars (← getMainTarget)
+  let mut folds : Array (Expr × Expr) := #[]
+  for s in closedSubterms (·.isAppOfArity ``Val.rec_ 3) g.e do
+    for c in cs do
+      if ← withNewMCtxDepth (isDefEq s (mkConst c)) then
+        folds := folds.push (s, mkConst c)
+        break
+  if folds.isEmpty then return false
+  let target' := target.replace fun e => (folds.find? (·.1 == e)).map (·.2)
+  replaceMainGoal [← (← getMainGoal).replaceTargetDefEq target']
+  return true
+
+/-- `pmt` applied as `applyOnPath` does, after the closures of the goal that unfold constants of the
+type of `pmt` are folded back (`foldClosures`); whether it applied (nothing is changed if not). -/
+def applyFolded (tac : Name) (pmt : PMTerm) : TacticM Bool := do
+  let saved ← saveState
+  unless ← foldClosures (← ruleClosureConsts pmt) do return false
+  match ← applyOnPath tac pmt with
+  | none => return true
+  | some _ =>
+    saved.restore
+    return false
+
 /-- One pure step whose condition is proved, by `lwp_pure`; `false` if there is none. -/
 def pureStepClosed : TacticM Bool := do
   let saved ← saveState
@@ -940,10 +993,16 @@ def pureStepClosed : TacticM Bool := do
     return false
 
 /-- `pmt` applied as `lwp_apply` does, after the pure steps that the goal takes until it applies,
-if `smart`. -/
+if `smart`; where it does not apply, it is tried again with the closures of the goal that unfold
+constants of its type folded back (`applyFolded`). If it applies nowhere where a pure step is left
+for want of fuel, the message of the step tactics comes first (`fuelRunOut?`). -/
 partial def applyLoop (tac : Name) (pmt : PMTerm) (smart : Bool) : TacticM Unit := do
   let some err ← applyOnPath tac pmt | return
-  unless smart && (← pureStepClosed) do throwError err
+  if ← applyFolded tac pmt then return
+  unless smart && (← pureStepClosed) do
+    match ← fuelRunOut? tac.toString with
+    | some m => throwError "{m}\n{err}"
+    | none => throwError err
   applyLoop tac pmt smart
 
 /-- `lwp_apply` (or `lwp_smart_apply`, if `smart`): `applyLoop`, the expressions of the goals of
@@ -975,9 +1034,11 @@ its instance arguments and the arguments given by a tactic postponed until its p
 processed, after its conclusion is unified with the goal. At the precondition of a triple,
 `threadExpr i C e ∗ P`, the token of the thread is framed in the goal of the pattern given for it,
 or in a goal of its own if no pattern is left: the goal left is `P`. A rule stated for `plwp`
-applies too (`glwp_of_plwp`, `glwp_of_plwp_bot`). The premises left are goals; the expressions are
-computed, so that a token whose expression returned to a value is in step with the goal again;
-`pats` are introduced in the last goal of the proof mode. -/
+applies too (`glwp_of_plwp`, `glwp_of_plwp_bot`). Where it applies nowhere, the closures of the
+goal's expression that unfold constants of the type of `t`, such as a recursive function unfolded
+by `unfold`, are written as those constants and it is tried again (`applyFolded`). The premises
+left are goals; the expressions are computed, so that a token whose expression returned to a
+value is in step with the goal again; `pats` are introduced in the last goal of the proof mode. -/
 syntax (name := lwpApply) "lwp_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 
@@ -993,6 +1054,88 @@ syntax (name := lwpSmartApply) "lwp_smart_apply" ppSpace colGt pmTerm
 elab_rules : tactic
   | `(tactic| lwp_smart_apply $pmt:pmTerm $[with $pats*]?) => do
     lwpApplyTactic `lwp_smart_apply true (← liftMacroM <| PMTerm.parse pmt) pats
+
+/-! ## `chooseNat` -/
+
+/-- Whether the continuation of a law of `chooseNat()`, the conclusion of the goal `goal` of the
+proof mode, gives something beside the token and the bill: `true` for
+`∀ n, threadExpr i C _ ∗ stepPost i D R ∗ Q -∗ W`, `false` for
+`∀ n, threadExpr i C _ ∗ stepPost i D R -∗ W`, `none` for another shape. -/
+def chooseGives? (goal : Expr) : MetaM (Option Bool) := do
+  let some ig := parseIrisGoal? (← instantiateMVars goal) | return none
+  let A := ig.goal.consumeMData
+  unless A.isAppOfArity ``BIBase.forall 4 do return none
+  let .lam _ _ b _ := A.getArg! 3 | return none
+  let b := b.consumeMData
+  unless b.isAppOfArity ``BIBase.wand 4 do return none
+  let L := (b.getArg! 2).consumeMData
+  unless L.isAppOfArity ``BIBase.sep 4 do return none
+  let R := (L.getArg! 3).consumeMData
+  if R.isAppOf ``stepPost then return some false
+  if R.isAppOfArity ``BIBase.sep 4 && (R.getArg! 2).consumeMData.isAppOf ``stepPost then
+    return some true
+  return none
+
+/-- The law `pmt` of `chooseNat()` applied as `lwp_apply` applies a rule, with the hypothesis `pre`
+of the precondition of the step, `stepPre i D ∅`, framed beside the token in the goal of the law's
+precondition: in the pattern of the first spatial goal of `pmt`, or in a goal of its own. The
+token and the bill come back under the names `token` and `bill`, the number chosen under the
+pattern `n`, and what the law gives beside them under `pat?` (`chooseGives?`). The payer of the
+step is the caller's: it makes `pre`. -/
+def applyChoose (tac : Name) (pmt : PMTerm) (pre : Ident) (token bill : Name)
+    (n : TSyntax `icasesPat) (pat? : Option (TSyntax `icasesPat)) : TacticM Unit := do
+  let mut spats := #[]
+  let mut placed := false
+  for s in pmt.spats do
+    match placed, framingHyp pre s with
+    | false, some s' =>
+      spats := spats.push s'
+      placed := true
+    | _, _ => spats := spats.push s
+  unless placed do
+    let g : SpecGoal :=
+      { kind := .spatial, trivial := false, negate := false, frame := [pre], hyps := [] }
+    spats := spats.push ⟨← getRef, .goal g .anonymous⟩
+  lwpApplyTactic tac false { pmt with spats := spats.toList } none
+  let some m ← (← getGoals).reverse.findM? fun m =>
+      return isIrisGoal (← instantiateMVars (← m.getType))
+    | throwError "{tac}: no goal of the proof mode is left"
+  let (H, HD) := (mkIdent token, mkIdent bill)
+  let pat ← match ← chooseGives? (← m.getType), pat? with
+    | some false, none => `(introPat| ⟨$H:ident, ⟨$HD:ident, -⟩⟩)
+    | some true, some p => `(introPat| ⟨$H:ident, ⟨$HD:ident, -⟩, $p:icasesPat⟩)
+    | some true, none => throwError "{tac}: the law gives something beside the token and the \
+        bill: name it, `with {n} pat`"
+    | some false, some _ => throwError "{tac}: the law gives nothing beside the token and the \
+        bill: `with {n}`"
+    | none, _ => throwError "{tac}: the continuation of the law is not \
+        `∀ n, threadExpr _ _ _ ∗ stepPost _ _ _ ∗ _ -∗ _`"
+  evalTactic (← `(tactic| focusLastIrisGoal (iintro $n:icasesPat $pat:introPat)))
+  evalTactic (← `(tactic| focusLastIrisGoal (try lwp_expr_simp)))
+
+/-- `lwp_choose law $$ spats with %n pat`: the step of the first `chooseNat()` in evaluation
+position, after the pure steps before it, by the law `law` (`glwp_chooseNat hi`,
+`glwp_chooseNat_fair hi hf`, `glwp_chooseNat_count hi hf`). One unit of the fuel of the bill
+`thCarriers i D` of the token `threadExpr i C e` makes the precondition of the step,
+`stepPre i D ∅`, framed with the token in the goal of the law's precondition (`applyChoose`);
+`spats` gives the law's other premises as for `lwp_apply` (`[$H₁ … $Hₙ]` frames `H₁ … Hₙ`). The
+token, the bill and the rest of the fuel come back under their names, the number chosen under
+`%n`, and what the law gives beside the token and the bill under `pat`, which is given exactly
+when the law gives something. -/
+syntax (name := lwpChoose) "lwp_choose" ppSpace colGt pmTerm " with" ppSpace colGt icasesPat
+  (ppSpace colGt icasesPat)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_choose $pmt:pmTerm with $n:icasesPat $[$pat]?) => do
+    let tac := "lwp_choose"
+    let r ← findHeapRedex tac "chooseNat()" fun e =>
+      return if e.isConstOf ``Exp.chooseNat then some () else none
+    let pre := mkIdent (Name.mkSimple "pre✝")
+    let (HD, HF) := (mkIdent r.hyps.bill, mkIdent r.hyps.fuel)
+    try Term.withoutErrToSorry <| evalTactic (← `(tactic|
+        icases stepPre_of_fuels _ _ _ $$ $HD:ident $HF:ident with ⟨$pre:ident, $HF:ident⟩))
+    catch ex => throwError "{tac}: the step fails:{indentD ex.toMessageData}"
+    applyChoose `lwp_choose (← liftMacroM <| PMTerm.parse pmt) pre r.hyps.token r.hyps.bill n pat
 
 end
 

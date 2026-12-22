@@ -102,9 +102,7 @@ theorem task_known (l : Loc) (n : Int) (D : OblIds) :
     isplitl [HD HF1]
     · iapply stepPre_nil $$ HD HF1
     iintro ⟨HT, HD, -⟩
-    lwp_pure
-    rw [decide_eq_true hn]
-    lwp_pure
+    lwp_pures [hn]
     lwp_value
     imodintro
     iapply HΦ
@@ -118,9 +116,7 @@ theorem task_known (l : Loc) (n : Int) (D : OblIds) :
   isplitl [HD HF1]
   · iapply stepPre_nil $$ HD HF1
   iintro ⟨HT, HD, -⟩
-  lwp_pure
-  rw [decide_eq_false hn]
-  lwp_pures
+  lwp_pures [hn]
   lwp_bind hl(xchg(#l, v(&(task l))))
   iinv Hinv with ⟨%t, Hl, #Ht⟩ Hclose
   lwp_xchg

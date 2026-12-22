@@ -113,10 +113,8 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
   icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, Fs⟩
   ihave HF := Obl.fuels_init D 20 1 $$ HF
   lwp_expr_simp
-  lwp_pures
   by_cases hn : n ≤ 0
-  · rw [decide_eq_true hn]
-    lwp_pures
+  · lwp_pures [hn]
     imod Obl.fuel_layer_mono_set D (ℓ₁ := 0) μs (Ordinal.zero_le _) $$ Fs with Fs
     lwp_apply hset i D x k ℓf p K' $$ [$HD $Fs $HP $Kk $Htk $Hflag] with ⟨HT, HD, HP, -⟩
     · ipureintro
@@ -125,8 +123,7 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
     iframe HT HKi HD
     rw [← OblIds.erase_eq_diff]
     iexact HP
-  rw [decide_eq_false hn]
-  lwp_pures
+  lwp_pures [hn]
   have hn' : n.toNat = 1 + (n - 1).toNat := by omega
   icases (Obl.fuel_add_nat k ℓf hn').1 $$ Fk with ⟨Fk1, Fk⟩
   ihave Hrun := hself (n - 1) $$ [Fk Htk Kk]
@@ -134,7 +131,6 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
     iframe Fk Htk Kk Hflag IQ
   ihave Htask := Task.isTask_intro (ℓ := ℓq) (Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)) $$ Hrun
   ihave Fk1 := (BigSepS.bigSepS_singleton (Φ := fun b => Obl.fuel b ℓf 1)).2 $$ Fk1
-  rw [← decrReentrant.eq_def]
   lwp_apply hput G i D ql decrReentrant (vArg ql x (n - 1)) γ ℓq p K' {k} $$
     [$HD $Fp $HKi $HP $Fk1 $Htask $IQ] with ⟨HT, HD, HKi, HP⟩
   · ipureintro
@@ -223,10 +219,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   ihave HF := Obl.fuels_subset _ hkr $$ HF
   icases Obl.fuels_add_nat _ (m₁ := 7) (m₂ := 10) rfl $$ HF with ⟨HF7, HF⟩
   ihave HF7 := Obl.fuels_insert _ g0 ℓf _ $$ F0 HF7
-  lwp_pures
-  icases Obl.fuels_add_nat _ (m₁ := 1) (m₂ := 4) rfl $$ HF7 with ⟨HF1, HF7⟩
-  ihave Hpre := stepPre_nil i _ $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  lwp_choose glwp_chooseNat hi with %n
   lwp_pures
   ihave Hd := BigSepS.bigSepS_subseteq hkr $$ Hd
   imod Obl.fuel_layer_mono_set {kr} (ℓ₁ := 1) (ℓ₂ := ℓf.succ) μd

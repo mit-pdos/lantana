@@ -284,8 +284,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Obl
     ihave HD := Th.carriers_congr hng' $$ HD
     icases (Obl.fuel_add ng ℓ _ _).1 $$ Fng with ⟨F2, Fng⟩
     ihave HF := Obl.fuels_singleton ng ℓ _ $$ F2
-    lwp_pure
-    lwp_pure
+    lwp_pures
     iapply IH $$ %ng HT HD HKi HΦ Fng Wk
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte]
@@ -302,8 +301,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Obl
       · iapply BigSepS.bigSepS_empty.2
       iempintro
     ihave ∗HF := Obl.fuels_empty ((2 : Nat) : Measure)
-    lwp_pure
-    lwp_pure
+    lwp_pures
     iapply IH $$ HT HD HKi HΦ
 
 /-- Making a task queue at the layer `ℓ ≥ 1` at the knowledge `G`: the queue, whose invariant is

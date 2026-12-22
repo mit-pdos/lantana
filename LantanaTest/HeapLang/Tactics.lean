@@ -198,6 +198,56 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
   lwp_pures
   iapply H $$ HT
 
+/-- Without facts, `lwp_pures` stops at a conditional on a comparison of open values. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(if #(decide (n ≤ 0)) then #1 else #2) -∗
+        glwp β d J g g i E hl(if #(decide (n ≤ 0)) then #1 else #2) Φ)
+      ⊢ glwp β d J r g i E hl(if #n ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply H $$ HT
+
+/-- `lwp_pures [hn]` decides `n ≤ 0` by the fact `hn` and goes on with the branch. -/
+example (n : Int) (hn : n ≤ 0) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) ⊢
+      glwp β d J r g i E hl(if #n ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [hn]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- With the negation, the other branch; a fact may be any term. -/
+example (n : Int) (hn : 0 < n) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #n - #1) ∗ thCarriers i D ∗ Obl.fuels D 3 ∗
+      (threadExpr i C hl(#(n - 1)) -∗ Φ hl_val(#(n - 1))) ⊢
+      glwp β d J r g i E hl(if #n ≤ #0 then #1 else #n - #1) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [(by omega : ¬ n ≤ 0)]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- Equalities of open values, decided by `x ≠ y` and by `x = y`, one after the other. -/
+example (a b c : Int) (hab : a ≠ b) (hbc : b = c) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #a = #b then #1 else if #b = #c then #2 else #3) ∗ thCarriers i D ∗
+      Obl.fuels D 4 ∗ (threadExpr i C hl(#2) -∗ Φ hl_val(#2)) ⊢
+      glwp β d J r g i E hl(if #a = #b then #1 else if #b = #c then #2 else #3) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [hab, hbc]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- A comparison that the facts do not decide stays, and `lwp_pures` stops at it. -/
+example (m : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #m ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(if #(decide (m ≤ 0)) then #1 else #2) -∗
+        glwp β d J g g i E hl(if #(decide (m ≤ 0)) then #1 else #2) Φ)
+      ⊢ glwp β d J r g i E hl(if #m ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [Int.le_refl 0]
+  iapply H $$ HT
+
 /-! ## `lwp_bind` -/
 
 /-- At `r = ⊥` the bind of an expression that is not a value is guarded: the continuation is at
@@ -313,12 +363,49 @@ example (k : Nat) (Φ : Val → iProp Base GF) :
   lwp_pure
   iapply H $$ HT HF'
 
-/-- error: lwp_pure: no unit of fuel left in HF : Obl.fuels D 0 -/
+/--
+error: lwp_pure: no unit of fuel left in HF : Obl.fuels D 0 for a step of
+  hl(if #true then #1 else #2)
+-/
 #guard_msgs in
 example (Φ : Val → iProp Base GF) :
     threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 0 ⊢
       glwp β d J r g i E hl(if #true then #1 else #2) Φ := by
   iintro ⟨HT, HD, HF⟩
+  lwp_pure
+
+-- `lwp_pures` that takes no step for want of fuel fails with the message of `lwp_pure`.
+/--
+error: lwp_pures: no unit of fuel left in HF : Obl.fuels D 0 for a step of
+  hl(if #true then #1 else #2)
+-/
+#guard_msgs in
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 0 ⊢
+      glwp β d J r g i E hl(if #true then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF⟩
+  lwp_pures
+
+/-- `lwp_pures` that runs out of fuel after a step keeps the step; the fuel left is `0`. -/
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then #1 + #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
+      (threadExpr i C hl(#1 + #1) -∗ Obl.fuels D 0 -∗ glwp β d J g g i E hl(#1 + #1) Φ)
+      ⊢ glwp β d J r g i E hl(if #true then #1 + #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply H $$ HT HF
+
+-- The step tactic after it names the fuel and the expression where it stopped.
+/--
+error: lwp_pure: no unit of fuel left in HF : Obl.fuels D ↑0 for a step of
+  hl((#1 + #1))
+-/
+#guard_msgs in
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then #1 + #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 1 ⊢
+      glwp β d J r g i E hl(if #true then #1 + #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF⟩
+  lwp_pures
   lwp_pure
 
 /--
@@ -427,8 +514,8 @@ example (Φ : Val → iProp Base GF) :
 /-! ## A loop
 
 A counter that counts for ever: its bill is empty, so the fuel of each round comes from
-nothing; `lwp_pures` takes the two steps of a round and stops before the recursive call, for
-want of fuel. -/
+nothing; `lwp_pures` takes the two steps of a round and stops before the recursive call, where
+the coinduction hypothesis applies, with fuel left; `lwp_pure` steps on. -/
 
 /-- The counter. -/
 def counter : Val := hl_val(rec loop x := loop (x + #1))
@@ -439,11 +526,25 @@ theorem counter_spec (n : Int) (Φ : Val → iProp Base GF) :
       plwp β d J ⊥ i E hl(v(&counter) #n) Φ := by
   iintro ⟨HT, HD⟩
   lwp_cofix as IH generalizing %n
-  ihave HF : Obl.fuels ∅ 2 $$ []
+  ihave HF : Obl.fuels ∅ 5 $$ []
   · iapply Obl.fuels_empty
   unfold counter
   lwp_pures
   iapply IH $$ %(n + 1) HT HD
+
+/-- After the stop, `lwp_pure` takes the recursive call, and `lwp_pures` the next round. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(v(&counter) #n) ∗ thCarriers i ∅ ⊢
+      plwp β d J ⊥ i E hl(v(&counter) #n) Φ := by
+  iintro ⟨HT, HD⟩
+  lwp_cofix as IH generalizing %n
+  ihave HF : Obl.fuels ∅ 5 $$ []
+  · iapply Obl.fuels_empty
+  unfold counter
+  lwp_pures
+  lwp_pure
+  lwp_pures
+  iapply IH $$ %(n + 1 + 1) HT HD
 
 /-! ## An operation given by triples
 

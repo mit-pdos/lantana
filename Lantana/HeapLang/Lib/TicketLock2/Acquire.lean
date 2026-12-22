@@ -98,7 +98,6 @@ theorem acquire_spin (i : ThreadId) (D : OblIds) (next curr : Loc) (γ : TicketL
     iapply HΦ
     iframe HT HD PtrCu HR
   · -- Not my turn: `κp` is not discharged, and its credit pays the next pass.
-    have hne : (hl_val(#c) == hl_val(#my)) = false := by simpa using hc
     icases Wc with (Wc | #Dp)
     rotate_left
     · iexfalso
@@ -122,9 +121,7 @@ theorem acquire_spin (i : ThreadId) (D : OblIds) (next curr : Loc) (γ : TicketL
       ipureintro
       exact ⟨Domt, Doma, hc0, hcn⟩
     imodintro
-    lwp_pures
-    rw [hne]
-    lwp_if_false
+    lwp_pures [hc]
     imod Wit.fuels_decr κp ℓw α F $$ WF Wc with ⟨%α₀, %hα, WF, Fs⟩
     ihave HF := hF $$ Fs
     iapply IH α₀ hα C $$ [HT WF HD HF Ma] HΦ

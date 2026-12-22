@@ -19,10 +19,15 @@ and a plain goal stays plain.
 
 * `lwp_pure`: one pure step of the redex, its hypotheses found; `lwp_pure H HG HF` with the
   token, the bill and the fuel named; `lwp_pure (e)` only at a redex that unifies with the
-  pattern `e`. The pure condition is tried with `trivial` and `decide`, else left as a goal.
+  pattern `e`. The pure condition is tried with `trivial` and `decide`, else left as a goal. When
+  no fuel of the bill has a unit left, the message names the fuel and the expression.
 * `lwp_pures`: `lwp_pure` until the expression is a value, has no one-step pure redex, has one
   whose pure condition `trivial` and `decide` do not prove, or has no fuel left for it; it fails
-  if it takes no step.
+  if it takes no step, with the message of `lwp_pure`. The heap tactics, `lwp_apply` and
+  `lwp_value` after it give that message too where a pure step is left for want of fuel
+  (`fuelRunOut?`). Under `lwp_cofix` it stops where the coinduction hypothesis applies
+  (`atCofixHyp`). `lwp_pures [h₁, …, hₙ]` decides the comparisons it meets with the facts
+  `h₁, …, hₙ` (`decideByFacts`).
 * `lwp_bind e`, `lwp_bind e H`: focus on the subexpression `e` in evaluation position, the first
   from the outside that unifies with `e` if `e` has holes; the token `H` follows it into the
   context, `threadExpr i (K ++ C) e`. At `r = ⊥` and `e` not a value the continuation is at
@@ -39,8 +44,9 @@ of a step (`find`) and the step itself (`run`) as parameters: here the token, th
 fuel (`findStepHyps`, `runStep`).
 
 ## Main statements
-`lwpGoal?`, `findToken`, `findBill`, `findStepHyps`, `evalPath`, `stepView`, `evalStep`,
-`evalPures`, the tactics `lwp_pure`, `lwp_pures`, `lwp_bind`, `lwp_expr_simp` -/
+`lwpGoal?`, `findToken`, `findBill`, `findFuel`, `findStepHyps`, `evalPath`, `fuelRunOut?`,
+`decideByFacts`, `atCofixHyp`, `stepView`, `evalStep`, `evalPures`, the tactics `lwp_pure`,
+`lwp_pures`, `lwp_bind`, `lwp_expr_simp` -/
 
 @[expose] public section
 
@@ -177,21 +183,35 @@ structure StepHyps where
   /-- The fuel `Obl.fuels D (m + 1)`. -/
   fuel : Name
 
+/-- A fuel `Obl.fuels D n` of the bill `D` in the spatial context: the most recent one with a unit
+left (`true`), else the most recent one, which has none (`false`); its name and type. -/
+def findFuel {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (D : Expr) :
+    MetaM (Option (Name × Expr × Bool)) := do
+  let fuelOf (ty : Expr) : MetaM (Option Expr) := do
+    let some #[D', n] := lastArgs? ty ``Obl.fuels 2 | return none
+    return if ← eqReducible D' D then some n else none
+  if let some (fuel, ty) ← findSpatialHyp hyps fun ty => do
+      let some n ← fuelOf ty | return false
+      hasUnit n then
+    return some (fuel, ty, true)
+  let some (fuel, ty) ← findSpatialHyp hyps fun ty => return (← fuelOf ty).isSome
+    | return none
+  return some (fuel, ty, false)
+
+/-- The message of the tactic `tac` that cannot take a step of the expression `e` because the
+fuel `fuel : ty` of the bill has no unit left. -/
+def noFuelMsg (tac : String) (fuel : Name) (ty e : Expr) : MessageData :=
+  m!"{tac}: no unit of fuel left in {fuel} : {ty} for a step of{indentExpr e}"
+
 /-- The token of the thread `i` with the expression `e` in the goal `ig`, its bill
 `thCarriers i D` and a fuel `Obl.fuels D n` of the bill with a unit left. -/
 def findStepHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM StepHyps := do
   let (token, _) ← findToken tac ig.hyps i e
   let (bill, D) ← findBill tac ig.hyps i
-  let fuelOf (ty : Expr) : MetaM (Option Expr) := do
-    let some #[D', n] := lastArgs? ty ``Obl.fuels 2 | return none
-    return if ← eqReducible D' D then some n else none
-  if let some (fuel, _) ← findSpatialHyp ig.hyps fun ty => do
-      let some n ← fuelOf ty | return false
-      hasUnit n then
-    return { token, bill, fuel }
-  let some (fuel, ty) ← findSpatialHyp ig.hyps fun ty => return (← fuelOf ty).isSome
-    | throwError "{tac}: no hypothesis Obl.fuels {D} _ (the fuel of the bill of the thread)"
-  throwError "{tac}: no unit of fuel left in {fuel} : {ty}"
+  match ← findFuel ig.hyps D with
+  | some (fuel, _, true) => return { token, bill, fuel }
+  | some (fuel, ty, false) => throwError noFuelMsg tac fuel ty e
+  | none => throwError "{tac}: no hypothesis Obl.fuels {D} _ (the fuel of the bill of the thread)"
 
 /-! ## The redex -/
 
@@ -249,6 +269,22 @@ def findPureRedex? (e : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
   let inst ← instantiateMVars inst
   return some (← instantiateMVars φ, ← instantiateMVars e', (redexOf inst).getD e)
 
+/-- At the main goal whose expression has a one-step pure redex, with the token and the bill of
+the thread in the context, the message of the tactic `tac` that cannot take the step because no
+fuel of the bill has a unit left (`noFuelMsg`); `none` otherwise. A tactic that fails where the
+pure steps before it have stopped for want of fuel gives this message. -/
+def fuelRunOut? (tac : String) : TacticM (Option MessageData) := withMainContext do
+  let some g ← lwpGoal? (← getMainTarget) | return none
+  if ← isValExp g.e then return none
+  let some _ ← findPureRedex? g.e | return none
+  let D? ← try
+      discard <| findToken tac g.ig.hyps g.i g.e
+      pure (some (← findBill tac g.ig.hyps g.i).2)
+    catch _ => pure none
+  let some D := D? | return none
+  let some (fuel, ty, false) ← findFuel g.ig.hyps D | return none
+  return some (noFuelMsg tac fuel ty g.e)
+
 /-- The pattern `p` elaborated as an expression, its holes as metavariables. -/
 def elabPattern (p : TSyntax `hl_exp) : TacticM Expr := withMainContext do
   Term.withoutErrToSorry <| Term.elabTermEnsuringType (← `(hl($p))) (mkConst ``Exp)
@@ -271,6 +307,95 @@ def provesPureCond (φ : Expr) : TacticM Bool := withMainContext do
   saved.restore
   return ok
 
+/-- The subterms of `e` that satisfy `p` and have no loose bound variable or metavariable, each
+once, outermost first. -/
+partial def closedSubterms (p : Expr → Bool) (e : Expr) : Array Expr :=
+  go e #[]
+where
+  /-- The subterms of `e` added to `acc`. -/
+  go (e : Expr) (acc : Array Expr) : Array Expr :=
+    let acc := if p e && !e.hasLooseBVars && !e.hasMVar && !acc.contains e then acc.push e else acc
+    match e with
+    | .app f a => go a (go f acc)
+    | .mdata _ b | .proj _ _ b => go b acc
+    | .lam _ t b _ | .forallE _ t b _ => go b (go t acc)
+    | .letE _ t v b _ => go b (go v (go t acc))
+    | _ => acc
+
+/-- The comparisons in `e`: its closed subterms `a == b` and `decide p` (`closedSubterms`). -/
+def comparisons (e : Expr) : Array Expr :=
+  closedSubterms (fun e => e.isAppOfArity ``BEq.beq 4 || e.isAppOfArity ``Decidable.decide 2) e
+
+/-- A proof of `c = b` from the facts `facts`, proofs of `P₁, …, Pₙ`: `simp +contextual` proves
+`P₁ → … → Pₙ → c = b`, else `Pᵢ → c = b` for one of them (nothing is assigned if none). -/
+def decideBy (c : Expr) (b : Bool) (facts : Array Expr) : TacticM (Option Expr) := do
+  let goal ← mkEq c (toExpr b)
+  let sets := if facts.size ≤ 1 then #[facts] else #[facts] ++ facts.map (#[·])
+  for hs in sets do
+    let ty ← hs.foldrM (fun h t => do mkArrow (← inferType h) t) goal
+    let saved ← saveState
+    let m ← mkFreshExprMVar ty
+    let closed ← try
+        let gs ← Term.withoutErrToSorry <| Tactic.run m.mvarId! <|
+          evalTactic (← `(tactic| simp +contextual))
+        pure gs.isEmpty
+      catch _ => pure false
+    if closed then return some (mkAppN (← instantiateMVars m) hs)
+    saved.restore
+  return none
+
+/-- The comparisons of the expression of the main goal that the facts `facts` decide
+(`decideBy`), replaced by their values in the goal, the token included; whether one was. -/
+def decideByFacts (facts : Array Expr) : TacticM Bool := withMainContext do
+  if facts.isEmpty then return false
+  let some g ← lwpGoal? (← getMainTarget) | return false
+  let mut decided := false
+  for c in comparisons g.e do
+    for b in [true, false] do
+      let some p ← decideBy c b facts | continue
+      let m ← getMainGoal
+      let saved ← saveState
+      try
+        let r ← m.rewrite (← m.getType) p
+        replaceMainGoal ((← m.replaceTargetEq r.eNew r.eqProof) :: r.mvarIds)
+        decided := true
+      catch _ => saved.restore
+      break
+  return decided
+
+/-- The conclusion of `ty`, a telescope of universal quantifiers and wands of the proof mode, its
+variables as new metavariables. -/
+partial def telescopeEnd (ty : Expr) : MetaM Expr := do
+  let ty ← whnfR (← instantiateMVars ty).consumeMData
+  if ty.isAppOfArity ``BIBase.forall 4 then
+    let x ← mkFreshExprMVar (ty.getArg! 2)
+    return ← telescopeEnd ((ty.getArg! 3).beta #[x])
+  if ty.isAppOfArity ``BIBase.wand 4 then return ← telescopeEnd (ty.getArg! 3)
+  return ty
+
+/-- The main goal `glwp β d J g g i E e Φ` is the conclusion, up to instances, of an intuitionistic
+hypothesis that is a telescope of universal quantifiers and wands ending in a `glwp` at the
+hypotheses `g g`, as the coinduction hypothesis of `lwp_cofix` is: that hypothesis applies to the
+goal (nothing is assigned). -/
+def atCofixHyp : TacticM Bool := withMainContext do
+  let some g ← lwpGoal? (← getMainTarget) | return false
+  let goal ← whnfR g.ig.goal.consumeMData
+  let guard := goal.getArg! 23
+  unless ← eqReducible g.r guard do return false
+  let found ← g.ig.hyps.findM? fun _ _ b ty => do
+    unless isTrue b do return false
+    withNewMCtxDepth do
+      let c ← telescopeEnd ty
+      unless c.isAppOfArity ``glwp 28 do return false
+      unless ← eqReducible (c.getArg! 22) guard <&&> eqReducible (c.getArg! 23) guard do
+        return false
+      try withTransparency .instances <| isDefEq c goal catch _ => pure false
+  return found.isSome
+
+/-- The facts `ts` elaborated in the main goal: their proofs. -/
+def elabFacts (ts : Array Term) : TacticM (Array Expr) := withMainContext do
+  ts.mapM fun t => do instantiateMVars (← Tactic.elabTerm t none)
+
 /-! ## The driver -/
 
 /-- What a step finds in the main goal; `H` holds the hypotheses that pay for a step. -/
@@ -289,10 +414,12 @@ inductive StepView (H : Type) where
 /-- The view of the main goal for the tactic `tac`; `find tac ig i e` finds the hypotheses that
 pay for a step of the thread `i` with the expression `e` in the goal `ig`. A step is taken only
 at a redex that unifies with the pattern, if there is one. With `eval`, an expression without
-redex is computed with `lwp_expr_simp` first (once) if it has something to compute. -/
+redex is computed with `lwp_expr_simp` first (once) if it has something to compute; then the
+comparisons that the facts `facts` decide are replaced by their values (`decideByFacts`), and
+computed again. -/
 partial def stepView {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
-    (tac : String) (pattern : Option (TSyntax `hl_exp) := none) (eval : Bool := true) :
-    TacticM (StepView H) := withMainContext do
+    (tac : String) (pattern : Option (TSyntax `hl_exp) := none) (eval : Bool := true)
+    (facts : Array Expr := #[]) : TacticM (StepView H) := withMainContext do
   let some g ← lwpGoal? (← getMainTarget) | return .notLwp
   if ← isValExp g.e then return .value
   match ← findPureRedex? g.e with
@@ -306,7 +433,10 @@ partial def stepView {H : Type} (find : String → IrisGoal → Expr → Expr �
           evalTactic (← `(tactic| lwp_expr_simp))
           pure true
         catch _ => pure false
-      if done then return ← stepView find tac pattern (eval := false)
+      if done then return ← stepView find tac pattern (eval := false) facts
+    if ← decideByFacts facts then
+      try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
+      return ← stepView find tac pattern (eval := false) facts
     return .noRedex g.e
 
 /-- The reason why the view `v` is not a step, as an error of the tactic `tac`. -/
@@ -341,11 +471,11 @@ def evalStep {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM 
 
 /-- The steps of `evalPures`, at most `bound`; the number of steps taken. -/
 partial def puresLoop {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
-    (run : String → Expr → H → TacticM Unit) (tac : String) (bound : Nat) (taken : Nat := 0) :
-    TacticM Nat := do
+    (run : String → Expr → H → TacticM Unit) (tac : String) (bound : Nat) (taken : Nat := 0)
+    (facts : Array Expr := #[]) (stop : TacticM Bool := pure false) : TacticM Nat := do
   if taken ≥ bound then return taken
   let saved ← saveState
-  let view ← try stepView find tac catch _ => do
+  let view ← try stepView find tac (facts := facts) catch _ => do
     saved.restore
     pure .notLwp
   let .step φ e' h := view | return taken
@@ -358,15 +488,19 @@ partial def puresLoop {H : Type} (find : String → IrisGoal → Expr → Expr �
       saved.restore
       return taken
   simpIfNeeded
-  puresLoop find run tac bound (taken + 1)
+  if ← stop then return taken + 1
+  puresLoop find run tac bound (taken + 1) facts stop
 
 /-- The steps of `evalStep` repeated, with `lwp_expr_simp` between them, until the expression is
 a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do not
 prove, or, after the first step, has one that `find` or `run` fails to take; it fails if no step
-is taken. -/
+is taken. The comparisons that the facts `facts` decide are replaced by their values where no
+redex is left (`stepView`); the steps stop after one at which `stop` holds. -/
 def evalPures {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
-    (run : String → Expr → H → TacticM Unit) (tac : String) : TacticM Unit := do
-  if (← puresLoop find run tac 10000) == 0 then throwNoStep tac (← stepView find tac)
+    (run : String → Expr → H → TacticM Unit) (tac : String) (facts : Array Expr := #[])
+    (stop : TacticM Bool := pure false) : TacticM Unit := do
+  if (← puresLoop find run tac 10000 (facts := facts) (stop := stop)) == 0 then
+    throwNoStep tac (← stepView find tac (facts := facts))
 
 /-- The step `step` at the main goal alone, whose pure condition `hφ` is tried with `trivial` and
 `decide`; the hypotheses `back` come back in the goal of the proof mode, which comes first, and a
@@ -399,7 +533,8 @@ fuel with `m` units and the token at the reduct `e'`, and the goal becomes
 `glwp β d J g g i E e' Φ`. An expression without redex is computed with `lwp_expr_simp` first.
 `lwp_pure H HG HF` names the token, the bill and the fuel; `lwp_pure (e)` steps only a redex that
 unifies with the pattern `e`. The pure condition is tried with `trivial` and `decide`, else left
-as a goal. -/
+as a goal. When no fuel of the bill has a unit left, the message names the fuel and the
+expression (`noFuelMsg`). -/
 syntax (name := lwpPure) "lwp_pure" (ppSpace colGt "(" hl_exp ")")?
   (ppSpace colGt ident ppSpace colGt ident ppSpace colGt ident)? : tactic
 
@@ -415,13 +550,19 @@ elab_rules : tactic
 /-- `lwp_pures`: `lwp_pure` repeated, with `lwp_expr_simp` between steps, until the expression
 is a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do
 not prove, or, after the first step, has one that `lwp_pure` cannot take, as when no fuel is
-left; it fails if no step is taken. A call of a `rec` value is a pure redex, a recursive call
-included: to stop before a recursive call, leave the bill only the fuel of the steps before
-it. -/
-syntax (name := lwpPures) "lwp_pures" : tactic
+left; it fails if no step is taken, with the message of `lwp_pure`. The steps taken before the
+fuel runs out stay, and the fuel left is in the context. A call of a `rec` value is a pure redex,
+a recursive call included; under `lwp_cofix` the steps stop after one that reaches the goal of
+the coinduction hypothesis (`atCofixHyp`), and `lwp_pure` steps on. `lwp_pures [h₁, …, hₙ]`
+decides the comparisons `a == b` and `decide p` that it meets where no redex is left by the facts
+`h₁, …, hₙ`, such as `n ≤ 0`, `¬ n ≤ 0`, `x = y` or `x ≠ y` (`decideBy`), and replaces them by
+their values in the goal and the token. -/
+syntax (name := lwpPures) "lwp_pures" (ppSpace colGt "[" term,* "]")? : tactic
 
 elab_rules : tactic
-  | `(tactic| lwp_pures) => evalPures findStepHyps runStep "lwp_pures"
+  | `(tactic| lwp_pures $[[$facts,*]]?) => do
+    evalPures findStepHyps runStep "lwp_pures" (← elabFacts ((facts.map (·.getElems)).getD #[]))
+      atCofixHyp
 
 /-- The context `K` as a list literal `[k₁, …, kₙ]`, from the appends and conses that the
 instances of `InCtx` build. -/

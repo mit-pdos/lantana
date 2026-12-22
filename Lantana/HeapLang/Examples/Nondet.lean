@@ -85,9 +85,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (x : Loc) 
     ihave HF := Obl.fuels_init _ _ _ $$ HF
     imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μs (Ordinal.zero_le _) $$ Hfs with Hfs
     lwp_rec
-    lwp_pures
-    rw [decide_eq_true (by omega : n ≤ 0)]
-    lwp_pures
+    lwp_pures [(by omega : n ≤ 0)]
     iapply Sig.glwp_mupd
     lwp_apply hset i D x k _ (.thread i) D $$ [$HD $Hfs $HK $Hkk $Htk $Hflag] with
       ⟨HT, HD, HK, #Hd⟩
@@ -107,9 +105,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (x : Loc) 
     imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μi (Ordinal.zero_le _) $$ Hfi with Hfi
     imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μs (Ordinal.zero_le _) $$ Hfs with Hfs
     lwp_rec
-    lwp_pures
-    rw [decide_eq_false (by omega : ¬ n ≤ 0)]
-    lwp_pures
+    lwp_pures [(by omega : ¬ n ≤ 0)]
     -- The obligation `k₀` of the new flag pays the steps of this thread until the fork, its move
     -- to the forked thread, and the forked thread.
     lwp_apply hinit i D (m : Layer) (((3 : Nat) : Measure) + (1 + (1 + (12 + μi + μs + μw)))) D
@@ -179,10 +175,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds),
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μi (Ordinal.zero_le _) $$ Hfi with Hfi
   unfold nondet
-  lwp_pures
-  icases Obl.fuels_add_nat _ (m₁ := 1) (m₂ := 7) rfl $$ HF with ⟨HF1, HF⟩
-  ihave Hpre := stepPre_nil i D $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  lwp_choose glwp_chooseNat hi with %n
   lwp_pures
   -- The obligation `k` of the flag pays the steps of this thread until the fork, its move to the
   -- forked thread, and the forked thread.
