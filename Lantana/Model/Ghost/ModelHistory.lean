@@ -61,7 +61,7 @@ theorem nil : ModelHistoryWf [] := fun _ _ _ h => by simp at h
 
 theorem singleton (e : MEvent) : ModelHistoryWf [e] := fun _ _ _ _ h₂ => by simp at h₂
 
-theorem isPrefix {h h' : List MEvent} (wf : ModelHistoryWf h) (hp : h' <+: h) :
+theorem of_isPrefix {h h' : List MEvent} (wf : ModelHistoryWf h) (hp : h' <+: h) :
     ModelHistoryWf h' := fun i e₁ e₂ h₁ h₂ =>
   wf i e₁ e₂ (hp.getElem?_eq_some h₁) (hp.getElem?_eq_some h₂)
 
@@ -129,7 +129,7 @@ theorem auth_event {h : List MEvent} {i : Nat} {e : MEvent} (hi : h[i]? = some e
   iexists h.take (i + 1)
   isplit
   · ipureintro
-    refine ⟨?_, List.getLast?_take_succ_of_getElem? hi, wf.isPrefix (List.take_prefix _ _)⟩
+    refine ⟨?_, List.getLast?_take_succ_of_getElem? hi, wf.of_isPrefix (List.take_prefix _ _)⟩
     have := List.lt_length_of_getElem? hi
     rw [List.length_take]
     omega
