@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Sig
 public import Lantana.ToyMach.Rules
+public import Lantana.ToyMach.System.World
 public import Lantana.Extensions.CrashRegistry.Basic
 public import NoStepIndex.ProofMode.Invariants
 public import NoStepIndex.ProofMode.Codes
@@ -19,9 +20,10 @@ what the rules ask (affinity, handles, connectives, the live calls against no ca
 specification, the stored updates, fitting). The words and the toy's judgments at a knowledge
 unfold by `rfl` to the level's and the toy's, and the toy's rules apply to the judgments as they
 are: a rule at every thread id (`wpHart_store`), a rule at a count and a bill (`wpHartAt_jump`)
-and a coinduction lemma (`wpPower_coind`). At `toySig` with the cells of a crash registry: the
-same, closed, and invariants opened with `iinv`. The power thread at a knowledge that fits fits at
-the rank of the bound. See `Lantana/ToyMach/Sig.lean`. -/
+and a coinduction lemma (`wpPower_coind`). At the closed signature of the toy's system
+(`systemSig`, with the cells of a crash registry): the same, closed, and invariants opened with
+`iinv`. The power thread at a knowledge that fits fits at the rank of the bound. See
+`Lantana/ToyMach/Sig.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -166,36 +168,8 @@ end Inv
 
 /-! ## A closed signature -/
 
-/-- The four cells of a crash registry with the tags `Promise`, the user's resources. -/
-def RegR : Type :=
-  GenMap (GhostVarR (List CrashRegistry.Member)) × GenMap (GhostMapR Parent OblIds ParentMap) ×
-    GenMap (GhostMapR OblId (Promise × Parent) OblMap) ×
-    GenMap (MonoList (DiscreteO (OblId × Promise)))
-
-/-- Found in one step. -/
-instance RegR.instUCMRA : UCMRA RegR := by unfold RegR; infer_instance
-
-/-- The record of the members. -/
-instance RegR.members : Component (GenMap (GhostVarR (List CrashRegistry.Member))) RegR := by
-  unfold RegR; infer_instance
-
-/-- The children's records. -/
-instance RegR.kids : GhostMapIn Parent OblIds ParentMap RegR := by
-  unfold RegR; infer_instance
-
-/-- The promises' records. -/
-instance RegR.records : GhostMapIn OblId (Promise × Parent) OblMap RegR := by
-  unfold RegR; infer_instance
-
-/-- The log of the registered promises. -/
-instance RegR.log : Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) RegR := by
-  unfold RegR; infer_instance
-
 /-- The signature that adds nothing. -/
 abbrev sig₀ : ToyMach.Sig := toySig
-
-/-- The signature with the cells of a crash registry. -/
-abbrev regSig : ToyMach.Sig := toySig (ExtRes := RegR)
 
 example : sig₀.rank = ω := rfl
 
@@ -207,34 +181,34 @@ example : BIAffine sig₀.iProp := inferInstance
 example : LiveCalls sig₀.theory (∅ : LCallSpec sig₀.Base sig₀.GF Expr Val) := inferInstance
 example : sig₀.theory.PreservesFits := inferInstance
 
-example : Component (GenMap (GhostVarR (List CrashRegistry.Member))) regSig.Base :=
+example : Component (GenMap (GhostVarR (List CrashRegistry.Member))) systemSig.Base :=
   inferInstance
-example : GhostMapIn Parent OblIds ParentMap regSig.Base := inferInstance
-example : GhostMapIn OblId (Promise × Parent) OblMap regSig.Base := inferInstance
-example : Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) regSig.Base :=
+example : GhostMapIn Parent OblIds ParentMap systemSig.Base := inferInstance
+example : GhostMapIn OblId (Promise × Parent) OblMap systemSig.Base := inferInstance
+example : Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) systemSig.Base :=
   inferInstance
-example : ToyIn regSig.Base := inferInstance
-example : LProgramG regSig.Base regSig.GF Expr State Event Val := inferInstance
-example : BIAffine regSig.iProp := inferInstance
-example : regSig.theory.PreservesFits := inferInstance
+example : ToyIn systemSig.Base := inferInstance
+example : LProgramG systemSig.Base systemSig.GF Expr State Event Val := inferInstance
+example : BIAffine systemSig.iProp := inferInstance
+example : systemSig.theory.PreservesFits := inferInstance
 
 /-- The rules at a variable signature apply at a closed one. -/
-example (N : Namespace) (γ : CrashRegistry.Names) (js : List ThreadId) (P : regSig.iProp) :
-    (Code.ofProp (L := regSig.level) (CrashRegistry.members γ js)).handle ↑N ∗ P ⊢
-      regSig.fupdAt regSig.known ⊤ ⊤
-        iprop(P ∗ (Code.ofProp (L := regSig.level) (CrashRegistry.members γ js)).handle ↑N) :=
-  members_inv regSig.known N γ js P
+example (N : Namespace) (γ : CrashRegistry.Names) (js : List ThreadId) (P : systemSig.iProp) :
+    (Code.ofProp (L := systemSig.level) (CrashRegistry.members γ js)).handle ↑N ∗ P ⊢
+      systemSig.fupdAt systemSig.known ⊤ ⊤
+        iprop(P ∗ (Code.ofProp (L := systemSig.level) (CrashRegistry.members γ js)).handle ↑N) :=
+  members_inv systemSig.known N γ js P
 
 /-- A rule of the toy at a closed signature. -/
 example (γs : EraNames) (g : Nat) (h : HartId) {v : Nat} {k : Prog} {l : List Nat} :
-    storesHalf γs l ⊢@{regSig.iProp}
-      (storesHalf γs (l ++ [v]) -∗ regSig.wpHart regSig.known γs g h k) -∗
-        regSig.wpHart regSig.known γs g h (.store v k) :=
+    storesHalf γs l ⊢@{systemSig.iProp}
+      (storesHalf γs (l ++ [v]) -∗ systemSig.wpHart systemSig.known γs g h k) -∗
+        systemSig.wpHart systemSig.known γs g h (.store v k) :=
   wpHart_store
 
 /-- Fitting at a closed signature. -/
-example (i : ThreadId) : Fits (Rank.succ ω) (regSig.wpPower regSig.known i) :=
-  fits_wpPower regSig.known i regSig.theory.fits_known
+example (i : ThreadId) : Fits (Rank.succ ω) (systemSig.wpPower systemSig.known i) :=
+  fits_wpPower systemSig.known i systemSig.theory.fits_known
 
 end LantanaTest.ToyMach.Sig
 
