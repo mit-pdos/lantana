@@ -265,48 +265,57 @@ is the guide, with the code of the examples; in short:
 ## Main theorems
 
 The list `mainTheorems` of `scripts/Axioms.lean`, which prints the axioms of each (`propext`,
-`Classical.choice` and `Quot.sound`); `scripts/check-all.sh` checks that the two lists are the
-same. The names of the case studies are relative to `Lantana.HeapLang.Examples`, the others to
-`Lantana`. The end-to-end theorems hold on every behavior from the initial configuration that is
-fairly scheduled; the two theorems of release progress read a property off the guarantee of a
-queue.
+`Classical.choice` and `Quot.sound`) and checks that this list names the same theorems in the
+same order. The names of the examples of HeapLang are relative to `Lantana.HeapLang.Examples`,
+those of the forms at a theory to `NoStepIndex.Formula`, the other names of the library to
+`Lantana`; the limit is a test. The closed theorems hold on every behavior from the initial
+configuration that is fairly scheduled; the budgeted twin of each (`docs/budget.md`), in the
+namespace `Budgeted` of the original, has its statement.
 
-- `lwp_adequacy_temporal_gen`: in any model of the interface, under the premise of adequacy
-  (`AdequacyPremise`), every fair behavior on which the declared fairness assumptions hold
-  satisfies the guarantee.
-- `lwp_adequacy_safety_gen`: on the same behaviors, always, no thread is stuck and a terminated
-  thread satisfies its postcondition.
-- `lwp_adequacy_temporal`: at a world, from a resource of some rank that guarantees the trace
-  property at its rank (the premise `AdequacyPremiseAt`).
-- `lwp_adequacy_safety`: safety at a world (the premise `SafetyPremiseAt`).
-- `lwp_adequacy_temporal_dec_late`: at a world whose invariant state is chosen after the ghost
-  names are allocated.
-- `lwp_adequacy_safety_dec_late`: safety at such a world.
-- `ToyMach.toy_theorem`: the toy machine is never stuck, its events are well formed, the primary
-  never holds the reservation while the power is on, and each secondary halts and each byte sent
-  is emitted unless the power goes off.
-- `FlagFork.main_liveness_safety`: the main thread returns 42 and its flag is set; no thread is
-  ever stuck.
-- `FlagClient.liveness_safety`: the writer sets the flag and the reader returns 1.
-- `FlagStableClient.flagClient_flag_stays`: the client's flag, once set, stays set.
-- `HandoffClient.liveness_safety`: the task sent through a hand-off cell sets a flag.
-- `HandoffFlagStableClient.handoffClient_flag_stays`: the same over the stable flag.
+- `Theory.plwp_adequacy_temporal`: at a theory of a level, every fair run satisfies the trace
+  property that a resource guarantees, when from the initial resources the updates at what is
+  known give the state interpretation, that resource and the judgments of the threads.
+- `Theory.plwp_adequacy_temporal_notStuck`: the same, and no thread is ever stuck.
+- `Sig.plwp_adequacy_temporal`: at a signature of HeapLang, every fair run from a configuration
+  satisfies the trace property that the initial resources of the run guarantee, under the model
+  update of what is known, beside the judgments of the threads.
+- `Sig.plwp_adequacy_temporal_safety`: the same, and no thread is ever stuck and a terminated
+  thread satisfies its pure postcondition.
+- `Sig.plwp_adequacy_temporal_main`: the temporal adequacy at a signature for one main thread,
+  from the resources of that thread.
+- `Sig.plwp_adequacy_temporal_safety_main`: temporal adequacy and safety for one main thread.
+- `ToyMach.toy_theorem`: the toy machine is never stuck, its events are always well formed, the
+  primary never holds the reservation while the power is on, and in each era the secondary halts
+  and every byte sent is emitted, or the power goes off.
+- `HeapLang.TicketLockMono.aliveFairLock_starvationFree`: a ticket lock that cannot be deleted
+  and whose guarantee records that `next` never decreases is starvation free.
+- `HeapLang.TicketLock2.fairLock_starvationFree`: the second ticket lock is starvation free.
+- `HeapLang.Queue.release_progress`: every operation that takes the queue's lock releases it.
+- `FlagFork.main_liveness_safety`: the main thread returns 42 and, from some point on, a location
+  is always `0` until `1`, or `1`; no thread is ever stuck.
+- `FlagClient.liveness_safety`: the flag is always `0` until `1`, or `1`, the writer returns `()`
+  and the reader returns `1`; no thread is ever stuck.
+- `FlagStableClient.flagClient_liveness_safety`: the same over the stable flag, which once `1`
+  stays `1`.
 - `Coin.adequacy`: under the coin's strong fairness, a writer that waits twice for the coin sets
   the flag.
-- `CertDischarge.liveness_safety`: a commitment discharged in a pre-step modality is kept.
-- `NonstrictMove.unsound`: a variant of the move rule, assumed, proves `False` through adequacy.
-- `TicketLock2Client.ticketLockClient_liveness_safety`: a starvation-free ticket lock.
-- `TicketLock2IfaceClient.ticketLockClient_liveness_safety`: the same, against its specification.
-- `TicketLock2IfaceContended.contendedClient_liveness_safety`: two threads contend for the lock.
-- `Queue.release_progress`: every operation that takes the queue's lock releases it; the task
-  queue's guarantee is its queue's (`TaskQueue.taskQueueTrSpec`).
-- `TaskQueueClient.liveness_safety`: a reentrant task in the task queue sets a flag.
-- `TaskQueueFlagStableClient.taskQueueClient_flag_stays`: the same over the stable flag.
-- `QueueProviders.liveness_safety`: the reentrant task, by the captures of its provider.
-- `QueueClaimsClient.liveness_safety`: the reentrant task, by known claims.
-- `Foundations.CallbackFlat.liveness_safety`: a reentrant callback, by knowledge alone.
-- `Foundations.CallbackTower.liveness_safety`: the callback at a world of the tower.
-- `Foundations.FormulaCallback.liveness_safety`: the callback at a world of formulas.
+- `Nondet.adequacy`: a main thread that waits on flags nested to a depth chosen with no fairness
+  assumption returns `1`.
+- `CertDischarge.liveness_safety`: a commitment discharged in the model update before the store
+  that destroys its content, with temporal formulas nested in that content, is kept.
+- `HandoffClient.liveness_safety`: the task sent through a hand-off cell sets a flag, and the main
+  thread returns `1`.
+- `HandoffFlagStableClient.handoffClient_liveness_safety`: the same over the stable flag.
+- `TaskQueueClient.liveness_safety`: a reentrant task in the task queue sets a flag, the main
+  thread returns `1`, and the queue's lock makes release progress.
+- `TaskQueueFlagStableClient.taskQueueClient_liveness_safety`: the same over the stable flag.
+- `TicketLock2Client.ticketLockClient_liveness_safety`: the main thread returns 42 and makes a
+  starvation-free ticket lock.
+- `TicketLock2Contended.contendedClient_liveness_safety`: the same, with a forked worker that
+  contends for the lock.
+- `Callback.liveness_safety`: a callback stored in the cell that it reads returns `()`.
+- `LantanaTest.Limits.NonstrictMove.unsound`: a variant of the move rule, assumed, proves `False`
+  through adequacy.
 - `Events.adequacy`: the events so far of a counter whose steps emit events.
 - `CrashWorker.adequacy`: a worker that a killer crashes eventually finishes or is crashed.
 - `CrashWorker.revive_adequacy`: the same with a reviver.
