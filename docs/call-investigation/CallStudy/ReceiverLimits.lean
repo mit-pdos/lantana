@@ -1,4 +1,4 @@
-import CallStudy.Receiver
+import CallStudy.Cover
 import CallStudy.Probe
 
 /-! The three tests for accepting an input at a continuation really differ. -/
@@ -71,5 +71,32 @@ theorem untagged :
     ticket S Opaque.K true () ∗ tagged Opaque.P ⊢ checkWP := by
   refine receive S bound (fun _ => D) (fun _ => check) (a := ()) trivial ?_
   exact (all_iff.mpr (affine.trans (Opaque.raw _))) _
+
+
+/-- All final tickets run on the new inputs, despite no_tagged_update. -/
+theorem all_run :
+    Cover.runs S bound (fun _ => D) (fun _ => check) Opaque.K Opaque.P := by
+  intro i m a _
+  cases m
+  cases a
+  cases i
+  · iintro ⟨-, -, -, %j, %b, Ho, %hp⟩
+    change j = true ∧ (b = true ∨ false = true) at hp
+    obtain ⟨rfl, rfl | h⟩ := hp
+    · simp only [offer, ↓reduceIte]
+      icases Ho with ⟨-, %m, -, -, -, Ht⟩
+      cases m
+      iapply Ht $$ %() %trivial
+      iapply Opaque.raw _
+    · contradiction
+  · iintro ⟨Ht, -⟩
+    iapply Ht $$ %() %trivial
+    iapply Opaque.raw _
+
+theorem exact_cover :
+    ∃ X, X = A.valid bound ∅ X ∧
+      Cover.same S bound (fun _ => D) Opaque.K X ∧ ticket S Opaque.P ≤ ticket S X :=
+  (Cover.exists_iff S bound (fun _ => D) (fun _ => check)
+    (G := Opaque.K) (Lattice.known_consistent (V := A.valid bound ∅))).mpr ⟨fun _ _ => .rfl, all_run⟩
 
 end NoStepIndex.CallStudy.ReceiverLimits
