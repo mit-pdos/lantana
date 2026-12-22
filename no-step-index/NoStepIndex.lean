@@ -53,8 +53,8 @@ public import NoStepIndex.Tests.ProgramLogic.WeakestPre.HiddenLibrary
 -- Knowledge: claims stored in invariants of their own rank, the same by the guarded rules and at
 -- the retained knowledge, claims with a result, total claims, a callback that stores itself and
 -- a decoder with a floor that knows the same tasks, replacement at one claim, claims against an
--- ambient call specification and its closing, a lower library that runs the programs of the
--- library above it, parts that call each other
+-- ambient call specification and its closing, also by the exact rule for triples, a lower
+-- library that runs the programs of the library above it, parts that call each other
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.GuardedStored
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.RetainedTask
@@ -63,6 +63,7 @@ public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.CallbackDecoder
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.ExactCalls
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Linking
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Mutual
 -- Formula, the calls: the world of the calls, its formulas as labels and the readings of native

@@ -22,16 +22,16 @@ at HeapLang, libraries, case studies and tests.
 | **the critical path** | `Model/`, `ProgramLogic/`, `IProp.lean` | 59 | 11377 | **the definitions and the statements, in the order of §2** |
 | facts about Iris-Lean | `Prelude/` | 1 | 140 | no: lemmas on Iris-Lean's types |
 | notation and the proof mode | `ProofMode/` | 5 | 1012 | no: how a statement is written and proved, not what holds |
-| extensions of the theory | `Extensions/` | 14 | 1726 | no: results that no file of the path and no rule of the interface uses |
+| extensions of the theory | `Extensions/` | 15 | 2055 | no: results that no file of the path and no rule of the interface uses |
 | libraries on the theory | `Lib/` | 5 | 1065 | no: first-order ghost state and the heap |
 | HeapLang and the interface | `HeapLang/` without `Lib/` | 16 | 4899 | no; the statements of five files show what a user writes (below) |
 | verified libraries | `HeapLang/Lib/` | 19 | 2964 | no; one is an example (below) |
-| the umbrella | `Core.lean` | 1 | 138 | no: a list of imports |
+| the umbrella | `Core.lean` | 1 | 139 | no: a list of imports |
 | case studies | `Examples/` | 19 | 2728 | no; five are examples (below) |
-| tests | `Tests/` | 61 | 10614 | no: nothing imports them |
+| tests | `Tests/` | 62 | 10652 | no: nothing imports them |
 | limits | `Limits/` | 11 | 1086 | no; each is a counterexample to a rule one might expect (below) |
-| off the path | all but the first row | 152 | 26372 | |
-| the package | | 211 | 37749 | |
+| off the path | all but the first row | 154 | 26740 | |
+| the package | | 213 | 38117 | |
 | marked ★ | on the path | 24 | 5651 | first (§2) |
 
 ### Where the boundary lies
@@ -338,9 +338,9 @@ design explains each where it explains the directory: knowledge for a monotone v
 knowledge and knowledge in strata (`docs/consistent-knowledge.md`), the replacement of the knowledge
 inside a proposition along a polarity (`docs/two-foundations.md` §5, "Positions and replacement"),
 the floor of a proposition at a rank (§2), a level above a level and the import of what holds below
-(§5), linking with a hidden library (§3), and the guarded rules for claims, which mention no
-licence. The retained knowledge keeps the evidence that a proof has at hand. The tests and the
-limits use them.
+(§5), linking with a hidden library (§3), the exact form of the closing rules, and the guarded rules
+for claims, which mention no licence. The retained knowledge keeps the evidence that a proof has at
+hand. The tests and the limits use them.
 
 ### `Extensions/Model/Knowledge/` (5 files, 504 lines)
 
@@ -372,10 +372,11 @@ the predicates of a knowledge that move along a polarity, which use neither foun
 | `Replacement.lean` | 148 | How a library replaces its own claims inside a predicate of the knowledge and leaves the others: a predicate that moves along a polarity goes to a knowledge with the claims of one fragment replaced, and back (`replaceLocal`, `Moves.to_replaceLocal`). The bridges are asked only at the local claims; the calls replace theirs by their plain weakest preconditions (`Extensions/ProgramLogic/Formula/Replacement.lean`). |
 | `Above.lean` | 115 | The level above a level at a knowledge, on which the import of a lower library rests: a level of a higher rank that reads the formulas of the lower ranks as the lower level reads them there (`Level.Above`). Its bound and decoder extend those below (`Level.Above.fupdLe`), which the import of call claims uses (`Extensions/ProgramLogic/Formula/Import.lean`). |
 
-### `Extensions/ProgramLogic/WeakestPre/` (1 file, 260 lines)
+### `Extensions/ProgramLogic/WeakestPre/` (2 files, 589 lines)
 
 | File | Lines | What it is for |
 |---|---|---|
+| `Exact.lean` | 329 | When a weakest precondition against one call specification is below one against another, as equivalences: the target runs each operation of the source (`CallSpec.pwpConf_le_iff`), so the premises of the closing rules of `ProgramLogic/WeakestPre/Call.lean` are necessary too (`CallSpec.pwpConf_union_le_iff`). For a specification by triples each triple is proved against the target alone (`CallSpec.pwpConf_triples_le_iff_target`). |
 | `Link.lean` | 260 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and the names of its invariants added to the mask of the client, under the same bound. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
 
 ### `Extensions/ProgramLogic/Knowledge/` (3 files, 420 lines)
@@ -488,14 +489,14 @@ library whose clients choose the implementation is an interface, a class (`HeapL
 | `Array.lean` | 259 | Iris-Lean's array library, statement by statement, on the array points-to: freeing, copying, cloning and initialising an array (`arrayFree_spec`, `arrayClone_spec`, `arrayInit_spec`). |
 | `Quicksort.lean` | 308 | Iris-Lean's quicksort on lists in the heap, statement by statement, and the closed program that builds, sorts and checks a list, safe from every state (`quicksort_spec`, `sortAndCheck_adequate`). |
 
-### The root, continued (1 file, 138 lines)
+### The root, continued (1 file, 139 lines)
 
 `Core.lean` imports the core, the files above. `NoStepIndex.lean`, beside the directory, imports
 `Core.lean`, the case studies, the tests and the limits.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Core.lean` | 138 | The core as one import, the entry of the library: the modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, grouped by foundation in the order of `docs/two-foundations.md`. `lake build NoStepIndex.Core` builds it without the case studies, the tests and the limits. |
+| `Core.lean` | 139 | The core as one import, the entry of the library: the modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, grouped by foundation in the order of `docs/two-foundations.md`. `lake build NoStepIndex.Core` builds it without the case studies, the tests and the limits. |
 
 ## 7. Off the path: the case studies
 
@@ -637,7 +638,7 @@ programs, and a library linked with a client that does not see it.
 | `BackEdge.lean` | 49 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`loop_pwp`). It shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |
 | `HiddenLibrary.lean` | 185 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone (`client_spec`). Linked under the same bound, the program at the full mask is safe under the top (`main_safe`). |
 
-### `Tests/ProgramLogic/Knowledge/` (10 files, 1271 lines)
+### `Tests/ProgramLogic/Knowledge/` (11 files, 1309 lines)
 
 Claims about stored programs on HeapLang, with no formula language: tasks stored in the
 invariants they open, known under the bound of the rank above their heap cell, a callback that
@@ -653,6 +654,7 @@ stores itself, an ambient call specification, and the ways to link parts verifie
 | `CallbackDecoder.lean` | 64 | At the least rank, a decoder that reads the knowledge through the floor at the rank above each label is stratified at every knowledge and knows the same tasks as that of the callback, by `same_known_of_fitsAll` (`same_tasks`). Above the least rank the floors need not disappear. |
 | `Replacement.lean` | 50 | The rules of one claim by its position, as cases of replacement, in three examples at any family of claims and under every bound. A negative position is deposited with no bridge, and a wand between two claims with a bridge at its output only. |
 | `Ambient.lean` | 139 | Claims against an ambient call specification: those of a stored program that calls an operation the knowledge does not implement are known from an ordinary weakest precondition, under every bound and at every decoder (`twice_known`). Implementing the operation closes the specification (`client_closed`). |
+| `ExactCalls.lean` | 38 | The operation of `Ambient.lean` closed by the exact rule for triples, from an ordinary weakest precondition of its implementation, under every ambient library (`incr_close`). |
 | `Linking.lean` | 101 | A lower library verified against the specification of a callback from above: its claims are known above, under the same bound and decoder, where the known claims about the callback implement its calls (`lower_known`, `upper_twice`). A client that needs less takes a consequence (`upper_above`). |
 | `Mutual.lean` | 187 | Two parts that call each other, each proved against the calls of the other, linked as operations closed together (`parity_close`) and as claims of one family, which coinduction knows (`parity_known`). The case study at the interface is `Examples/EvenOdd.lean`. |
 

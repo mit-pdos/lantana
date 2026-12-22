@@ -41,6 +41,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 public import NoStepIndex.ProofMode.Cofix
 public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 public import NoStepIndex.ProgramLogic.WeakestPre.Call
+public import NoStepIndex.Extensions.ProgramLogic.WeakestPre.Exact
 public import NoStepIndex.Extensions.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy

@@ -116,14 +116,14 @@ theory need not read it. With the files and lines of each directory under `NoSte
 | *off the path:* | | | |
 | `Prelude/` | 1 | 140 | facts about Iris-Lean's types |
 | `ProofMode/` | 5 | 1012 | namespaces, `iinv`, `code(…)`, `wp_cofix` |
-| `Extensions/` | 14 | 1726 | theory the interface does not use: polarity, the floor, levels above, linking, guarded proofs |
+| `Extensions/` | 15 | 2055 | theory the interface does not use: polarity, the floor, levels above, linking, guarded proofs |
 | `Lib/` | 5 | 1065 | tokens, ghost variables and maps, monotone numbers; the heap |
 | `HeapLang/` | 8 | 2697 | HeapLang: state, arrays, laws, tactics, adequacy |
 | `HeapLang/Sig/` | 8 | 2202 | the interface: `Sig`, notation, triples, claims |
 | `HeapLang/Lib/` | 19 | 2964 | the verified libraries |
-| `Core.lean` | 1 | 138 | the umbrella of all of the above |
+| `Core.lean` | 1 | 139 | the umbrella of all of the above |
 | `Examples/` | 19 | 2728 | the case studies |
-| `Tests/` | 61 | 10614 | the tests |
+| `Tests/` | 62 | 10652 | the tests |
 | `Limits/` | 11 | 1086 | the witnesses of the limits |
 
 `NoStepIndex.lean` imports every module; the gate's programs are in `scripts/`.
