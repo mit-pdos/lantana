@@ -203,7 +203,7 @@ path is in `Lantana/ProofMode/` and `Lantana/Extensions/`.
 | Cameras | `Lantana/ProgramLogic/TraceCells.lean` | the history and the registry as cells with no name |
 | Adequacy: RunStep, Safety, Step, Temporal | `Lantana/ProgramLogic/Adequacy/`, the same file names | three theorems from one premise (decision 20) |
 | Adequacy/Alloc | none | adequacy starts from the initial element of the base, with no names to allocate |
-| Knowledge | none | the equation of a record with a known strategy has no successor (§4.3) |
+| Knowledge | none | the equation of a record with a known strategy has no successor (§4.2) |
 | CrashRegistry, Ranks/CrashRegistry | `Lantana/Extensions/CrashRegistry/` | over codes; each rule and its ranked form are one rule (decision 46) |
 | Ranks/GuaranteeSaved | `Lantana/Extensions/GuaranteeSaved.lean` | |
 | Ranks: AtWorld, Adequacy, Guarantee, GuaranteeRules, GuaranteeInfer, GuaranteeRec | none | forms at a world; with levels an index of their own, the rule at one level is the statement |
@@ -318,7 +318,456 @@ dumps, which also list the constants each statement reaches; for this document I
 statement texts of the reference with `scripts/statements/` again and found the counts above.
 
 
+## 3. Decisions taken in the owner's place
+
+### 3.1 The plan
+
+The plan's ten decisions were approved as written. The table says how the tree carries each,
+and where it departs from the letter of the plan; the departures are decisions of the port
+and are unconfirmed.
+
+| | The plan | In the tree | Departure |
+|---|---|---|---|
+| D1 | the package is taken verbatim and never patched | `no-step-index/` has not changed since the merge `eb10e816` (`git diff eb10e816 HEAD -- no-step-index` is empty) | none; what Lantana would change is in §6 |
+| D2 | the abstract interface, its general and world forms, the flat model and the split by foundation go; ranks are ordinals; masks are `NSet Name`; the ghost libraries and the heap are the package's | as planned, with the old checks of the split deleted | the ghost libraries and the heap are Lantana's twins of the package's (decision 2) |
+| D3 | the judgment is Lantana's own `gpaco`, its files and rule names one to one with the package's; the abstract-step proposal is revisited at the end, both texts side by side | as planned (decision 9) | the revisit has not been done (§5) |
+| D4 | every judgment of a signature is under one bound and fits at its rank; a stored program is a claim; the floor leaves | `fits_plwp`, with no definition changed; no floor | none |
+| D5 | one signature per language, the toy's from the same plain definitions, no class in between | `Lantana.HeapLang.Sig`, `Lantana.ToyMach.Sig` | the two structures repeat each other's words, about 150 lines (decision 50, §5) |
+| D6 | temporal formulas, obligation invariants and guarantees take codes for their contents; handles have codes | as planned | none |
+| D7 | HeapLang stays Lantana's fork; it takes the package's heap, notation and tactics under `lwp_*` names | as planned | none |
+| D8 | one general specification per library, a triple over codes at every knowledge; an interface is a class at a signature; the task queue keeps the route by claims; the other two routes become tests of the general layer | one specification per operation; the task queue by claims | the one interface, `FlagSpec`, is a structure (decision 38); the two routes are tests above the signature, not of the general layer (decision 45) |
+| D9 | `Lantana/Budget/` stays one tree; the lakefile does not change | `lakefile.toml`, `lean-toolchain`, `lake-manifest.json` do not differ between `port-before-sig` and the tree | none |
+| D10 | no compatibility aliases; the final report carries the old-to-new map | no alias, no deprecated name | §2 is the map by file and notion; the tables declaration by declaration stayed in the port's working notes, outside the tree |
+
+### 3.2 How the decisions below are written
+
+Each decision gives its question and what was decided, then why, what the other choice would
+have cost, and where the decision shows. None of them has been confirmed, except decision 34,
+the pattern of a library, which was approved for now.
+
+### 3.3 The base and the model
+
+**1. At which universes does Lantana take the package's propositions?** At its own:
+`iProp B GF := NoStepIndex.IProp Ordinal.{2} B GF`, with the base `B : Type 2` and ranks
+`Ordinal.{2}`; layers are `Ordinal.{0}`, measures `Ordinal.{1}`. Why: Lantana's resources
+hold measures and maps onto measures, so the base is `Type 2`; ranks one universe above it
+are the package's own shape shifted up, and then every law and tactic of the package's model
+and proof mode applies as it is (a spike checked this before any port). Otherwise: ranks at
+`Ordinal.{0}` over a `Type 2` base blocked the package's binders of codes over data. Where:
+`Lantana/IProp.lean`; binders of codes over data of `Type 1` or `Type 2` write their universe
+(`Lantana/ProofMode/CodeBinders.lean`).
+
+**2. Whose are the ghost libraries and the heap?** Lantana's twins of the package's, at
+Lantana's universes, beside libraries of Lantana's own: `Lantana/Lib/` (the ghost variable, the
+ghost map, the monotone counter, the token, the heap; the monotone list, the monotone integer,
+the lock levels). Why: the package's libraries fix `B : Type`, and D1 forbids changing them.
+This departs from D2. Otherwise: a package general in the universe (§6, item 1) would delete
+the twins; until then they follow the package by hand.
+
+**3. How does a library reach its cell in a product base?** By a membership whose base is at
+a universe variable (`GhostMapIn`, `HeapIn`, `ModelIn`). Why: it is the only form whose
+instances at a product reach a smaller factor. Where: `Lantana/Lib/GhostMapAt.lean`,
+`Lantana/Model/Ghost/Cells.lean`. A related limit: a product of eight factors written as an
+`abbrev` exceeds the size of instance search, so the tests of the base state their proof-mode
+examples over a generic base.
+
+**4. Which fancy-update names does Lantana see?** The package's: fourteen laws `fupd_*` that
+Iris-Lean also declares are exported into `Lantana` (`Lantana/IProp.lean`), and a test pins
+the export. Why: `iapply` and `imod` were ambiguous between the two. Otherwise: every use
+qualified by hand.
+
+**5. Where do the laws go that the package lacks?** In `Lantana/Upstream/`, one file per
+topic, declared in the package's namespace, each one a proposal of §6. Why: D1; and in the
+package's namespace they are found where a user looks for them. Otherwise: they would be
+scattered beside their first users, and the move to the package would rename them. The cost:
+until the package takes them, there are two homes for its laws.
+
+**6. Do the fixed cells of the model have ghost names?** No. The thirteen cells that exist once
+per program (the model, the forest, the witnesses, the history, the registry, …) are unnamed
+components of the base, reached by membership. Adequacy starts from the initial element of the
+base. Why: a name for a cell that exists once only had to be allocated and passed around.
+Otherwise: classes holding the names and an allocation lemma at adequacy, as before. Where:
+`Lantana/Model/Ghost/Cells.lean`, `Lantana/ProgramLogic/TraceCells.lean`; the model's algebra
+is a definition over five groups, each with its own algebra instance, because a flat product of
+fourteen has no instance at the default size.
+
+**7. How are obligation invariants stated?** Over the package's `invP`, at a namespace
+`N : NSet Name`; the closing update ends in `emp`, as the package's; the rank of an
+invariant's variant is the maximum of its two bodies' ranks. Why: one rank for both bodies
+fails when they differ. Where: `Lantana/Model/Inv.lean`.
+
+**8. How do the model's own rules read?** The base model update keeps Lantana's laws, renamed
+`mupdBase_*`; the lemmas that own an empty count are entailments with no update; the rules
+that open or allocate an obligation's invariant are at the decoder `dec D`, every other forest
+rule at any decoder. Why: owning a unit needs no update; the invariant rules need the
+decoder's equation. Where: `Lantana/Model/Update.lean`, `Lantana/Model/Ghost/OFair.lean`,
+`Lantana/ProgramLogic/Obligations/ForestRules.lean`.
+
+### 3.4 The judgment and claims
+
+**9. What are the judgment, its laws and its tactics called?** The judgment is `glwp` (and
+`plwp := glwp … ⊥`), its laws `glwp_*` and `plwp_*`, its tactics `lwp_*`, its adequacy
+theorems `plwp_adequacy_*`, as the package's `gwp`, `pwp`, `wp_*`. Why: a tactic and a law
+of one name clashed. Where: `Lantana/ProgramLogic/WeakestPre/`.
+
+**10. Do languages keep declared evaluation contexts?** Yes, `K : Ectx`. Why: a context given
+as a function cannot be followed by a thread token across a nondeterministic step. Where:
+`Lantana/ProgramLogic/Language.lean`.
+
+**11. Does the judgment keep a stuck form?** No. The stuck variant, its rules and its premises
+leave; the rule that bound a filled context leaves too, since `glwp_bind` applies at every
+context. Safety is a theorem of adequacy (`Sig.plwp_adequacy_temporal_safety`). Why: the
+package has none; safety follows from the judgment, so a second family of judgments buys
+nothing. Where: `Lantana/ProgramLogic/WeakestPre/`.
+
+**12. Does every step pay?** Yes: the package's rule for a pure step that pays nothing has no
+twin. Why: Lantana's bill is paid step by step; a free step would break the measure. Where:
+`Lantana/ProgramLogic/WeakestPre/PureSteps.lean`.
+
+**13. Where do claims stand?** After the package's claims, with the thread in the pre- and
+postconditions; their consequence rules are at the model update, which is more general than
+the package's fancy update. Where: `Lantana/ProgramLogic/Knowledge/Claims.lean`.
+
+**14. How is the rank of a program's parameters given?** Explicitly, as a hypothesis of the fit
+theorems, and `Sig.lProgramRank` is a theorem, not an instance. Why: the class's rank is an
+output, so an instance could not be found at a larger rank. Where:
+`Lantana/ProgramLogic/WeakestPre/Fits.lean`, `Lantana/HeapLang/Sig/Basic.lean`.
+
+### 3.5 The trace layer and adequacy
+
+**15. What is the level of a temporal formula?** An index of its own, an ordinal
+`Ordinal.{0}`, not the rank of the content. Why: a formula at a level may hold content of any
+rank below the bound; tying levels to ranks is what made the old tower. Where:
+`Lantana/ProgramLogic/Registry.lean`, `Lantana/ProgramLogic/Temporal.lean`.
+
+**16. Is the temporal interpretation a class?** No, a definition. Why: there is one per
+program; a class would have one instance. Where: `Lantana/ProgramLogic/History.lean`.
+
+**17. How do the temporal tokens read their content?** Each until token takes one label; the
+until's left formula takes a second label `c₁`; the rules hold at any decoder, and the rules
+that discharge take a guarantee. Where: `Lantana/ProgramLogic/Temporal.lean`,
+`Lantana/ProgramLogic/TemporalRules.lean`.
+
+**18. Where are the temporal forms over codes stated?** At a level `L` and a knowledge
+`G : L.Know`, not at a signature. Why: the two signatures abbreviate them, and the crash
+registry and the small crash languages use them with no signature. Where:
+`Lantana/ProgramLogic/Formula/Temporal.lean`.
+
+**19. Is there an always and an until read with any guarantee?** Yes, `Level.alwaysIAs` and
+`Level.untilIAs`; the canonical `alwaysI` and `untilI` are their instances. Why: the ticket
+lock and the crash registry store a formula whose guarantee is not the canonical one.
+Otherwise: a separate token for each reading. The rules of the canonical forms are not
+derived from the general forms, and the general until has no word or notation at a signature
+(§5). Where: `Lantana/ProgramLogic/Formula/Temporal.lean`.
+
+**20. How is adequacy stated?** From one premise, inlined in each theorem; the judgments run
+against no call (`∅`), as the package's; safety holds under any bound. The level's theorem
+`Theory.plwp_adequacy_temporal` is the one the languages apply, and HeapLang's four
+`Sig.plwp_adequacy_*` are one term each from it. Why: the old general premise with its
+conversions served the choices of decoder and state interpretation made late, which the basic
+update and the model update now make. Where: `Lantana/ProgramLogic/Adequacy/`,
+`Lantana/ProgramLogic/Formula/Adequacy.lean`, `Lantana/HeapLang/Sig/Adequacy.lean`.
+
+**21. Are saved guarantees kept?** Yes, as an extension off the critical path. They cannot save
+a proposition that holds the level's own handles: that needs a node for saved propositions
+(§6). Where: `Lantana/Extensions/GuaranteeSaved.lean`.
+
+### 3.6 The signature
+
+**22. Where does the thread token go?** Into the triple and the claim, at every context: a
+specification names neither `threadExpr i C e` nor `C`, and a stored function's claim is the
+family over the context, itself a code (`S.knownTriple`, `S.knownTripleCode`). Why: the token is
+bookkeeping that every old proof threaded by hand; with it absorbed, no proof rewrites a token.
+Otherwise: each specification and each client carries the token and its context, as in §1.2.
+Where: `Lantana/HeapLang/Sig/Triple.lean`, `Lantana/HeapLang/Sig/Claims.lean`.
+
+**23. Is there a claim of a bare call?** No. A claim is for every thread and captures one
+proposition, so without a precondition it cannot pay the first step; the first step is paid
+from the precondition. The level's code of a call claim and its seventeen rules were deleted.
+Where: `Lantana/ProgramLogic/Formula/Calls.lean`.
+
+**24. At which universes does a closed example add its resources?** At three: `heapSig` takes
+one algebra of resources at each of `Type`, `Type 1` and `Type 2` and lifts them through
+`Standard.ResOf`, so the signature's field is `ExtRes : Type 2` and no user writes a lift. Why:
+the old resources include `Type 1` data (the ticket lock's map onto layers and measures, the
+lock levels). Where: `Lantana/HeapLang/Sig/Standard.lean`.
+
+**25. At which knowledge is a closed theorem stated?** At the signature's own, `S.known`, not
+at every knowledge the theory generates. Why: at the knowledge where every claim holds, every
+expression that is not a value has a judgment with postcondition `False`
+(`lwpAt_true_stuck`, a test). Where: `Lantana/HeapLang/Sig/Adequacy.lean`.
+
+**26. At which signature are libraries stated?** At a variable signature `{S : Sig}` with the
+memberships each declaration needs; a closing signature is an abbreviation, used by the closed
+theorem only, which names it (`(S := …)`). Why: a library's instances are not found at a closed
+signature, because the abbreviation unfolds before instance search. The cost: a proof written
+at a closed signature meets this with no hint (§5). Where: every library; `docs/usage.md`.
+
+**27. In which namespaces do the signatures live?** HeapLang's in `Lantana.HeapLang.Sig`, the
+toy's in `Lantana.ToyMach.Sig`, the builders that do not depend on the language in
+`Lantana.Standard`; the five builders the package names with `std` keep the prefix
+(`Standard.stdNodes`, …); `Lantana/HeapLang/Sig/Standard.lean` keeps its name. Why: the
+naming lint found a namespace that mirrored an enclosing one, and the toy's file had to open
+HeapLang's namespace to reach the builders. Otherwise: an exception in the lint. Where:
+`9d80a304`.
+
+### 3.7 Guarantee inference
+
+The guarantee of a proposition is the trace property it keeps; `docs/adequacy.md` §3.1 says
+how it is inferred.
+
+**28. What does an instance read in a code?** What the code means at every knowledge, through
+the rules of validity, and not only its canonical property; a stored code still gives the
+level's canonical guarantee. Levels compare by the package's `RankLe` at `Ordinal.{0}`. The
+guarantee token of an until and the persistent until have no instance. Why: the flag's
+guarantee is not inferred otherwise. Where: `Lantana/ProofMode/Guarantee.lean`.
+
+**29. How is a content read only once?** By the class `IsConst`, which has one instance and
+serves to match; a part that has no instance is read as the true property named after it
+(`TrProp.unread`). Why: the check timed out on an existential over an obligation named inside a code, and parts
+with large answers were read as true without a word. `IsConst` has one instance; the port
+judged it not the kind of class the owner's rule excludes (an abstraction with one
+implementation) but a device of instance search, as Iris-Lean's `IsCons`. A library states
+the true property for its client's resource, not the level's canonical one, so that its own
+property stays closed and a client of two libraries does not weaken either. Where:
+`Lantana/ProofMode/Guarantee.lean`.
+
+**30. How does a user check a stated guarantee?** With the tactic `guar_check`, which reports
+which part failed; every check in tactic mode uses it, those in term mode stay. A heap
+cell's property is the abbreviation `PointsToSat`. Where: `Lantana/ProofMode/Guarantee.lean`,
+`Lantana/HeapLang/Semantics.lean`.
+
+### 3.8 Tactics
+
+**31. How do HeapLang's tactics take facts and patterns?** Only `lwp_pures [h₁, …]` takes
+facts; every closed comparison is decided by `simp +contextual`; a pattern after `%n` is
+required exactly when the law returns more than a value; the choice step drops its witness
+credits. The goal parser and `lwp_cofix` find their arguments by unification with the law's
+statement, not by building terms. Why: building terms at the judgment's arity did not
+elaborate in time. Where: `Lantana/HeapLang/Tactics.lean`, `Lantana/ProofMode/Cofix.lean`.
+
+**32. How do the gas tactics find a fund?** Through the class `Budget.IsFund`, with an instance
+per form of a fund; its bill and measure are unchecked inputs (`uncheckedInParam`), found from
+the proposition. Why: one generic instance slowed frame synthesis by 40% on the ticket lock's
+acquire; with the bill a checked input, a law at the fuel of one obligation needed its bill
+written. The cost: the instances carry
+`set_option synthInstance.checkSynthOrder false in`, Iris-Lean's convention for such proof-mode
+instances; it relaxes a check of instance declarations, not of proofs. Where:
+`Lantana/Budget/Core/Fund.lean`, `Lantana/Budget/Core/Gas.lean`.
+
+**33. What does a signature print?** Only what its notation reads back: the printer checks
+that a term is one the notation parses, and prints the rest raw; binders print their types.
+Why: the package's printer printed some goals in a form that does not read back. The cost: a
+goal outside the notation, such as the judgment after an invariant is opened, prints raw
+(§5). Where: `Lantana/HeapLang/Sig/Printing.lean`, `Lantana/ProofMode/Printing.lean`.
+
+### 3.9 Libraries
+
+**34. What is the pattern of a library?** Approved for now. A library states one triple per
+operation at a variable signature, at every knowledge `{G : S.Know}`; what it stores is a code
+with its meaning (`Code.Means`); its handles are definitions with instances for persistence,
+for nesting in a code (`HasCode`) and for their guarantee (`GuarOfAt`); its own ghost state is
+asked by membership; a closed theorem is one application of adequacy. `docs/usage.md` is the
+pattern as the tree has it.
+
+**35. How does a client store a library's function bare?** By the claim of the function, which
+the library proves from one specification of the function's body. Why: the triple of an
+application does not give the claim of the function (the claim's rule asks for the judgment of
+the reduct), so without it each client proved the body again. Now the flag's store has one
+specification, `set_body_spec`, and `set_spec` and `set_known` follow from it (`80e843e3`).
+
+**36. How do the specifications take fuel, parents and children?** Fuel at layer 0 in every
+specification; a caller lowers the layer of its own fuel by one law. Operations that release
+or delete an obligation take `Par.kids p K` for any parent `p`, with the bill `D` apart;
+`acquire_spec` takes children and bill as one set, as before. Why: one layer for every
+specification costs a caller one line, and a general parent covers the thread. Otherwise: a
+second specification at the thread, as the old flag had.
+
+**37. How are the flag and its clients written?** The two flags' allocations are proved twice,
+12 lines each, rather than once from the allocation law (§5); the stable flag's content names
+its token; the value a set flag returns, `Flag.v1`, is the library's; the main thread's
+specification is a triple at every context.
+
+**38. Is a library's interface a class?** No: `FlagSpec` is a structure passed explicitly, with
+a `level` field. This departs from D8. Why: a client takes one flag among several, and a class
+with one instance per implementation would be found by search where the client means a given
+one.
+
+**39. How are the two ticket locks written?** The invariant's pure facts in one conjunct,
+equivalent to the old three; the waiting loop without an extra obligation; the finally's
+content named; allocation and release in the first lock's shape. The two locks' common
+definitions are in `Lantana/HeapLang/Lib/TicketLock/Common.lean`, but the second lock keeps its
+own allocation, acquire, release and names, identical in text to the first's. Why: merging
+them would change the constants of the second lock's statements. The contended client is a
+direct client of the lock's specifications.
+
+**40. What is a stored task?** A proposition at a knowledge paired with its code
+(`isTask G` with `taskCode`, `knownRuns G` with `knownRunsCode`). The hand-off's `send_spec`
+is at a named knowledge, its client's `main_spec` at `S.known`; `FlagSpec.set_known` is the
+claim, not the body's triple. Where: `Lantana/HeapLang/Lib/Task.lean`,
+`Lantana/HeapLang/Lib/Handoff.lean`.
+
+**41. How is the queue written?** Over a family of codes with their meanings, chosen after
+allocation, at every mask that contains the lock's invariant; its contents by recursion into
+the codes; the invariant's three changes as lemmas; the measures are the least the proofs need
+(`9 + μi` where the old one was `20 + μi`). Where: `Lantana/HeapLang/Lib/Queue.lean`,
+`Lantana/HeapLang/Lib/Queue/Invariant.lean`.
+
+**42. How is the task queue written?** Its handle is the queue's at the family of tasks;
+`putTask_spec` is at a named knowledge, the other three at every knowledge; the premise
+`1 ≤ ℓ` stands outside the triple; the closed theorems of the client are corollaries of one
+lemma, because the client is over any flag. The call-specification route and the old claims of
+the queue have no successor (decision 45). Where: `Lantana/HeapLang/Lib/TaskQueue.lean`,
+`Lantana/HeapLang/Examples/TaskQueueClient.lean`.
+
+**43. How is the callback written?** Its claim takes `Obl.fuels D (cost n)`, since the cost
+depends on the argument, and not a stored task; `main_spec` is at `S.known`; the three old
+callback examples are one example; the limit's rule holds at every knowledge, as the moves of
+obligations do. Where: `Lantana/HeapLang/Examples/Callback.lean`,
+`LantanaTest/Limits/ProgramLogic/NonstrictMove.lean`.
+
+**44. How are the small examples written?** `CertDischarge.mainRes` binds its two obligations
+under an existential, and `main_pre` states the main thread's resource directly; `Nondet` has
+closed theorems, which the plan added; the coin's writer is stated for any flag and any coin.
+Where: `Lantana/HeapLang/Examples/`.
+
+**45. What became of the routes D8 named?** The task queue keeps the route by claims. The route
+by a call specification is a test that closes the flag as a call specification
+(`flagSpec_close`, `LantanaTest/HeapLang/Sig/CallSpec.lean`); the route by the provider's
+captures is a test of two providers on one queue, done by claims (`providers_spec`,
+`LantanaTest/HeapLang/Lib/TaskQueue.lean`). Both are above the signature, not of the general
+layer. The old link of two families of claims has no successor: both tasks are at one
+knowledge.
+
+### 3.10 The crash languages and the registry
+
+**46. How is the crash registry written?** At a level of the formula layer, over codes: a
+specification gives a code for the link and one for the dead state, with their guarantees at
+every knowledge, and no labels; a promise is registered with its readings, and its right
+formula is dropped, since nothing used it; each rule and its ranked form are one rule. The
+registry's four memberships repeat in each client's `variable` block, with no bundle (§5).
+Why: one membership per cell is the package's convention and the pattern's; a bundling class
+would have one instance. Where: `Lantana/Extensions/CrashRegistry/`.
+
+**47. How do the small languages close?** At the standard core's level with no signature
+structure: a definition of the core, the level and the theory as abbreviations
+(`Standard.levelOf`, `Standard.theoryOf`); the ghost variable of the core has no name; an
+invariant's content is a proposition with a `HasCode` instance, because `code(…)` cannot
+express the crash protocol's match. The closings grew: the log counts 85 lines for Events against 31 and 10
+before, 103 for CrashWorker against 42 and 18. Where: `Lantana/Examples/`.
+
+### 3.11 The toy machine
+
+**48. What is the toy's signature?** `Lantana.ToyMach.Sig`, with HeapLang's fields and words at
+the toy's expressions, values and core, and no field for fair choices (the toy's are fixed).
+The two structures differ by the language only (§5).
+
+**49. How is the toy's adequacy stated?** For any signature of the toy, at `S.known`, with one
+form of the starting resource `toyStart`; the old forms at a rank have no successor;
+`toy_adequacy` drops the larger knowledge and its inclusion, since the old form was the
+inclusion applied to its first part. Where: `Lantana/ToyMach/System/World.lean`.
+
+**50. How are the toy's contents read?** The laws of the toy's content are stated over what it
+means (`[toyContent.Means P]`), so their users apply them with no unfolding; the closed
+signature's resources are a definition with one instance per cell (`SystemR`). Where:
+`Lantana/ToyMach/System/Invariants.lean`.
+
+### 3.12 The budget
+
+**51. How is a budgeted twin written?** Over its original's definitions, invariants and handles,
+with none of its own; depths are global abbreviations, one per function; statements are not
+under `∃`; a layer hypothesis stands where the original fixes the layer of its fuel; fuel the
+original returns at a chosen measure becomes a unit of a depth the caller chooses
+(`Budget.unit`); the twin of a specification structure is a `Prop` structure over the original
+(`FlagSpec.Budgeted`); a claim paid by a unit has the unit in its code. Why: the old twins
+restated invariants of their own (171 and 161 lines for one lock); reuse keeps one invariant.
+The cost: where the original returns any measure, the twin returns a unit (§4). Where:
+`Lantana/Budget/HeapLang/`, `docs/budget.md`.
+
+**52. Which layers do the twins use?** The original's where it has them; `Nondet`'s twin keeps
+its original's layers; the main threads' layers are constants of each example (`mainLayer`);
+the old lock layer of the task queue's twin is gone, the lock is at its original's level with
+`0 < L`. The claim paid by a unit, `Budget.known_intro_pure_step_triple`, is kept as its own
+law rather than derived from the family law. Where: `Lantana/Budget/HeapLang/Claims.lean`.
+
+### 3.13 Checks and layout
+
+**53. What does the statement base hold?** The 91 closed theorems of `Lantana`, not the limit
+and not the libraries' end results; it compares statements, not the definitions they reach.
+Where: `scripts/check-statements.sh`, `scripts/statements/`.
+
+**54. Which are the main theorems?** 28, listed in `scripts/Axioms.lean` and `README.md`; the
+check also compares each budgeted twin that exists with its original. The audit admits four
+kinds of option only.
+
+**55. Where are the tests?** Off the critical path, in `LantanaTest/`, mirroring the library;
+a test declares in the namespace of its path.
+
+**56. Does anything move between layers?** No. 25 declarations of the model and the program
+logic are used only by the extensions; they are members of families the critical path uses.
+237 are used by nothing (218 theorems, 19 definitions); they are kept by the owner's
+generality criterion and listed in the port's notes for review.
+
 ## 4. What is given up or proves less
+
+Each item says what covers it, or that nothing does.
+
+### 4.1 Closed statements
+
+| Before | What the new tree states | What covers it |
+|---|---|---|
+| `toy_adequacy_at`, `toy_adequacy_of_strongFair_at` | nothing | `toy_adequacy` and `toy_adequacy_of_strongFair`: the starting resource has one form, since the level's guarantee asks no rank of the resource (decision 49) |
+| `toy_adequacy`, `toy_adequacy_of_strongFair` with a larger knowledge `R` and `G ⊆ R` | the same theorems without `R` | the old conclusion is the new one with the inclusion applied to its first part, as `toy_theorem_of_start` does |
+| `QueueClient.*`: the client by the provider's captures, under that route's premises | the same three conclusions with no premise, as `TaskQueueClient.*` | `TaskQueueClient`; two providers on one queue are the test `providers_spec` |
+| `TicketLock2IfaceClient.*`, its twins | `TicketLock2Client.*`, its twins | the same statements |
+
+Safety is stated along fair runs. The form "no reachable configuration is stuck" is not
+stated; it is argued to follow by extending a finite execution to a fair run, and that
+argument is not checked (§5).
+
+### 4.2 Specifications and laws
+
+| Before | Now | What covers it |
+|---|---|---|
+| `lt_spec`, `waitZero_spec` with fuel at any layer | fuel at layer 0 | the caller lowers its fuel's layer by `Obl.fuel_layer_mono_set`, one line |
+| `set_thread_spec`, `init_thread_spec` at the thread as the parent | `set_spec` at any parent; `FlagSpec.init_thread_spec` stays | `set_spec` at `.thread i` |
+| `worker_spec_call`, `main_spec_call` of the contended client | the client of the lock's specifications | `TicketLock2Contended`; the route by a call specification is the test `flagSpec_close` |
+| the task queue's family `X`, `Runs`, the call specifications of the tasks, `taskQ`, `QueueClaims.*`, `isDecrReentrant` | the route by claims | `TaskQueue`; the claims of the reentrant task are indexed by their argument |
+| `runs_or`, `linkedClaim`: two families of claims linked | nothing | both tasks are claims at one knowledge |
+| `get_implemented` | nothing | the closing laws `plwp_close` and their forms |
+| `record_eq_knownStrat`: the records as the package's stratified knowledge | nothing | the records are defined by well-founded recursion on the level; no theorem used the equation |
+| `fupd_mask_intro_discard`, `fupd_wand_left`, `fupd_mask_weaken`, `fupd_idem`, `fupd_mask_frame`, `fupd_trans_frame`, `bigSepM_fupd`, `bigSepS_fupd` | not ported | no user, and no kept law needs them |
+| `mupd_sep_homomorphism` | not ported | the big-separation laws of the model update |
+| the guarantee instances of an until's guarantee token and of the persistent until | none | a user states such a guarantee |
+| a promise's right formula in the crash registry | dropped | nothing used it |
+| the rank instances pinned by the old tests (`HasRank … (Rank.succ …)`) | the tests check `HasCode` | no rank appears at the signature; the rank of a code is the level's |
+
+### 4.3 The budgeted twins
+
+A twin restates its original with costs; what it proves less, as the log records each:
+
+| Twin | Proves less | Proves more, or the same |
+|---|---|---|
+| the flag's twins | `init` returns a unit of a depth the caller chooses, never the measure 1 | the funds are at any layer `L` where the original fixes one; a unit is smaller than the measure by `Budget.fund_mono`, an update |
+| `FlagClient`'s twin | needs a flag with budgeted specifications, `FlagSpec.Budgeted F` | |
+| the first lock's twin | the unlock obligation's fuel is a unit of a depth, not any measure | |
+| the second lock's twin | the returned fuel is a unit of a depth | `acquire` at any `L ≥ ℓ +ₕ ω`, where the original fixes `ℓ +ₕ ℵ` |
+| the queue's twin | the containers get a unit of a depth where the original gives any measure | funds at any `L > 0`, any `L` for `init` |
+| the toy's twin | the spin wait at the empty set of fuels where the original takes any; the device's pop gives no fuel back | the same as the old twin |
+| `Callback` | has no twin | the old tree had none either |
+
+### 4.4 Notation of the old tree
+
+The old tree had forms of the judgment that the signature's notation does not offer: the
+stuck forms, the judgment at a given set of hypotheses, the triple at given hypotheses, the
+triple at a given specification, and a triple inside `iprop` with no named knowledge. Their
+judgments are written with the general layer's terms (`glwp …`), which have no notation; the
+question of a notation at the general layer is open (§5).
+
+### 4.5 Saved guarantees
+
+A saved guarantee cannot hold the level's own handles (decision 21). Nothing covers it: it
+needs a node for saved propositions in the package (§6).
 
 ## 5. Open items
 
