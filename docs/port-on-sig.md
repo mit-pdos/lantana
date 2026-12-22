@@ -100,7 +100,7 @@ What changed, line by line:
   instances, so that a client nests them in a code. No rank appears in a library.
 - The old proof was one block of 35 lines. Now the store has its own specification,
   `set_body_spec` (24 proof lines), `set_spec` is one pure step and an application of it (13
-  lines), and `set_known`, the claim of `set` stored bare, is its third use (decision 33). The
+  lines), and `set_known`, the claim of `set` stored bare, is its third use (decision 35). The
   old second specification, for a flag whose obligation is a child of the calling thread, has
   no successor: `set_spec` takes any parent `p`, the thread included.
 
@@ -172,15 +172,15 @@ logic move to `Lantana/Prelude/BigOp.lean` (they hold over any BI).
 
 | Before | Now | Note |
 |---|---|---|
-| Language, Configuration, Fairness | `Lantana/ProgramLogic/`, the same file names | stuckness removed (decision 12) |
-| WeakestPreStep, WeakestPre, WeakestPreRules | `Lantana/ProgramLogic/WeakestPre/Core.lean`, `Step.lean`, `WeakestPre.lean` | the judgment `glwp`, `plwp` (decision 10); no class of judgments, no notation at this layer |
+| Language, Configuration, Fairness | `Lantana/ProgramLogic/`, the same file names | stuckness removed (decision 11) |
+| WeakestPreStep, WeakestPre, WeakestPreRules | `Lantana/ProgramLogic/WeakestPre/Core.lean`, `Step.lean`, `WeakestPre.lean` | the judgment `glwp`, `plwp` (decision 9); no class of judgments, no notation at this layer |
 | CallSpec | `Lantana/ProgramLogic/WeakestPre/CallSpec.lean` (`LCallSpec`), `Lantana/ProgramLogic/WeakestPre/Program.lean` (`LProgramG`, `LConf`) | |
 | Call, Closing | `Lantana/ProgramLogic/WeakestPre/Call.lean`, `Lantana/ProgramLogic/WeakestPre/Simulation.lean`; linking in `Lantana/Extensions/ProgramLogic/WeakestPre/Link.lean` | |
 | Coind | `Lantana/ProofMode/Cofix.lean`, the tactic `lwp_cofix` | after the package's `wp_cofix` |
 | Lifting, EctxLifting, PureSteps, OwnedActions | `Lantana/ProgramLogic/WeakestPre/`, the same file names; the pure part of owned actions in `Lantana/ProgramLogic/OwnedActions.lean` | the stuck rules are gone |
 | ModelUpdate | `Lantana/ProgramLogic/ModelUpdate/Defs.lean`, `Laws.lean`, `Fits.lean` | |
 | OblForest, OblForestRules, OblPredicates, OblWitness | `Lantana/ProgramLogic/Obligations/Defs.lean`, `Forest.lean`, `ForestRules.lean`, `Predicates.lean`, `Witness.lean` | |
-| HistoryInterp, TemporalRegistry, TemporalClass | `Lantana/ProgramLogic/History.lean`, `Registry.lean`, `Temporal.lean`; the cells in `Lantana/ProgramLogic/TraceCells.lean` | the temporal interpretation is a definition (decision 14) |
+| HistoryInterp, TemporalRegistry, TemporalClass | `Lantana/ProgramLogic/History.lean`, `Registry.lean`, `Temporal.lean`; the cells in `Lantana/ProgramLogic/TraceCells.lean` | the temporal interpretation is a definition (decision 16) |
 | Knowledge/Claims | `Lantana/ProgramLogic/Knowledge/Claims.lean`, `AtRank.lean`, `Positions.lean` (`LClaims`) | after the package's claims, with the thread |
 | Combined/Formula | `Lantana/ProgramLogic/Formula/WeakestPre.lean`, `Calls.lean`, `CallsAlone.lean` | the live calls as an ask of the formula layer |
 | Knowledge/Along, Combined/Claims, Combined/WorldClaims | none | the floor and the claims at a world are gone (D4); claims at a rank are `Lantana/ProgramLogic/Knowledge/AtRank.lean` |
@@ -198,10 +198,10 @@ path is in `Lantana/ProofMode/` and `Lantana/Extensions/`.
 | GuaranteeInfer | `Lantana/ProofMode/Guarantee.lean` | the inference of guarantees (`docs/adequacy.md`, §3.1) |
 | GuaranteeRec | `Lantana/Extensions/GuaranteeRec.lean` | |
 | TemporalFormula, TemporalFormulaRules, TemporalFormulaRun | `Lantana/ProgramLogic/Temporal.lean`, `TemporalRules.lean`, `TemporalRulesSet.lean`, `TemporalRun.lean` | the rules over labels |
-| Ranks/TemporalFormula, Ranks/TemporalFormulaRules, Ranks/TemporalFormulaRun | `Lantana/ProgramLogic/Formula/Temporal.lean`, `Lantana/ProgramLogic/Formula/TemporalRules.lean` | the forms over codes, at a level (decision 16) |
+| Ranks/TemporalFormula, Ranks/TemporalFormulaRules, Ranks/TemporalFormulaRun | `Lantana/ProgramLogic/Formula/Temporal.lean`, `Lantana/ProgramLogic/Formula/TemporalRules.lean` | the forms over codes, at a level (decision 18) |
 | StateAtom | `Lantana/ProgramLogic/StateAtom.lean` | |
 | Cameras | `Lantana/ProgramLogic/TraceCells.lean` | the history and the registry as cells with no name |
-| Adequacy: RunStep, Safety, Step, Temporal | `Lantana/ProgramLogic/Adequacy/`, the same file names | three theorems from one premise (decision 17) |
+| Adequacy: RunStep, Safety, Step, Temporal | `Lantana/ProgramLogic/Adequacy/`, the same file names | three theorems from one premise (decision 20) |
 | Adequacy/Alloc | none | adequacy starts from the initial element of the base, with no names to allocate |
 | Knowledge | none | the equation of a record with a known strategy has no successor (§4.3) |
 | CrashRegistry, Ranks/CrashRegistry | `Lantana/Extensions/CrashRegistry/` | over codes; each rule and its ranked form are one rule (decision 46) |
@@ -269,7 +269,7 @@ signature structure.
 `HeapLang`, `Examples`, `ToyMach`, `Budget`, `Limits`, …). `scripts/check-all.sh` is one script
 for every check; `scripts/check-statements.sh` with `scripts/statements/` and
 `scripts/Statements.lean` (the statement base) are new; the scripts that checked the split by
-foundation and the old surface, and the package's conversion scripts, are gone (decision 59).
+foundation and the old surface, and the package's conversion scripts, are gone (D2).
 
 ### 2.2 Notions of the old tree with no successor
 
@@ -280,10 +280,10 @@ Gathered from what the old documents described and the new tree does not have.
 | the abstract proposition type `PROP`, the classes `LogicG`, `DecGS`, `SoundG`, `InvGS`, every `X_gen` class and its form at a world, `WorldSig`, `IProp GF` | D2: the package's propositions at a fixed shape |
 | the flat world, the tower of worlds, the split by foundation (`Ranks/`, `Knowledge/`, `Combined/`), `b2ac82449a:scripts/check-foundations.py`, `b2ac82449a:scripts/check-surface.py` | D2 |
 | the floor (`floor`, `floor_intro`, `floorInterp`, `FloorsAt`, `validAt`, `knownAt`), `isKnownTask` at a rank, `WorldClaims` | D4: the judgment fits at the rank of its bound |
-| stuckness: `MaybeReducible`, `PureSafe`, `lwp_lift_stuck`, `lwp_lift_pure_stuck`, the `?{{ }}` forms | decision 12 |
+| stuckness: `MaybeReducible`, `PureSafe`, `lwp_lift_stuck`, `lwp_lift_pure_stuck`, the `?{{ }}` forms | decision 11 |
 | the classes `LantanaGS_gen`, `TemporalInterp_gen`, `TemporalInterpDec`, `TemporalRegister_gen`, `HeapGS_gen`, `ModelGS_gen`, `CrashRegistryG_gen` | the parameters of a program are one class `LProgramG`; the temporal interpretation is a definition; the cells have no names |
 | the ghost names of the fixed cells and their allocation: `ModelNames`, `TemporalNames`, `ofNames`, `adequacy_alloc_names`, `temporalG`, `boundG`, `bankG`, `ElemG` | decision 6 |
-| the general adequacy premise `AdequacyPremise` with `ofDec`, `ofEarlySI`, `mono`, `run`; the forms `_si_late`, `_dec_late`, `AdequacyPremiseAt` | one premise, inlined (decision 17); the basic update chooses the decoder and the masked update gives the state interpretation |
+| the general adequacy premise `AdequacyPremise` with `ofDec`, `ofEarlySI`, `mono`, `run`; the forms `_si_late`, `_dec_late`, `AdequacyPremiseAt` | one premise, inlined (decision 20); the basic update chooses the decoder and the masked update gives the state interpretation |
 | the tower's levels and short forms (`Level`, `alwaysIGuar`, `guar`, `guar_canon`, `P ⊨ₜ G`); "the level is the rank of the content" | decision 15 |
 | `lwp_coind`, `lwp_coind_plain`, `lwp_cofix_indexed`, the tactic `lwp_coind` | `lwp_cofix` |
 | `Implemented`, `ImplementedBy`, `Sub`, `lwp.client`, `lwp_close_guarded` | closing is `plwp_close` and its forms |
@@ -291,8 +291,8 @@ Gathered from what the old documents described and the new tree does not have.
 | `genHeap`, the heap's meta tokens, `stepPre_wit` by hand | the package's heap; the heap tactics take a witness (`lwp_load $$ W`) |
 | the tactics `lwp_step`, `lwp_expr_eval`, `lwp_value'` | `lwp_pure`, `lwp_expr_simp`, `lwp_value` |
 | `Spec_gen`, the field `labels`, `Stored`, ranked groups of the crash registry, a promise's right formula | decision 46 |
-| the toy's closed world `ToyGF`, `toyGS_alloc`, `toy_adequacy_at`, `toyStartAt` | decision 51 |
-| in the budget: the twin's own task model (`floors`, `taskAt`, `TaskClaims`, `putSpec`, `taskQ`), the queue's invariant paid by steps, measure `1` stored in a ticket | the twins reuse their originals' definitions (decision 54) |
+| the toy's closed world `ToyGF`, `toyGS_alloc`, `toy_adequacy_at`, `toyStartAt` | decision 49 |
+| in the budget: the twin's own task model (`floors`, `taskAt`, `TaskClaims`, `putSpec`, `taskQ`), the queue's invariant paid by steps, measure `1` stored in a ticket | the twins reuse their originals' definitions (decision 51) |
 
 ### 2.3 The closed statements
 
@@ -302,14 +302,14 @@ it reaches), the 112 fall as follows.
 
 | Before | Count | Now | How they compare |
 |---|--:|---|---|
-| the statements whose name is unchanged | 78 | the same names | 46 identical; 30 identical up to the namespace of two library values (`Flag.v1`, `FlagStable.flagStaysTr`, which lived in the namespace of the examples); 2 restated on purpose, `toy_adequacy` and `toy_adequacy_of_strongFair` (decision 51) |
+| the statements whose name is unchanged | 78 | the same names | 46 identical; 30 identical up to the namespace of two library values (`Flag.v1`, `FlagStable.flagStaysTr`, which lived in the namespace of the examples); 2 restated on purpose, `toy_adequacy` and `toy_adequacy_of_strongFair` (decision 49) |
 | `Foundations.CallbackFlat.*`, `Foundations.CallbackTower.*`, `Foundations.FormulaCallback.*` | 9 | `Callback.safety`, `Callback.liveness`, `Callback.liveness_safety` | the old nine are one statement three times; the new three are it, up to renames |
 | `NonstrictMove.unsound`, `NonstrictMove.absurd` | 2 | `LantanaTest.Limits.NonstrictMove.unsound`, `LantanaTest.Limits.NonstrictMove.absurd` | the same conclusions; the rule is `OblMoveNonstrict`, a proposition about a signature |
 | `QueueClaimsClient.*`, `QueueProviders.*` | 6 | `TaskQueueClient.adequacy`, `TaskQueueClient.safety_adequacy`, `TaskQueueClient.liveness_safety` | the same statements up to the theorems' names and the namespace of `Flag.v1` |
 | `QueueClient.*` | 3 | the same three | the same conclusions; the old ones had the two premises of the dropped route |
 | `TicketLock2IfaceClient.*` and their twins | 6 | `TicketLock2Client.*` and their twins | the same statements |
 | `TicketLock2IfaceContended.*` and their twins | 6 | `TicketLock2Contended.*` and their twins | the file is renamed |
-| `toy_adequacy_at`, `toy_adequacy_of_strongFair_at` | 2 | none | decision 51 |
+| `toy_adequacy_at`, `toy_adequacy_of_strongFair_at` | 2 | none | decision 49 |
 
 The 91 of the base are the 78, the three of `Callback`, the six of `TicketLock2Contended`, and
 four with no reference: `Nondet.adequacy`, `Nondet.safety_adequacy` and their twins (the plan
@@ -317,7 +317,6 @@ added a closed theorem to `Nondet`). The comparison was made by the port at each
 dumps, which also list the constants each statement reaches; for this document I compared the
 statement texts of the reference with `scripts/statements/` again and found the counts above.
 
-## 3. Decisions taken in the owner's place
 
 ## 4. What is given up or proves less
 
