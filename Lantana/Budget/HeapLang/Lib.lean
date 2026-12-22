@@ -8,6 +8,8 @@ public import Lantana.Budget.HeapLang.Lib.ExtendedInt
 public import Lantana.Budget.HeapLang.Lib.Flag
 public import Lantana.Budget.HeapLang.Lib.FlagSpec
 public import Lantana.Budget.HeapLang.Lib.FlagStable
+public import Lantana.Budget.HeapLang.Lib.Handoff
+public import Lantana.Budget.HeapLang.Lib.Task
 public import Lantana.Budget.HeapLang.Lib.TicketLock
 public import Lantana.Budget.HeapLang.Lib.TicketLock2
 public import Lantana.Budget.HeapLang.Lib.TicketLockMono
