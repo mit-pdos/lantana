@@ -75,9 +75,11 @@ it up to instances (`d.unit` for a unit and a paid call, `1` for a seed, `↑n` 
 The proof mode takes one form of a fund for another, as it takes a proposition for itself: an
 instance of `FromAssumption` and one of `Frame` for each form of the goal (`fromAssumption_unit`,
 `frame_unit`, …) ask the hypothesis to be the same fund. The instances of `IsFund` do not index the
-measure (`no_index`): they match it up to instances, as `↑1` and `1`. -/
+measure (`no_index`): they match it up to instances, as `↑1` and `1`. The bill is found from `P`
+when a law leaves it open: the fuel of one obligation `k` is the fund of `{k}`. -/
 @[ipm_class]
-class IsFund (P : iProp B GF) (D : OblIds) (L : Layer) (μ : uncheckedInParam Measure) :
+class IsFund (P : iProp B GF) (D : uncheckedInParam OblIds) (L : Layer)
+    (μ : uncheckedInParam Measure) :
     Prop where
   /-- `P` is the fund. -/
   fund_iff : P ⊣⊢ fund D L μ

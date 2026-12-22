@@ -176,12 +176,11 @@ example (k : OblId) (ℓ : Layer) (P : iProp B GF) :
   iintro ⟨HF, HP⟩
   iframe HF HP
 
-/-- A law takes the fuel of `k` once it is given the bill: the proof mode's synthesis does not try
-an instance that fixes an argument still unknown, and `fuel_isFund` fixes the bill to `{k}`. -/
+/-- A law whose bill is open takes the fuel of `k`: its bill is `{k}`. -/
 example (k : OblId) (ℓ : Layer) (h : L < ℓ) (d : Depth) :
     Obl.fuel k ℓ 1 ⊢@{iProp B GF} |==> unit {k} L d := by
   iintro HF
-  iapply seed_unit (D := {k}) h d $$ HF
+  iapply seed_unit h d $$ HF
 
 /-- A unit, paid steps and a seed of the bill `{k}` pass for the fuel of `k`. -/
 example (k : OblId) (d : Depth) : unit {k} L d ⊢@{iProp B GF} Obl.fuel k L d.unit := by

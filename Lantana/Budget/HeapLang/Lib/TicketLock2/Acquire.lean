@@ -278,7 +278,7 @@ theorem acquire_spec (L : Layer) (d : Depth) (i : ThreadId) (D : OblIds) (tl : V
       iexact Hl
   imodintro
   -- The gas of `κu` pays with the bill's until the spin.
-  icases (Budget.paid_seq (D := {κu}) _ _).1 $$ Fku with ⟨HGu, HWu⟩
+  icases (Budget.paid_seq _ _).1 $$ Fku with ⟨HGu, HWu⟩
   ihave HGu := (Budget.paid_gas _).1 $$ HGu
   gas_pures
   -- The waits of the bill and of `κu`, at the layer of the ticket `n + 1`, above that of `κp`.
