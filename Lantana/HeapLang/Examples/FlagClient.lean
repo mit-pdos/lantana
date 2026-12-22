@@ -166,7 +166,7 @@ finallys. -/
 theorem guar_clientRes (F : FlagSpec S flagTr tokenTr) (μ₁ μ₂ : Measure) :
     ⊢ clientRes F μ₁ μ₂ ⊨ₜ[Rank.succ F.level] gClient flagTr tokenTr := by
   unfold clientRes gClient
-  exact IntoGuarAt.into_guar
+  guar_check
 
 end Guarantee
 

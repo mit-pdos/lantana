@@ -51,7 +51,7 @@ instance guarOfAt_isQueue (G : S.Know) (ql : Val) (γ : QueueName) (ℓ : Layer)
     (φ : Val → OblIds → S.Code) {t : Ordinal.{0}} [RankLe (Rank.succ 1) t] :
     GuarOfAt S.bound (S.level.dec G) t (isQueue ql γ ℓ φ) (queueTrSpec ql) := ⟨by
   unfold isQueue queueTrSpec
-  exact IntoGuarAt.into_guar⟩
+  guar_check⟩
 
 /-- The guarantee of the handle. -/
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code) :
@@ -63,7 +63,7 @@ instance guarOfAt_isQueueInit (G : S.Know) (ql : Val) (γ : QueueName)
     (φ : Val → OblIds → S.Code) {t : Ordinal.{0}} [RankLe (Rank.succ 1) t] :
     GuarOfAt S.bound (S.level.dec G) t (isQueueInit ql γ φ) (queueTrSpec ql) := ⟨by
   unfold isQueueInit queueTrSpec
-  exact IntoGuarAt.into_guar⟩
+  guar_check⟩
 
 /-- The guarantee of a queue whose invariant is not installed yet. -/
 theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → S.Code) :

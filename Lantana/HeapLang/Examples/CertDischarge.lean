@@ -155,7 +155,7 @@ theorem gMain_external_subset (x y : Loc) : gMain x y ⊆ rMain x y :=
 theorem guar_mainRes {S : Sig} (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢ mainRes (S := S) x y i μ ⊨ₜ[2] gMain x y := by
   unfold mainRes gMain
-  exact IntoGuarAt.into_guar
+  guar_check
 
 /-! ## The initial configuration -/
 

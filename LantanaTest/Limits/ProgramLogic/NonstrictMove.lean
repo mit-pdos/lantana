@@ -114,7 +114,7 @@ def mainRes : S.iProp :=
 /-- Checked at the level above the until's. -/
 theorem guar_mainRes : ⊢ mainRes (S := S) ⊨ₜ[1] gMain := by
   unfold mainRes gMain
-  exact IntoGuarAt.into_guar
+  guar_check
 
 /-- The premise of thread `0` with the non-strict move: the commitment to `True` until `False` is
 allocated on an obligation of the thread with one unit of fuel, it guarantees `False`, and from it

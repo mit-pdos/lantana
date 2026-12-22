@@ -218,7 +218,7 @@ the level of the content of their finally. -/
 theorem guar_mainRes (F : FlagSpec S flagTr tokenTr) (i : ThreadId) :
     ⊢ mainRes F i ⊨ₜ[Rank.succ (Rank.succ F.level)] gMain flagTr i := by
   unfold mainRes gMain
-  exact IntoGuarAt.into_guar
+  guar_check
 
 end Guarantee
 

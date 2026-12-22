@@ -152,7 +152,7 @@ theorem Level.guar_requestMap (G : L.Know) (γm : GName) (T : K → TrProp (Even
         ⌜True⌝ₜ ∧ₜ ∀ₜ k, ∀ₜ γ, (⌜get? m k = some γ⌝ₜ →ₜ T k))) := by
   refine Level.guar_alwaysI_valid hst fun _ => ?_
   unfold Level.requestMapInv
-  exact IntoGuarAt.into_guar
+  guar_check
 
 /-- Allocation, with no request registered yet: a registered invariant. -/
 theorem Level.requestMap_alloc (G : L.Know) (E : NSet Name) (s' : Ordinal.{0}) (N : Namespace)

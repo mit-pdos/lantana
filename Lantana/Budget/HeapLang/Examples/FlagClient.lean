@@ -130,7 +130,7 @@ finallys. -/
 theorem guar_clientRes (F : FlagSpec S flagTr tokenTr) :
     ⊢ clientRes F ⊨ₜ[Rank.succ F.level] gClient flagTr tokenTr := by
   unfold clientRes gClient
-  exact IntoGuarAt.into_guar
+  guar_check
 
 end Resource
 

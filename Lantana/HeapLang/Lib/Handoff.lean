@@ -103,7 +103,7 @@ hand-off: checked against the stated property, which inference does not find. -/
 instance guarOfAt_isHandoff (G : S.Know) (b : Loc) (γ : GName) (ℓ : Layer) {t : Ordinal.{0}}
     [RankLe (Rank.succ 0) t] :
     GuarOfAt S.bound (S.level.dec G) t (isHandoff b γ ℓ) (□ₜ handoffInvTrSpec b) :=
-  ⟨by unfold isHandoff handoffInvTrSpec; exact IntoGuarAt.into_guar⟩
+  ⟨by unfold isHandoff handoffInvTrSpec; guar_check⟩
 
 theorem guar_isHandoff (b : Loc) (γ : GName) (ℓ : Layer) :
     ⊢ isHandoff (S := S) b γ ℓ ⊨ₜ[1] □ₜ handoffInvTrSpec b :=

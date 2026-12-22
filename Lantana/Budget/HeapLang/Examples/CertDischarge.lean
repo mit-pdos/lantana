@@ -99,7 +99,7 @@ end Spec
 theorem guar_mainRes {S : Sig} (x y : Loc) (i : ThreadId) :
     ⊢ mainRes (S := S) x y i ⊨ₜ[2] gMain x y := by
   unfold mainRes gMain
-  exact IntoGuarAt.into_guar
+  guar_check
 
 /-! ## The premise of the adequacy theorems -/
 

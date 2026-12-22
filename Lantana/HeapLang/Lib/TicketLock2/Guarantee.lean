@@ -80,14 +80,14 @@ instance guarOfAt_ticketEntry [GhostMapIn Int OblId IntMap S.Base]
     GuarOfAt S.bound (S.level.dec G) s (ticketEntry γt γc curr R c n t κ)
       (ticketEntryTrSpec curr c n t) := ⟨by
   unfold ticketEntry ticketEntryTrSpec
-  exact IntoGuarAt.into_guar⟩
+  guar_check⟩
 
 /-- The guarantee of an acknowledgement as an instance. -/
 instance guarOfAt_ackEntry [GhostMapIn Int Bool IntMap S.Base] (G : S.Know) (γa : GName)
     (c n t : Int) {s : Ordinal.{0}} :
     GuarOfAt S.bound (S.level.dec G) s (ackEntry (S := S) γa c n t) (ackEntryTrSpec c n t) := ⟨by
   unfold ackEntry ackEntryTrSpec
-  exact IntoGuarAt.into_guar⟩
+  guar_check⟩
 
 /-- The guarantee of the content of the invariant, at the level of its always. -/
 theorem guar_lockInv [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool IntMap S.Base]
@@ -99,7 +99,7 @@ theorem guar_lockInv [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool I
   intro Q h
   obtain rfl := h.pred_eq.symm.trans h'.pred_eq
   unfold lockInvTrSpec
-  exact IntoGuarAt.into_guar
+  guar_check
 
 variable [GhostMapIn Int OblId IntMap S.Base]
 
@@ -108,7 +108,7 @@ instance guarOfAt_lockToken (G : S.Know) (tl : Val) (γ : TicketLockName) (κu :
     (R : S.Code) {s : Ordinal.{0}} [RankLe (Rank.succ 0) s] :
     GuarOfAt S.bound (S.level.dec G) s (lockToken tl γ κu R) (lockTokenTrSpec tl) := ⟨by
   unfold lockToken lockTokenTrSpec
-  exact IntoGuarAt.into_guar⟩
+  guar_check⟩
 
 /-- The guarantee of a lock token. -/
 theorem guar_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : S.Code) :
@@ -123,7 +123,7 @@ instance guarOfAt_isFairLock (G : S.Know) (tl : Val) (γ : TicketLockName) (R : 
     {s : Ordinal.{0}} [RankLe (Rank.succ 1) s] :
     GuarOfAt S.bound (S.level.dec G) s (isFairLock tl γ R) (fairLockTrSpec tl) := ⟨by
   unfold isFairLock fairLockTrSpec lockInvTrSpec
-  exact IntoGuarAt.into_guar⟩
+  guar_check⟩
 
 /-- The guarantee of the handle. -/
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) :

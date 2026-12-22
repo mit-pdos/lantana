@@ -330,7 +330,7 @@ theorem guar_toyContent {P : S.Know → S.iProp} [hP : (toyContent (S := S)).Mea
       exact (h.eras_eq hS.eras).1
     have h3b : ⊢ S.guarAt G 2 iprop(∃ γs, resvAlways g γs) (□ₜ resvSpec g) := by
       unfold resvAlways
-      exact IntoGuarAt.into_guar
+      guar_check
     have h3c : ⊢ S.guarAt G 2 iprop(∃ γr, CrashRegistry.registry (eraSpec S g) γr)
         (□ₜ (eraReadings g).spec) := by
       iapply guarAt_exists_ghost

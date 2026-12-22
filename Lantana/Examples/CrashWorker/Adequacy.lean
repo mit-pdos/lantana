@@ -80,7 +80,7 @@ inferred. -/
 theorem guar_finallyI_doneOrCrashed (k : OblId) :
     ⊢ L.guarAt G (Rank.succ s) (L.finallyI s (oblN.@k) k 1 (Code.ofProp doneOrCrashed)) gCrash := by
   unfold gCrash
-  exact IntoGuarAt.into_guar
+  guar_check
 
 omit [FragmentIn handles.{3} S] [Handles L] in
 theorem obligations_insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds} (hk : k ∉ T) :

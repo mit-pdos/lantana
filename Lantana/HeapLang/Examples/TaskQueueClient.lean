@@ -322,7 +322,7 @@ the level of the content of their finally. -/
 theorem guar_mainRes (F : FlagSpec S flagTr tokenTr) (i : ThreadId) (μ : Measure) :
     ⊢ mainRes F i μ ⊨ₜ[Rank.succ (flagAndQueueLevel F)] gMain flagTr i := by
   unfold mainRes gMain
-  exact IntoGuarAt.into_guar
+  guar_check
 
 /-- The premise of the main thread at the initial state, over any flag, when the main thread has
 no fair choice: the commitments are allocated as finallys, their resource guarantees `gMain`, and

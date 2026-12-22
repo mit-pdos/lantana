@@ -173,7 +173,7 @@ variable {S : Sig} [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool Int
 its finally. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) : ⊢ mainRes (S := S) i μ ⊨ₜ[3] gMain i := by
   unfold mainRes gMain
-  exact IntoGuarAt.into_guar
+  guar_check
 
 end Guarantee
 

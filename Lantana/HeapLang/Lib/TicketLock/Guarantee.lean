@@ -120,7 +120,7 @@ theorem guar_lockTokenInv [Component (GenMap (GhostVarR Int)) S.Base]
   intro Q h
   obtain rfl := h.pred_eq.symm.trans h'.pred_eq
   unfold lockTokenInvTrSpec
-  exact IntoGuarAt.into_guar
+  guar_check
 
 variable [GhostMapIn Int TicketInfo IntMap S.Base] [GhostMapIn Int (Option OblId) IntMap S.Base]
   [Component (GenMap (GhostVarR Int)) S.Base] [Component (GenMap LockLevelR) S.Base]

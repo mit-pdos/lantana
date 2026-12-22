@@ -160,7 +160,7 @@ variable {S : Sig}
 its finally. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) : ⊢ mainRes (S := S) i μ ⊨ₜ[3] gMain i := by
   unfold mainRes gMain
-  exact IntoGuarAt.into_guar
+  guar_check
 
 end Guarantee
 
