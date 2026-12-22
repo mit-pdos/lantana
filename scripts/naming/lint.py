@@ -3,13 +3,19 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 """The naming lint of `docs/naming.md`, over a declaration dump of `scripts/naming/Dump.lean`.
 
-    python3 scripts/naming/lint.py DUMP.tsv [DUMP.tsv ...]
+    python3 scripts/naming/lint.py [--tree] DUMP.tsv [DUMP.tsv ...]
 
 Checks the Lantana and LantanaTest declarations of the dumps (Iris-Lean's are skipped) and
-prints one line per violation; exit code 1 if there is any.  `scripts/naming/lint.sh` makes the
-dumps and runs it from the root of the tree, whose sources tell a field of a structure from a
-theorem (`is_projection`).  The accepted exceptions are in ALLOW, EXCEPTIONS and SAME_OK below,
-each with its reason; an entry of EXCEPTIONS that matches no finding is a violation too.
+prints one line per violation; exit code 1 if there is any.  The accepted exceptions are in
+ALLOW, EXCEPTIONS and SAME_OK below, each with its reason.
+
+With `--tree` the dumps are those of the tree the lint is run from: `scripts/naming/lint.sh`
+makes them and runs it so, from the root.  Then the sources tell a field of a structure from a
+theorem (`is_projection`), which the rule for a theorem named in lowerCamelCase needs, and the
+entries of EXCEPTIONS, which are findings of that tree, are applied; one that matches no
+finding is a violation too.  Without `--tree` that rule is off and no entry of EXCEPTIONS is
+applied or asked to match: the package's check (`no-step-index/scripts/naming-lint.sh`) runs
+the lint so on the package's dump and compares the findings with its own list.
 """
 import fnmatch, re, sys
 
@@ -83,8 +89,9 @@ def noise(n, k):
     return False
 
 
+TREE = '--tree' in sys.argv[1:]
 rows = []
-for path in sys.argv[1:]:
+for path in (a for a in sys.argv[1:] if a != '--tree'):
     rows += [l.rstrip('\n').split('\t') for l in open(path, encoding='utf-8')]
 decls = {}
 for r in rows:
@@ -235,7 +242,7 @@ for n, d in sorted(decls.items()):
         toks = [t for t in last.split('_') if t]
         if any(up(t[0]) and t not in ('True', 'False') for t in toks):
             flag(n, d, 'theorem name with an UpperCamelCase word (write it in lowerCamelCase)')
-        if '_' not in last and re.search(r'[a-z0-9][A-Z]', last):
+        if TREE and '_' not in last and re.search(r'[a-z0-9][A-Z]', last):
             # a lowerCamelCase theorem name must be the name of another declaration (the
             # definition its conclusion states) or a projection of a structure or class
             if not SPELL.get(last, set()) - {d['cn']} and not is_projection(d, parts):
@@ -315,13 +322,13 @@ for ns in same.values():
 used = set()
 out = []
 for where, finding in bad:
-    hit = [e for e in EXCEPTIONS if fnmatch.fnmatchcase(finding, e)]
+    hit = [e for e in EXCEPTIONS if fnmatch.fnmatchcase(finding, e)] if TREE else []
     used.update(hit)
     if not hit:
         out.append(where + finding)
 accepted = len(bad) - len(out)
 out += [f'scripts/naming/lint.py: an exception that matches no finding: {e}'
-        for e in EXCEPTIONS if e not in used]
+        for e in EXCEPTIONS if TREE and e not in used]
 for o in out:
     print(o)
 print(f'{len(out)} naming violation(s) in {len(decls)} declarations, {accepted} findings of '

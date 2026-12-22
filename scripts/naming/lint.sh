@@ -15,4 +15,4 @@ lake env lean --run scripts/naming/Dump.lean Lantana | awk -F'\t' '$3 ~ /^Lantan
 mods=$(find LantanaTest -name '*.lean' | sort | sed 's/\.lean$//; s|/|.|g')
 # shellcheck disable=SC2086
 lake env lean --run scripts/naming/Dump.lean $mods | awk -F'\t' '$3 ~ /^LantanaTest/' > "$tmp/test.tsv"
-python3 scripts/naming/lint.py "$tmp/lantana.tsv" "$tmp/test.tsv"
+python3 scripts/naming/lint.py --tree "$tmp/lantana.tsv" "$tmp/test.tsv"
