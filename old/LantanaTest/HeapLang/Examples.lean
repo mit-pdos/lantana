@@ -6,7 +6,6 @@ module
 
 public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.FlagFork
-public import Lantana.HeapLang.Examples.Coin
 public import Lantana.HeapLang.Examples.NonstrictMove
 public import Lantana.HeapLang.Examples.Paradox
 public import Lantana.HeapLang.Examples.HandoffClient

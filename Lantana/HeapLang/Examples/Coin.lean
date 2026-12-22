@@ -17,7 +17,7 @@ scheduling and the coin's strong fairness, the client satisfies `FlagClient.rCli
 (`adequacy`).
 
 ## Main statements
-`waitZero_spec`, `writer_spec`, `pre` -/
+`waitZero_spec`, `writer_spec`, `pre`, `adequacy` -/
 
 @[expose] public noncomputable section
 
@@ -229,6 +229,32 @@ theorem pre (F : FlagSpec S flagTr tokenTr) (f : S.Idx) (hi : (FairChoices.choic
   iempintro
 
 end Premise
+
+/-! ## The closing signature -/
+
+/-- The coin: thread `0`'s `chooseNat`, granted when it returns `0`. -/
+local instance coinChoices : FairChoices Unit := ⟨fun _ => ⟨0, (· = 0)⟩⟩
+
+/-- The signature whose one fair choice is the coin. -/
+abbrev coinSig : Sig := heapSig (Idx := Unit)
+
+/-- The coin's action: enabled where thread `0` is at a `chooseNat`, granted when that step
+returns `0`. -/
+def coin : Fairness.Action (Cfg Exp State) := (FairChoices.choice ()).action
+
+
+/-! ## Adequacy -/
+
+/-- In every behavior from the initial configuration on which the threads are fairly scheduled
+and the coin is strongly fair, the flag is always `0` until `1`, or `1`, the writer returns `()`
+and the reader returns `1`. -/
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hcoin : coin.strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rClient τ :=
+  FlagClient.gClient_external_subset τ (Sig.plwp_adequacy_temporal (S := coinSig)
+    (pre Flag.spec () rfl (fun _ _ => rfl) fun _ => Iff.rfl)
+    ⟨hbeh, hfair, FairChoices.hold_iff_strongFair.2 fun _ => hcoin, hpos, hinit⟩)
 
 end Lantana.HeapLang.Examples.Coin
 
