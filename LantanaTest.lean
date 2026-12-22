@@ -83,6 +83,7 @@ public import LantanaTest.HeapLang.Sig.Adequacy
 public import LantanaTest.HeapLang.Sig.Notation
 public import LantanaTest.HeapLang.Sig.Triple
 public import LantanaTest.HeapLang.Sig.Printing
+public import LantanaTest.HeapLang.Sig.CallSpec
 public import LantanaTest.HeapLang.Lib.ExtendedInt
 public import LantanaTest.HeapLang.Lib.Flag
 public import LantanaTest.HeapLang.Lib.FlagSpec
