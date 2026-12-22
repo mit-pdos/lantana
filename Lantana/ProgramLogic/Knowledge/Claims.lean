@@ -170,7 +170,7 @@ theorem valid_of_lwpPre :
 /-- A first step that is a pure step to `e'`, paid by the thread: with its token `ς i` of the
 pure step, one unit of fuel of a bill `D` that it carries and the witness layers `R`; the step
 gives back the token at `e'`, the bill and the credits of the witnesses. -/
-theorem valid_of_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem valid_of_pure_step [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [∀ i, PureExecSI (Ectx := Ectx) ς i] {e' : Expr} (hstep : A.expr c -ᵖ-> e')
     (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c)) :
@@ -330,7 +330,7 @@ theorem known_cofix_map {C' : Type _} (ι : C' → C) {P : C' → iProp B GF}
 
 variable (A) in
 /-- Introduction by a first step that is a pure step, paid as in `valid_of_pure_step`. -/
-theorem known_intro_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem known_intro_pure_step [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF} {e' : Expr}
     (hstep : A.expr c -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c))
@@ -344,7 +344,7 @@ theorem known_intro_pure_step [Inhabited State] {ς : ThreadId → Expr → iPro
 variable (A) in
 /-- Coinduction for one claim by a first step that is a pure step, paid as in
 `valid_of_pure_step`. -/
-theorem known_cofix_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem known_cofix_pure_step [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF} {e' : Expr}
     (hstep : A.expr c -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c))

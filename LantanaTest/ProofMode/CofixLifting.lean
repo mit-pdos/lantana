@@ -100,7 +100,7 @@ example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
   guard_glwp_hyps ⊥
   exact false_elim
 
-example [Inhabited State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
+example [Nonempty State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
     {e₂ : Expr} (hsafe : ∀ σ₁, Reducible (e, σ₁))
     (hdet : ∀ σ₁ es e₂' σ₂ efs, primStep (e, σ₁) es (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = [])
@@ -110,7 +110,7 @@ example [Inhabited State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (E
   guard_glwp_hyps ⊥
   exact false_elim
 
-example [Inhabited State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
+example [Nonempty State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
     {e₂ : Expr} [Language.PureExec True 2 e e₂]
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
     (hng : ∀ e e' : Expr, Language.PurePrimStep e e' →
@@ -127,7 +127,7 @@ variable {A : Type} {I : A → iProp B GF} {f : A → A}
 /-- A loop whose step is a pure step, taken by `glwp_lift_pure_det_step_no_fork` and paid from the
 bill that `I x` holds: the reduct is at the new guarded hypothesis `g'`, where the coinduction
 hypothesis applies. -/
-example [Inhabited State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
+example [Nonempty State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
     {e : A → Expr} (hsafe : ∀ x σ₁, Reducible (e x, σ₁))
     (hdet : ∀ x σ₁ es e₂ σ₂ efs, primStep (e x, σ₁) es (e₂, σ₂, efs) →
       σ₂ = σ₁ ∧ e₂ = e (f x) ∧ efs = [])
@@ -152,7 +152,7 @@ example [Inhabited State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (E
   iapply IH $$ %(f x) Hς HI
 
 /-- The same loop by `glwp_pure_step`, one step at a time. -/
-example [Inhabited State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
+example [Nonempty State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI (Ectx := Ectx) ς i]
     {e : A → Expr} [hex : ∀ x, Language.PureExec True 1 (e x) (e (f x))]
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
     (hng : ∀ e e' : Expr, Language.PurePrimStep e e' →

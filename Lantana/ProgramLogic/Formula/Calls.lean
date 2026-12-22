@@ -423,7 +423,7 @@ theorem Theory.valid_of_lwp_triple :
 
 /-- A first step that is a pure step to `e'`, paid by the thread as in
 `LClaims.valid_of_pure_step`. -/
-theorem Theory.valid_of_pure_step_triple [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem Theory.valid_of_pure_step_triple [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [∀ i, PureExecSI (Ectx := Ectx) ς i] {e' : Expr} (hstep : e -ᵖ-> e')
     (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i e)
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i e) :
@@ -446,7 +446,7 @@ theorem Theory.known_of_lwp_triple {P : iProp B GF}
 
 /-- Introduction by a first step that is a pure step, paid as in
 `Theory.valid_of_pure_step_triple`. -/
-theorem Theory.known_intro_pure_step_triple [Inhabited State]
+theorem Theory.known_intro_pure_step_triple [Nonempty State]
     {ς : ThreadId → Expr → iProp B GF} [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF}
     {e' : Expr} (hstep : e -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i e)
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i e)
@@ -460,7 +460,7 @@ theorem Theory.known_intro_pure_step_triple [Inhabited State]
 
 /-- Coinduction for one claim by a first step that is a pure step, paid as in
 `Theory.valid_of_pure_step_triple`. -/
-theorem Theory.known_cofix_pure_step_triple [Inhabited State]
+theorem Theory.known_cofix_pure_step_triple [Nonempty State]
     {ς : ThreadId → Expr → iProp B GF} [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF}
     {e' : Expr} (hstep : e -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i e)
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i e)

@@ -165,7 +165,7 @@ theorem glwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : Kee
   · iempintro
 
 /-- A pure deterministic base step that forks no thread and grants nothing. -/
-theorem glwp_lift_pure_det_base_step_no_fork [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem glwp_lift_pure_det_base_step_no_fork [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [PureExecSI ς i] (E' : NSet Name) {e₂ : Expr} (hkeep : KeepsCrashed i e₁)
     (hng : NeverGranted (Idx := Idx) i e₁) (hsafe : ∀ σ₁, BaseStep.Reducible (e₁, σ₁))
     (hdet : ∀ σ₁ es e₂' σ₂ efs, baseStep (e₁, σ₁) es (e₂', σ₂, efs) →
