@@ -12,6 +12,7 @@ public import Lantana.Budget.Core.Fund
 public import Lantana.Budget.Core.Gas
 public import Lantana.Budget.HeapLang.Size
 public import Lantana.Budget.HeapLang.Tactics
+public import Lantana.Budget.ToyMach
 
 /-! # The budget framework: measures, layers, depths and costs, funds and gas; the size of
 HeapLang code and its gas tactics -/

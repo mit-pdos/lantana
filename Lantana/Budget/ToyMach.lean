@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.ToyMach.Rules
+public import Lantana.Budget.ToyMach.System
 
 /-! # The budget framework for ToyMach
 
