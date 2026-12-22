@@ -179,10 +179,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds),
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μi (Ordinal.zero_le _) $$ Hfi with Hfi
   unfold nondet
-  lwp_pures
-  icases Obl.fuels_add_nat _ (m₁ := 1) (m₂ := 7) rfl $$ HF with ⟨HF1, HF⟩
-  ihave Hpre := stepPre_nil i D $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  lwp_choose glwp_chooseNat hi with %n
   lwp_pures
   -- The obligation `k` of the flag pays the steps of this thread until the fork, its move to the
   -- forked thread, and the forked thread.

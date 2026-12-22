@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.TacticsHeap
 public import LantanaTest.HeapLang.Tactics
+public import LantanaTest.HeapLang.State
 
 /-! # Tests of HeapLang's tactics of the heap, fork, calls and values
 
@@ -453,6 +454,99 @@ example (n : Int) (l : Loc) (Φ : Val → iProp Base GF) :
   lwp_value
   imodintro
   iapply H $$ HT
+
+/-! ## `chooseNat`
+
+`lwp_choose` by a thread with no fair choice, at the base of these tests, whose index of fair
+choices is empty; by the thread of a fair choice, with a witness or with the count alone, at the
+base of `LantanaTest/HeapLang/State.lean`, whose fair choice `n` is the `chooseNat` of thread
+`n + 1`, granted at `0`. -/
+
+/-- In a context, after the pure step before it: the token, the bill and the rest of the fuel
+come back under their names, the number chosen under `%n`. -/
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl((if #true then chooseNat() else #0) + #1) ∗ thCarriers i D ∗
+      Obl.fuels D 4 ∗
+      (∀ n : Nat, threadExpr i C hl(#(n + 1 : Int)) -∗ thCarriers i D -∗ Obl.fuels D 1 -∗
+        Φ hl_val(#(n + 1 : Int)))
+      ⊢ glwp β d J r g i E hl((if #true then chooseNat() else #0) + #1) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_choose glwp_chooseNat nofun with %n
+  lwp_pures
+  lwp_value
+  imodintro
+  iapply H $$ %n HT HD HF
+
+-- A pattern for what the law gives is refused when it gives nothing.
+/-- error: lwp_choose: the law gives nothing beside the token and the bill: `with %n` -/
+#guard_msgs in
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(chooseNat()) ∗ thCarriers i D ∗ Obl.fuels D 1 ⊢
+      glwp β d J r g i E hl(chooseNat()) Φ := by
+  iintro ⟨HT, HD, HF⟩
+  lwp_choose glwp_chooseNat nofun with %n H
+
+-- No `chooseNat()` in evaluation position.
+/-- error: lwp_choose: no chooseNat() in
+  hl(!#l) -/
+#guard_msgs in
+example (l : Loc) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l) ∗ thCarriers i D ∗ Obl.fuels D 1 ⊢
+      glwp β d J r g i E hl(!#l) Φ := by
+  iintro ⟨HT, HD, HF⟩
+  lwp_choose glwp_chooseNat nofun with %n
+
+section Fair
+
+variable {d : Label Ordinal.{2} State.Base GF U → iProp State.Base GF}
+  {J : LCallSpec State.Base GF Exp Val} {r g : LConf State.Base GF Exp Val → iProp State.Base GF}
+
+/-- Fair choice `n` is the `chooseNat` of thread `n + 1`, granted when the result is `0`. -/
+local instance succGranted : FairChoices Nat := ⟨fun n => ⟨n + 1, (· = 0)⟩⟩
+
+/-- Thread `1`'s only fair choice is `0`. -/
+theorem choice_one (f : Nat) (h : (FairChoices.choice f).thread = 1) : f = 0 := by
+  simpa [FairChoices.choice] using h
+
+/-- With the count of the choice and a witness: what the law gives beside the token and the bill
+under the pattern. -/
+example {e : Nat} {k : FairWitId} (Φ : Val → iProp State.Base GF) :
+    threadExpr 1 C hl(chooseNat()) ∗ thCarriers 1 D ∗ Obl.fuels D 1 ∗ Fair.count 0 e ∗
+      Fair.wit k 0 e ∗
+      (Fair.count 0 (e + 1) -∗ Φ hl_val(#0)) ∗
+      (∀ n : Nat, ⌜n ≠ 0⌝ -∗ Fair.cred k 1 -∗ Φ hl_val(#(n : Int)))
+      ⊢ glwp β d J r g 1 E hl(chooseNat()) Φ := by
+  iintro ⟨HT, HD, HF, Hc, #Hw, H0, Hn⟩
+  lwp_choose glwp_chooseNat_fair (i := 1) (k := k) rfl choice_one $$ [$Hc $Hw] with
+    %n (⟨%hn, Hc⟩ | ⟨%hn, -, Hcr⟩)
+  · cases hn
+    iapply H0 $$ Hc
+  · iapply Hn $$ %n %hn Hcr
+
+/-- With the count alone. -/
+example {e : Nat} (Φ : Val → iProp State.Base GF) :
+    threadExpr 1 C hl(chooseNat()) ∗ thCarriers 1 D ∗ Obl.fuels D 1 ∗ Fair.count 0 e ∗
+      (Fair.count 0 (e + 1) -∗ Φ hl_val(#0)) ∗
+      (∀ n : Nat, ⌜n ≠ 0⌝ -∗ Fair.count 0 e -∗ Φ hl_val(#(n : Int)))
+      ⊢ glwp β d J r g 1 E hl(chooseNat()) Φ := by
+  iintro ⟨HT, HD, HF, Hc, H0, Hn⟩
+  lwp_choose glwp_chooseNat_count (i := 1) rfl choice_one $$ [$Hc] with
+    %n (⟨%hn, Hc⟩ | ⟨%hn, Hc⟩)
+  · cases hn
+    iapply H0 $$ Hc
+  · iapply Hn $$ %n %hn Hc
+
+-- The pattern of what the law gives is required.
+/-- error: lwp_choose: the law gives something beside the token and the bill: name it,
+`with %n pat` -/
+#guard_msgs (whitespace := lax) in
+example {e : Nat} (Φ : Val → iProp State.Base GF) :
+    threadExpr 1 C hl(chooseNat()) ∗ thCarriers 1 D ∗ Obl.fuels D 1 ∗ Fair.count 0 e
+      ⊢ glwp β d J r g 1 E hl(chooseNat()) Φ := by
+  iintro ⟨HT, HD, HF, Hc⟩
+  lwp_choose glwp_chooseNat_count (i := 1) rfl choice_one $$ [$Hc] with %n
+
+end Fair
 
 /-! ## Two proofs by the laws, with the tactics
 

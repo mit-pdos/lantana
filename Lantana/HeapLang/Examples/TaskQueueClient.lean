@@ -223,10 +223,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   ihave HF := Obl.fuels_subset _ hkr $$ HF
   icases Obl.fuels_add_nat _ (m₁ := 7) (m₂ := 10) rfl $$ HF with ⟨HF7, HF⟩
   ihave HF7 := Obl.fuels_insert _ g0 ℓf _ $$ F0 HF7
-  lwp_pures
-  icases Obl.fuels_add_nat _ (m₁ := 1) (m₂ := 4) rfl $$ HF7 with ⟨HF1, HF7⟩
-  ihave Hpre := stepPre_nil i _ $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  lwp_choose glwp_chooseNat hi with %n
   lwp_pures
   ihave Hd := BigSepS.bigSepS_subseteq hkr $$ Hd
   imod Obl.fuel_layer_mono_set {kr} (ℓ₁ := 1) (ℓ₂ := ℓf.succ) μd
