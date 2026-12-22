@@ -494,7 +494,7 @@ theorem Level.untilIPers_discharge_forest_threads [∀ k, (ps' k).Means (Qs k)] 
       L.mupdAt G E E iprop(X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ Ks, Obl.discharged k) := by
   simp only [Level.untilIPers_eq, Level.untilIPersAs_eq]
   iintro Hjs HS HX
-  iapply untilIGuarPers_discharge_forest_threads (G₁ := fun k => L.canon s (ps k))
+  iapply untilIGuarPers_discharge_forest_threads (T₁ := fun k => L.canon s (ps k))
     (fun k => L.untilContent_dec s k (ps k) (ps' k) G (P := (ps k).pred)) hN js Kj kids hK
     hclosed hcovered $$ Hjs [HS] HX
   iapply bigSepS_mono_of_forall ?_ $$ HS

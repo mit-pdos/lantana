@@ -67,9 +67,9 @@ example (c : Label Ordinal.{2} B GF U) (f : Fuel → Prop) :
 
 /-- An existential over the labels is ghost when the guarantee of its body does not depend on
 the witness. -/
-example (G : TrProp (EventCfg Expr State Event)) :
+example (T : TrProp (EventCfg Expr State Event)) :
     TrProp.inferredAt β d (Rank.succ s)
-      iprop(∃ c : Label Ordinal.{2} B GF U, alwaysIGuarAt s N c G) = □ₜ G :=
+      iprop(∃ c : Label Ordinal.{2} B GF U, alwaysIGuarAt s N c T) = □ₜ T :=
   rfl
 
 /-- An existential over a proposition is ghost. -/
@@ -84,8 +84,8 @@ example (c : Nat → Label Ordinal.{2} B GF U) (f : Nat → Prop) :
       (TrProp.exists fun n : Nat => □ₜ ⌜f n⌝ₜ) :=
   IntoGuarAt.into_guar
 
-example (c : Nat → Label Ordinal.{2} B GF U) (G : TrProp (EventCfg Expr State Event)) :
-    ⊢ guarAt β d (Rank.succ s) iprop(∃ n : Nat, alwaysIGuarAt s N (c n) G) (□ₜ G) :=
+example (c : Nat → Label Ordinal.{2} B GF U) (T : TrProp (EventCfg Expr State Event)) :
+    ⊢ guarAt β d (Rank.succ s) iprop(∃ n : Nat, alwaysIGuarAt s N (c n) T) (□ₜ T) :=
   IntoGuarAt.into_guar
 
 /-- A big separating conjunction over a list: the guarded family of the elements'
@@ -101,12 +101,12 @@ example (φ : Prop) (Q : iProp B GF) (ψ : State → ThreadPool Expr → Prop) [
   rfl
 
 /-- An implication exported on traces: the canonical property of a case split implies it. -/
-example (φ : Prop) (P Q : iProp B GF) (G H : TrProp (EventCfg Expr State Event))
-    [GuarOfAt β d s P G] [GuarOfAt β d s Q H] :
-    TrProp.canonAt β d s iprop((⌜φ⌝ ∗ P) ∨ (⌜¬φ⌝ ∗ Q)) ⊆ (⌜φ⌝ₜ →ₜ G) :=
+example (φ : Prop) (P Q : iProp B GF) (T H : TrProp (EventCfg Expr State Event))
+    [GuarOfAt β d s P T] [GuarOfAt β d s Q H] :
+    TrProp.canonAt β d s iprop((⌜φ⌝ ∗ P) ∨ (⌜¬φ⌝ ∗ Q)) ⊆ (⌜φ⌝ₜ →ₜ T) :=
   fun τ h hφ => by
-    rcases TrProp.canonAt_le GuarOfAt.guar_of τ h with ⟨-, hG⟩ | ⟨hnφ, -⟩
-    · exact hG
+    rcases TrProp.canonAt_le GuarOfAt.guar_of τ h with ⟨-, hT⟩ | ⟨hnφ, -⟩
+    · exact hT
     · exact absurd hφ hnφ
 
 /-! ### A predicate with an argument that plays no role
@@ -142,23 +142,23 @@ example (A : iProp B GF) (φ : State → ThreadPool Expr → Prop) (q : Qp)
 /-! ### The tokens over labels -/
 
 /-- An always registered at the level `1`, read at `2`: the levels are compared as numerals. -/
-example (c : Label Ordinal.{2} B GF U) (G : TrProp (EventCfg Expr State Event)) :
-    ⊢ guarAt β d 2 (alwaysIGuarAt 1 N c G) (□ₜ G) :=
+example (c : Label Ordinal.{2} B GF U) (T : TrProp (EventCfg Expr State Event)) :
+    ⊢ guarAt β d 2 (alwaysIGuarAt 1 N c T) (□ₜ T) :=
   GuarOfAt.guar_of
 
 /-- Two successors above, and a comparison given by hand. -/
-example (c : Label Ordinal.{2} B GF U) (G : TrProp (EventCfg Expr State Event)) :
-    ⊢ guarAt β d (Rank.succ (Rank.succ s)) (alwaysIGuarAt s N c G) (□ₜ G) :=
+example (c : Label Ordinal.{2} B GF U) (T : TrProp (EventCfg Expr State Event)) :
+    ⊢ guarAt β d (Rank.succ (Rank.succ s)) (alwaysIGuarAt s N c T) (□ₜ T) :=
   IntoGuarAt.into_guar
 
 example {t : Ordinal.{0}} [RankLe (Rank.succ s) t] (c : Label Ordinal.{2} B GF U)
-    (G : TrProp (EventCfg Expr State Event)) :
-    ⊢ guarAt β d t (alwaysIGuarAt s N c G) (□ₜ G) :=
+    (T : TrProp (EventCfg Expr State Event)) :
+    ⊢ guarAt β d t (alwaysIGuarAt s N c T) (□ₜ T) :=
   GuarOfAt.guar_of
 
 /-- At its own level, an always guarantees nothing that inference sees. -/
-example (c : Label Ordinal.{2} B GF U) (G : TrProp (EventCfg Expr State Event)) :
-    TrProp.inferredAt β d s (alwaysIGuarAt s N c G) = ⌜True⌝ₜ :=
+example (c : Label Ordinal.{2} B GF U) (T : TrProp (EventCfg Expr State Event)) :
+    TrProp.inferredAt β d s (alwaysIGuarAt s N c T) = ⌜True⌝ₜ :=
   rfl
 
 -- The level `3` is not below `Rank.succ 1`: refused.
@@ -181,12 +181,12 @@ example : RankLe (Rank.zero : Ordinal.{0}) (max 0 0) ∧ RankLe (max 1 2 : Ordin
 /-- An until over a label is not inferred: its guarantee needs the equation of the decoder at
 its label. Given as a local instance, inference uses it. -/
 example (k : OblId) (q : Qp) (P : iProp B GF) (c : Label Ordinal.{2} B GF U) [RankIn c.1 β]
-    (G₁ G₂ : TrProp (EventCfg Expr State Event))
-    (hc : d c = Obl.content k P (untilDischarged s k G₂)) (A : iProp B GF)
+    (T₁ T₂ : TrProp (EventCfg Expr State Event))
+    (hc : d c = Obl.content k P (untilDischarged s k T₂)) (A : iProp B GF)
     (φ : State → ThreadPool Expr → Prop) [StateFact A φ] :
-    ⊢ guarAt β d (Rank.succ s) iprop(untilIGuar s N k q c G₁ G₂ ∗ A)
-      ((G₁ Uₜ G₂) ∧ₜ TrProp.state φ) :=
-  have : GuarOfAt β d (Rank.succ s) (untilIGuar s N k q c G₁ G₂) (G₁ Uₜ G₂) :=
+    ⊢ guarAt β d (Rank.succ s) iprop(untilIGuar s N k q c T₁ T₂ ∗ A)
+      ((T₁ Uₜ T₂) ∧ₜ TrProp.state φ) :=
+  have : GuarOfAt β d (Rank.succ s) (untilIGuar s N k q c T₁ T₂) (T₁ Uₜ T₂) :=
     ⟨guarAt_untilIGuar hc (Ordinal.lt_succ s)⟩
   GuarOfAt.guar_of
 
@@ -197,8 +197,8 @@ example (k : OblId) (Q : iProp B GF) (ψ : State → ThreadPool Expr → Prop) [
   rfl
 
 example (k : OblId) (Q : iProp B GF) (ψ : State → ThreadPool Expr → Prop) [StateFact Q ψ]
-    (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ guarAt β d s (untilIDone k Q) (G₁ Uₜ TrProp.state ψ) :=
+    (T₁ : TrProp (EventCfg Expr State Event)) :
+    ⊢ guarAt β d s (untilIDone k Q) (T₁ Uₜ TrProp.state ψ) :=
   IntoGuarAt.into_guar
 
 example (k : OblId) (Q : iProp B GF) (ψ : State → ThreadPool Expr → Prop) [StateFact Q ψ] :
@@ -209,16 +209,16 @@ example (k : OblId) (Q : iProp B GF) (ψ : State → ThreadPool Expr → Prop) [
 
 section Parts
 variable {A A' R : iProp B GF} {φ φ' : State → ThreadPool Expr → Prop}
-  {G G₁ : TrProp (EventCfg Expr State Event)}
+  {T T₁ : TrProp (EventCfg Expr State Event)}
 
 /-- The parts are checked at the level of the whole. -/
-example [StateFact A φ] [IntoGuarAt β d 1 R G] :
-    ⊢ guarAt β d 1 iprop(A ∗ R) (TrProp.state φ ∧ₜ G) :=
+example [StateFact A φ] [IntoGuarAt β d 1 R T] :
+    ⊢ guarAt β d 1 iprop(A ∗ R) (TrProp.state φ ∧ₜ T) :=
   IntoGuarAt.into_guar
 
 /-- A disjunction. -/
-example [StateFact A φ] [IntoGuarAt β d 1 R G] :
-    ⊢ guarAt β d 1 iprop(A ∨ R) (TrProp.state φ ∨ₜ G) :=
+example [StateFact A φ] [IntoGuarAt β d 1 R T] :
+    ⊢ guarAt β d 1 iprop(A ∨ R) (TrProp.state φ ∨ₜ T) :=
   IntoGuarAt.into_guar
 
 /-- Under an existential, a conjunction of a family. -/
@@ -228,25 +228,25 @@ example {X : Type} {C : X → iProp B GF} {H : X → TrProp (EventCfg Expr State
   IntoGuarAt.into_guar
 
 /-- Nested. -/
-example [IntoGuarAt β d 3 R G₁] [StateFact A φ] [StateFact A' φ'] :
-    ⊢ guarAt β d 3 iprop((A ∨ A') ∗ R) ((TrProp.state φ ∨ₜ TrProp.state φ') ∧ₜ G₁) :=
+example [IntoGuarAt β d 3 R T₁] [StateFact A φ] [StateFact A' φ'] :
+    ⊢ guarAt β d 3 iprop((A ∨ A') ∗ R) ((TrProp.state φ ∨ₜ TrProp.state φ') ∧ₜ T₁) :=
   IntoGuarAt.into_guar
 
 /-- A target that leaves out parts of the resource, as the property of a handle leaves out its
 ghost state: the parts it leaves out are dropped. -/
-example (ψ : Prop) [IntoGuarAt β d 1 R G] :
-    ⊢ guarAt β d 1 iprop(⌜ψ⌝ ∗ A ∗ R ∗ A') (⌜ψ⌝ₜ ∧ₜ G) :=
+example (ψ : Prop) [IntoGuarAt β d 1 R T] :
+    ⊢ guarAt β d 1 iprop(⌜ψ⌝ ∗ A ∗ R ∗ A') (⌜ψ⌝ₜ ∧ₜ T) :=
   IntoGuarAt.into_guar
 
 /-- An instance given at the level `1`, raised to the level `3` of the whole. -/
-example [StateFact A φ] (h : IntoGuarAt β d 1 R G) :
-    ⊢ guarAt β d 3 iprop(A ∗ R) (TrProp.state φ ∧ₜ G) :=
+example [StateFact A φ] (h : IntoGuarAt β d 1 R T) :
+    ⊢ guarAt β d 3 iprop(A ∗ R) (TrProp.state φ ∧ₜ T) :=
   have := h.mono_level (t := 3)
   IntoGuarAt.into_guar
 
 /-- The instance of a token at a level, raised. -/
 example (c : Label Ordinal.{2} B GF U) :
-    GuarOfAt β d 3 (alwaysIGuarAt 1 N c G) (□ₜ G) :=
+    GuarOfAt β d 3 (alwaysIGuarAt 1 N c T) (□ₜ T) :=
   GuarOfAt.mono_level (s := 2) inferInstance
 
 end Parts

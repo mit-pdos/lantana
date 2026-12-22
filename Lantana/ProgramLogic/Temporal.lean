@@ -42,20 +42,20 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 
 /-- What the obligation invariant of an until at level `s` holds once discharged: the
 registration of the record of its right property at the discharge. -/
-def untilDischarged (s : Ordinal.{0}) (k : OblId) (G₂ : TrProp (EventCfg Expr State Event)) :
+def untilDischarged (s : Ordinal.{0}) (k : OblId) (T₂ : TrProp (EventCfg Expr State Event)) :
     iProp B GF :=
   iprop(∃ (n' i' j : Nat) (Ω' : Obligations), eventObl i' (n', Ω') k .discharged ∗
-    regIdx j n' (.record s G₂))
+    regIdx j n' (.record s T₂))
 
 instance untilDischarged_persistent (s : Ordinal.{0}) (k : OblId)
-    (G₂ : TrProp (EventCfg Expr State Event)) :
-    Persistent (untilDischarged s k G₂ : iProp B GF) := by
+    (T₂ : TrProp (EventCfg Expr State Event)) :
+    Persistent (untilDischarged s k T₂ : iProp B GF) := by
   unfold untilDischarged; infer_instance
 
 /-- The discharge of an until has the rank zero. -/
 instance untilDischarged_hasRank (s : Ordinal.{0}) (k : OblId)
-    (G₂ : TrProp (EventCfg Expr State Event)) :
-    HasRank (untilDischarged s k G₂ : iProp B GF) Rank.zero := by
+    (T₂ : TrProp (EventCfg Expr State Event)) :
+    HasRank (untilDischarged s k T₂ : iProp B GF) Rank.zero := by
   unfold untilDischarged; infer_instance
 
 section Interp
@@ -71,12 +71,12 @@ variant of what `d` reads at a second label, and the guarantee at `s` of the lat
 def regEntryInterp (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF) :
     Nat → RegEntry (EventCfg Expr State Event) → iProp B GF
   | _, .mark => iprop(True)
-  | _, .always s N G => iprop(∃ c : Label Ordinal.{2} B GF U, ⌜RankIn c.1 β⌝ ∗
-      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) G)
-  | _, .until s N k G₁ G₂ => iprop(∃ c c₁ : Label Ordinal.{2} B GF U,
-      ⌜RankIn c.1 β ∧ RankIn c₁.1 β ∧ d c = Obl.content k (d c₁) (untilDischarged s k G₂)⌝ ∗
-      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) G₁)
-  | p, .record s G => record β d s G p
+  | _, .always s N T => iprop(∃ c : Label Ordinal.{2} B GF U, ⌜RankIn c.1 β⌝ ∗
+      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) T)
+  | _, .until s N k T₁ T₂ => iprop(∃ c c₁ : Label Ordinal.{2} B GF U,
+      ⌜RankIn c.1 β ∧ RankIn c₁.1 β ∧ d c = Obl.content k (d c₁) (untilDischarged s k T₂)⌝ ∗
+      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) T₁)
+  | p, .record s T => record β d s T p
 
 /-- The registry state under `β` at `d`, whose entries are interpreted by `regEntryInterp`. -/
 def regState (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF) : iProp B GF :=
@@ -97,30 +97,30 @@ def historyTInterp (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iP
 variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
 
 theorem regEntryInterp_always_intro (p : Nat) (s : Ordinal.{0}) (N : Namespace)
-    (c : Label Ordinal.{2} B GF U) [RankIn c.1 β] (G : TrProp (EventCfg Expr State Event)) :
-    invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) G ⊢ regEntryInterp β d p (.always s N G) := by
+    (c : Label Ordinal.{2} B GF U) [RankIn c.1 β] (T : TrProp (EventCfg Expr State Event)) :
+    invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) T ⊢ regEntryInterp β d p (.always s N T) := by
   unfold regEntryInterp
-  iintro ⟨HI, HG⟩
+  iintro ⟨HI, HT⟩
   iexists c
-  iframe HI HG
+  iframe HI HT
   ipureintro
   infer_instance
 
 theorem regEntryInterp_until_intro (p : Nat) (s : Ordinal.{0}) (N : Namespace) (k : OblId)
     (c c₁ : Label Ordinal.{2} B GF U) [RankIn c.1 β] [RankIn c₁.1 β]
-    (G₁ G₂ : TrProp (EventCfg Expr State Event))
-    (hc : d c = Obl.content k (d c₁) (untilDischarged s k G₂)) :
-    invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) G₁ ⊢ regEntryInterp β d p (.until s N k G₁ G₂) := by
+    (T₁ T₂ : TrProp (EventCfg Expr State Event))
+    (hc : d c = Obl.content k (d c₁) (untilDischarged s k T₂)) :
+    invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) T₁ ⊢ regEntryInterp β d p (.until s N k T₁ T₂) := by
   unfold regEntryInterp
-  iintro ⟨HI, HG⟩
+  iintro ⟨HI, HT⟩
   iexists c, c₁
-  iframe HI HG
+  iframe HI HT
   ipureintro
   exact ⟨inferInstance, inferInstance, hc⟩
 
 instance regEntryInterp_persistent (p : Nat) (e : RegEntry (EventCfg Expr State Event)) :
     Persistent (regEntryInterp β d p e) := by
-  rcases e with _ | ⟨s, N, G⟩ | ⟨s, N, k, G₁, G₂⟩ | ⟨s, G⟩ <;> unfold regEntryInterp <;>
+  rcases e with _ | ⟨s, N, T⟩ | ⟨s, N, k, T₁, T₂⟩ | ⟨s, T⟩ <;> unfold regEntryInterp <;>
     infer_instance
 
 instance regEntries_persistent (l : List (Nat × RegEntry (EventCfg Expr State Event))) :
@@ -179,89 +179,89 @@ end Interp
 /-! ### `alwaysIGuarAt` -/
 
 /-- The invariant at the label `c`, registered at a position `p` at the level `s` with the trace
-property `G` of its content, beside the registration of the record of `G` at `p`. -/
+property `T` of its content, beside the registration of the record of `T` at `p`. -/
 @[irreducible]
 def alwaysIGuarAt (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
-    (G : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+    (T : TrProp (EventCfg Expr State Event)) : iProp B GF :=
   iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
-    regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗
+    regIdx j p (.always s N T) ∗ regIdx j' p (.record s T) ∗ histEvent p st ∗
     invAt ↑N c.1 c.2)
 
 theorem alwaysIGuarAt_unfold (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
-    (G : TrProp (EventCfg Expr State Event)) :
-    alwaysIGuarAt s N c G = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
-      regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗
+    (T : TrProp (EventCfg Expr State Event)) :
+    alwaysIGuarAt s N c T = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
+      regIdx j p (.always s N T) ∗ regIdx j' p (.record s T) ∗ histEvent p st ∗
       invAt ↑N c.1 c.2) := by
   unfold alwaysIGuarAt; rfl
 
 instance alwaysIGuarAt_persistent (s : Ordinal.{0}) (N : Namespace)
-    (c : Label Ordinal.{2} B GF U) (G : TrProp (EventCfg Expr State Event)) :
-    Persistent (alwaysIGuarAt s N c G) := by
+    (c : Label Ordinal.{2} B GF U) (T : TrProp (EventCfg Expr State Event)) :
+    Persistent (alwaysIGuarAt s N c T) := by
   rw [alwaysIGuarAt_unfold]; infer_instance
 
 /-- The token has the rank of its invariant, above that of its label. -/
 instance alwaysIGuarAt_hasRank (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
-    (G : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}} [RankEq (Rank.succ c.1) t] :
-    HasRank (alwaysIGuarAt s N c G) t := by
+    (T : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}} [RankEq (Rank.succ c.1) t] :
+    HasRank (alwaysIGuarAt s N c T) t := by
   rw [alwaysIGuarAt_unfold]; infer_instance
 
 theorem alwaysIGuarAt_inv (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
-    (G : TrProp (EventCfg Expr State Event)) : alwaysIGuarAt s N c G ⊢ invAt ↑N c.1 c.2 := by
+    (T : TrProp (EventCfg Expr State Event)) : alwaysIGuarAt s N c T ⊢ invAt ↑N c.1 c.2 := by
   rw [alwaysIGuarAt_unfold]
   iintro ⟨%j, %j', %p, %st, -, -, -, HI⟩
   iexact HI
 
 /-! ### `untilIGuar` -/
 
-/-- The persistent part of an until on `k` with its invariant at the label `c`, read as `G₁`
-until `G₂` at the level `s`: the registered entry, the invariant and the existence of `k`, the
-state of `k` and the registration of the record of `G₁`, all at the registration position. -/
+/-- The persistent part of an until on `k` with its invariant at the label `c`, read as `T₁`
+until `T₂` at the level `s`: the registered entry, the invariant and the existence of `k`, the
+state of `k` and the registration of the record of `T₁`, all at the registration position. -/
 def untilIGuarPers (s : Ordinal.{0}) (N : Namespace) (k : OblId) (c : Label Ordinal.{2} B GF U)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+    (T₁ T₂ : TrProp (EventCfg Expr State Event)) : iProp B GF :=
   iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event) (v : Nat) (Ω : Obligations)
       (fu : Fuel) (o : ThreadId),
-    regIdx j p (.until s N k G₁ G₂) ∗ regIdx j' p (.record s G₁) ∗ histEvent p st ∗
+    regIdx j p (.until s N k T₁ T₂) ∗ regIdx j' p (.record s T₁) ∗ histEvent p st ∗
     OSat.elem k ∗ invAt ↑N c.1 c.2 ∗ eventObl v (p, Ω) k (.assigned fu o))
 
 instance untilIGuarPers_persistent (s : Ordinal.{0}) (N : Namespace) (k : OblId)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
-    Persistent (untilIGuarPers s N k c G₁ G₂) := by
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) :
+    Persistent (untilIGuarPers s N k c T₁ T₂) := by
   unfold untilIGuarPers; infer_instance
 
 /-- The persistent part has the rank of its invariant, above that of its label. -/
 instance untilIGuarPers_hasRank (s : Ordinal.{0}) (N : Namespace) (k : OblId)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}}
-    [RankEq (Rank.succ c.1) t] : HasRank (untilIGuarPers s N k c G₁ G₂) t := by
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}}
+    [RankEq (Rank.succ c.1) t] : HasRank (untilIGuarPers s N k c T₁ T₂) t := by
   unfold untilIGuarPers; infer_instance
 
 theorem untilIGuarPers_inv (s : Ordinal.{0}) (N : Namespace) (k : OblId)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
-    untilIGuarPers s N k c G₁ G₂ ⊢ OSat.elem k ∗ invAt ↑N c.1 c.2 := by
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) :
+    untilIGuarPers s N k c T₁ T₂ ⊢ OSat.elem k ∗ invAt ↑N c.1 c.2 := by
   unfold untilIGuarPers
   iintro ⟨%j, %j', %p, %st, %v, %Ω, %fu, %o, -, -, -, He, HI, -⟩
   iframe He HI
 
-/-- An until on `k` with its invariant at the label `c`, read as `G₁` until `G₂` at the level
+/-- An until on `k` with its invariant at the label `c`, read as `T₁` until `T₂` at the level
 `s`: the fraction `q` of the user's half of `k` and the persistent part. -/
 @[irreducible]
 def untilIGuar (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) : iProp B GF :=
-  iprop(Obl.assigned k q.half ∗ untilIGuarPers s N k c G₁ G₂)
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+  iprop(Obl.assigned k q.half ∗ untilIGuarPers s N k c T₁ T₂)
 
 theorem untilIGuar_unfold (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
-    untilIGuar s N k q c G₁ G₂ = iprop(Obl.assigned k q.half ∗ untilIGuarPers s N k c G₁ G₂) := by
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) :
+    untilIGuar s N k q c T₁ T₂ = iprop(Obl.assigned k q.half ∗ untilIGuarPers s N k c T₁ T₂) := by
   unfold untilIGuar; rfl
 
 /-- The token has the rank of its invariant, above that of its label. -/
 instance untilIGuar_hasRank (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}}
-    [RankEq (Rank.succ c.1) t] : HasRank (untilIGuar s N k q c G₁ G₂) t := by
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}}
+    [RankEq (Rank.succ c.1) t] : HasRank (untilIGuar s N k q c T₁ T₂) t := by
   rw [untilIGuar_unfold]; infer_instance
 
 instance untilIGuar_fractional (s : Ordinal.{0}) (N : Namespace) (k : OblId)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
-    Fractional (fun q => untilIGuar s N k q c G₁ G₂) where
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) :
+    Fractional (fun q => untilIGuar s N k q c T₁ T₂) where
   fractional p q := by
     simp only [untilIGuar_unfold]
     rw [Qp.half_add, ((Obl.assigned_fractional k).fractional p.half q.half).to_eq]
@@ -274,11 +274,11 @@ instance untilIGuar_fractional (s : Ordinal.{0}) (N : Namespace) (k : OblId)
       iframe A₁ A₂ U
 
 instance untilIGuar_asFractional (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
-    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) {ioΦ ioq} :
-    AsFractional (untilIGuar s N k q c G₁ G₂) ioΦ (fun q => untilIGuar s N k q c G₁ G₂) ioq
+    (c : Label Ordinal.{2} B GF U) (T₁ T₂ : TrProp (EventCfg Expr State Event)) {ioΦ ioq} :
+    AsFractional (untilIGuar s N k q c T₁ T₂) ioΦ (fun q => untilIGuar s N k q c T₁ T₂) ioq
       q where
   as_fractional := .rfl
-  as_fractional_fractional := untilIGuar_fractional s N k c G₁ G₂
+  as_fractional_fractional := untilIGuar_fractional s N k c T₁ T₂
 
 /-! ### `untilIDone` -/
 

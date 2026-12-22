@@ -43,11 +43,11 @@ example (s : Ordinal.{0}) (n : Nat) (τf : Nat → EventCfg Exp State Empty) (e 
 
 /-- The certificate of an `always` entry at a level above it is its property. -/
 example (s : Ordinal.{0}) (n : Nat) (τf : Nat → EventCfg Exp State Empty) (N : Namespace)
-    (G : TrProp (EventCfg Exp State Empty)) (hG : G ⟨n, τf⟩) :
-    ⊢@{iProp Base GF} cert s n τf (.always 0 N G) := by
+    (T : TrProp (EventCfg Exp State Empty)) (hT : T ⟨n, τf⟩) :
+    ⊢@{iProp Base GF} cert s n τf (.always 0 N T) := by
   unfold cert
   ipureintro
-  exact fun _ => hG
+  exact fun _ => hT
 
 /-! ## Guarantees and records -/
 
@@ -56,37 +56,37 @@ variable [LProgramG Base GF Exp State Empty Val] [Fairness.Assumptions Nat Exp S
 
 /-- A guarantee at `s`, applied at a view, gives the record at any level above `s`. -/
 example (s t : Ordinal.{0}) (hst : s ≤ t) (P : iProp Base GF)
-    (G : TrProp (EventCfg Exp State Empty)) (h : List (HistEntry Exp State Empty)) (n : Nat)
+    (T : TrProp (EventCfg Exp State Empty)) (h : List (HistEntry Exp State Empty)) (n : Nat)
     (σ : State) (tp : ThreadPool Exp) (g : List MEvent) (v : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Nat × FairWitness)) (tc : Nat)
     (crashed : ThreadId → Prop) :
-    guarAt β d s P G ∗ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P ⊢
-      record β d t G n := by
-  iintro ⟨#HG, HI, HM, HP⟩
+    guarAt β d s P T ∗ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P ⊢
+      record β d t T n := by
+  iintro ⟨#HT, HI, HM, HP⟩
   iapply record_mono_level hst
-  iapply guarAt_elim s P G h n σ tp g v Ω W FW tc crashed $$ HG
+  iapply guarAt_elim s P T h n σ tp g v Ω W FW tc crashed $$ HT
   iframe HI HM HP
 
 /-- The guarantee keeps the resources it is applied to. -/
-example (s : Ordinal.{0}) (P : iProp Base GF) (G : TrProp (EventCfg Exp State Empty))
+example (s : Ordinal.{0}) (P : iProp Base GF) (T : TrProp (EventCfg Exp State Empty))
     (h : List (HistEntry Exp State Empty)) (n : Nat) (σ : State) (tp : ThreadPool Exp)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Nat × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
-    guarAt β d s P G ∗ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P ⊢
-      (record β d s G n ∗ record β d s G n) ∗ historyInterp h n σ tp ∗
+    guarAt β d s P T ∗ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P ⊢
+      (record β d s T n ∗ record β d s T n) ∗ historyInterp h n σ tp ∗
         modelInterp g v Ω W FW n tc crashed ∗ P := by
-  iintro ⟨#HG, HI, HM, HP⟩
-  ihave ⟨#R, HI, HM, HP⟩ := guarAt_elim_keep s P G h n σ tp g v Ω W FW tc crashed $$ HG
+  iintro ⟨#HT, HI, HM, HP⟩
+  ihave ⟨#R, HI, HM, HP⟩ := guarAt_elim_keep s P T h n σ tp g v Ω W FW tc crashed $$ HT
     [HI HM HP]
   · iframe HI HM HP
   iframe R HI HM HP
 
 /-- Two records at one level are a record of the conjunction, and a record of a property is a
 record of any weaker one. -/
-example (s : Ordinal.{0}) (G₁ G₂ : TrProp (EventCfg Exp State Empty)) (n : Nat) :
-    record β d s G₁ n ∗ record β d s G₂ n ⊢ record β d s G₂ n := by
+example (s : Ordinal.{0}) (T₁ T₂ : TrProp (EventCfg Exp State Empty)) (n : Nat) :
+    record β d s T₁ n ∗ record β d s T₂ n ⊢ record β d s T₂ n := by
   iintro ⟨#H₁, #H₂⟩
-  ihave #H := record_and (β := β) (d := d) (s := s) G₁ G₂ n $$ [H₁ H₂]
+  ihave #H := record_and (β := β) (d := d) (s := s) T₁ T₂ n $$ [H₁ H₂]
   · isplit
     · iexact H₁
     · iexact H₂

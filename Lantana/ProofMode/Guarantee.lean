@@ -10,8 +10,8 @@ public import Lantana.Upstream.RankZero
 
 /-! # Inferring guarantees
 
-`GuarOfAt β d s P G` (inference, `G` an output) and `IntoGuarAt β d s P G` (checking against a
-target) prove the guarantee `guarAt β d s P G` from the shape of `P`, under the bound `β` at the
+`GuarOfAt β d s P T` (inference, `T` an output) and `IntoGuarAt β d s P T` (checking against a
+target) prove the guarantee `guarAt β d s P T` from the shape of `P`, under the bound `β` at the
 decoder `d`, at the level `s`. The instances of the connectives pass the level to the parts
 unchanged; an existential is ghost or trace-visible (`SimplExistsAt`); a part that no instance
 reads is inferred as the true property named after it (`TrProp.unread`). A token reads a level
@@ -60,20 +60,20 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 /-- The trace property inferred from the shape of `P` under the bound `β` at the decoder `d`, at
 the level `s`. -/
 class GuarOfAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
-    (s : Ordinal.{0}) (P : iProp B GF) (G : outParam (TrProp (EventCfg Expr State Event))) :
+    (s : Ordinal.{0}) (P : iProp B GF) (T : outParam (TrProp (EventCfg Expr State Event))) :
     Prop where
   /-- The guarantee of the property inferred. -/
-  guar_of : ⊢ guarAt β d s P G
+  guar_of : ⊢ guarAt β d s P T
 
-/-- `P` guarantees the given `G` under the bound `β` at the decoder `d`, at the level `s`. -/
+/-- `P` guarantees the given `T` under the bound `β` at the decoder `d`, at the level `s`. -/
 class IntoGuarAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
-    (s : Ordinal.{0}) (P : iProp B GF) (G : TrProp (EventCfg Expr State Event)) : Prop where
+    (s : Ordinal.{0}) (P : iProp B GF) (T : TrProp (EventCfg Expr State Event)) : Prop where
   /-- The guarantee of the target. -/
-  into_guar : ⊢ guarAt β d s P G
+  into_guar : ⊢ guarAt β d s P T
 
 /-- Checking falls back on inference. -/
 instance (priority := low) intoGuarAt_of_guarOfAt (s : Ordinal.{0}) (P : iProp B GF)
-    (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] : IntoGuarAt β d s P G :=
+    (T : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P T] : IntoGuarAt β d s P T :=
   ⟨GuarOfAt.guar_of⟩
 
 /-- The property inferred for a part that no instance reads: the true property, named after the
@@ -93,46 +93,46 @@ section Exist
 
 /-- How an existential over a family of guarantees is guaranteed, when inferring. -/
 class SimplExistsAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
-    (s : Ordinal.{0}) {X : Sort u} (G : X → TrProp (EventCfg Expr State Event))
-    (G' : outParam (TrProp (EventCfg Expr State Event))) : Prop where
+    (s : Ordinal.{0}) {X : Sort u} (T : X → TrProp (EventCfg Expr State Event))
+    (T' : outParam (TrProp (EventCfg Expr State Event))) : Prop where
   /-- The guarantee of the existential, from the guarantees of the bodies. -/
   simpl_exists (P : X → iProp B GF) :
-    iprop(∀ x, guarAt β d s (P x) (G x)) ⊢ guarAt β d s iprop(∃ x, P x) G'
+    iprop(∀ x, guarAt β d s (P x) (T x)) ⊢ guarAt β d s iprop(∃ x, P x) T'
 
 variable {s : Ordinal.{0}}
 
 /-- The guarantee of the body does not depend on the witness: a ghost existential. -/
 instance (priority := high) simplExistsAt_ghost {X : Sort u}
-    (G : TrProp (EventCfg Expr State Event)) : SimplExistsAt β d s (fun _ : X => G) G :=
+    (T : TrProp (EventCfg Expr State Event)) : SimplExistsAt β d s (fun _ : X => T) T :=
   ⟨fun P => guarAt_exists_ghost P⟩
 
 /-- It does, over a type: a trace-visible existential. -/
-instance simplExistsAt_visible {X : Type u} (G : X → TrProp (EventCfg Expr State Event)) :
-    SimplExistsAt β d s G (TrProp.exists G) :=
-  ⟨fun P => guarAt_exists P G⟩
+instance simplExistsAt_visible {X : Type u} (T : X → TrProp (EventCfg Expr State Event)) :
+    SimplExistsAt β d s T (TrProp.exists T) :=
+  ⟨fun P => guarAt_exists P T⟩
 
 /-- Total, so that inference never backtracks into the body. -/
 instance (priority := low) simplExistsAt_true {X : Sort u}
-    (G : X → TrProp (EventCfg Expr State Event)) : SimplExistsAt β d s G ⌜True⌝ₜ :=
+    (T : X → TrProp (EventCfg Expr State Event)) : SimplExistsAt β d s T ⌜True⌝ₜ :=
   ⟨fun _ => affine.trans guarAt_true⟩
 
 /-- Inference: the body's guarantee for a generic witness, collapsed by `SimplExistsAt`. -/
 instance guarOfAt_exists {X : Sort u} (P : X → iProp B GF)
-    (Gx : X → TrProp (EventCfg Expr State Event)) (G : TrProp (EventCfg Expr State Event))
-    [h : ∀ x, GuarOfAt β d s (P x) (Gx x)] [SimplExistsAt β d s Gx G] :
-    GuarOfAt β d s iprop(∃ x, P x) G :=
+    (Tx : X → TrProp (EventCfg Expr State Event)) (T : TrProp (EventCfg Expr State Event))
+    [h : ∀ x, GuarOfAt β d s (P x) (Tx x)] [SimplExistsAt β d s Tx T] :
+    GuarOfAt β d s iprop(∃ x, P x) T :=
   ⟨(forall_intro fun x => (h x).guar_of).trans (SimplExistsAt.simpl_exists P)⟩
 
 /-- Checking against an existential over the same type: trace-visible. -/
 instance intoGuarAt_exists_visible {X : Type u} (P : X → iProp B GF)
-    (G : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) (G x)] :
-    IntoGuarAt β d s iprop(∃ x, P x) (TrProp.exists G) :=
-  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_exists P G)⟩
+    (T : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) (T x)] :
+    IntoGuarAt β d s iprop(∃ x, P x) (TrProp.exists T) :=
+  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_exists P T)⟩
 
 /-- Checking against any other target: ghost. -/
 instance (priority := mid) intoGuarAt_exists_ghost {X : Sort u} (P : X → iProp B GF)
-    (G : TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) G] :
-    IntoGuarAt β d s iprop(∃ x, P x) G :=
+    (T : TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) T] :
+    IntoGuarAt β d s iprop(∃ x, P x) T :=
   ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_exists_ghost P)⟩
 
 end Exist
@@ -158,60 +158,60 @@ instance guarOfAt_stateEventsFact (φ : State → List Event → ThreadPool Expr
   ⟨guarAt_stateEventsFact P φ⟩
 
 /-- A separating conjunction guarantees the conjunction of the guarantees of its sides. -/
-instance guarOfAt_sep (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G₁]
-    [GuarOfAt β d s Q G₂] : GuarOfAt β d s iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
+instance guarOfAt_sep (T₁ T₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P T₁]
+    [GuarOfAt β d s Q T₂] : GuarOfAt β d s iprop(P ∗ Q) (T₁ ∧ₜ T₂) :=
   ⟨(GuarOfAt.guar_of (P := Q)).trans
     (wand_entails ((GuarOfAt.guar_of (P := P)).trans guarAt_sep))⟩
 
 /-- A conjunction guarantees the conjunction of the guarantees of its sides. -/
-instance guarOfAt_and (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G₁]
-    [GuarOfAt β d s Q G₂] : GuarOfAt β d s iprop(P ∧ Q) (G₁ ∧ₜ G₂) :=
+instance guarOfAt_and (T₁ T₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P T₁]
+    [GuarOfAt β d s Q T₂] : GuarOfAt β d s iprop(P ∧ Q) (T₁ ∧ₜ T₂) :=
   ⟨(GuarOfAt.guar_of (P := Q)).trans
     (wand_entails ((GuarOfAt.guar_of (P := P)).trans guarAt_and))⟩
 
 /-- A disjunction guarantees the disjunction of the guarantees of its sides. -/
-instance guarOfAt_or (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G₁]
-    [GuarOfAt β d s Q G₂] : GuarOfAt β d s iprop(P ∨ Q) (G₁ ∨ₜ G₂) :=
+instance guarOfAt_or (T₁ T₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P T₁]
+    [GuarOfAt β d s Q T₂] : GuarOfAt β d s iprop(P ∨ Q) (T₁ ∨ₜ T₂) :=
   ⟨(GuarOfAt.guar_of (P := Q)).trans
     (wand_entails ((GuarOfAt.guar_of (P := P)).trans guarAt_or))⟩
 
 /-- An implication from a pure fact guarantees the implication from its atom. -/
-instance guarOfAt_imp (φ : Prop) (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] :
-    GuarOfAt β d s iprop(⌜φ⌝ → P) (⌜φ⌝ₜ →ₜ G) :=
+instance guarOfAt_imp (φ : Prop) (T : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P T] :
+    GuarOfAt β d s iprop(⌜φ⌝ → P) (⌜φ⌝ₜ →ₜ T) :=
   ⟨GuarOfAt.guar_of.trans (guarAt_imp φ)⟩
 
 /-- A universal quantification guarantees the universal property of the guarantees. -/
 instance guarOfAt_forall {X : Type u} (P : X → iProp B GF)
-    (G : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, GuarOfAt β d s (P x) (G x)] :
-    GuarOfAt β d s iprop(∀ x, P x) (TrProp.forall G) :=
-  ⟨(forall_intro fun x => (h x).guar_of).trans (guarAt_forall P G)⟩
+    (T : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, GuarOfAt β d s (P x) (T x)] :
+    GuarOfAt β d s iprop(∀ x, P x) (TrProp.forall T) :=
+  ⟨(forall_intro fun x => (h x).guar_of).trans (guarAt_forall P T)⟩
 
 /-- The persistent part of a resource guarantees what the resource does. -/
-instance guarOfAt_persistently (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] :
-    GuarOfAt β d s iprop(□ P) G :=
+instance guarOfAt_persistently (T : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P T] :
+    GuarOfAt β d s iprop(□ P) T :=
   ⟨GuarOfAt.guar_of.trans guarAt_persistently⟩
 
 /-- A big separating conjunction over a list guarantees the guarded family of the guarantees of
 its elements. -/
 instance guarOfAt_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → iProp B GF)
-    (G : Nat → A → TrProp (EventCfg Expr State Event)) [h : ∀ k x, GuarOfAt β d s (Φ k x) (G k x)] :
-    GuarOfAt β d s iprop([∗list] k ↦ x ∈ l, Φ k x) (∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ G k x)) :=
-  ⟨(forall_intro fun k => forall_intro fun x => (h k x).guar_of).trans (guarAt_bigSepL l Φ G)⟩
+    (T : Nat → A → TrProp (EventCfg Expr State Event)) [h : ∀ k x, GuarOfAt β d s (Φ k x) (T k x)] :
+    GuarOfAt β d s iprop([∗list] k ↦ x ∈ l, Φ k x) (∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ T k x)) :=
+  ⟨(forall_intro fun k => forall_intro fun x => (h k x).guar_of).trans (guarAt_bigSepL l Φ T)⟩
 
 /-- A big separating conjunction over a map guarantees the guarded family of the guarantees of
 its elements. -/
 instance guarOfAt_bigSepM {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K] (m : M V)
-    (Φ : K → V → iProp B GF) (G : K → V → TrProp (EventCfg Expr State Event))
-    [h : ∀ k x, GuarOfAt β d s (Φ k x) (G k x)] :
-    GuarOfAt β d s iprop([∗map] k ↦ x ∈ m, Φ k x) (∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ G k x)) :=
-  ⟨(forall_intro fun k => forall_intro fun x => (h k x).guar_of).trans (guarAt_bigSepM m Φ G)⟩
+    (Φ : K → V → iProp B GF) (T : K → V → TrProp (EventCfg Expr State Event))
+    [h : ∀ k x, GuarOfAt β d s (Φ k x) (T k x)] :
+    GuarOfAt β d s iprop([∗map] k ↦ x ∈ m, Φ k x) (∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ T k x)) :=
+  ⟨(forall_intro fun k => forall_intro fun x => (h k x).guar_of).trans (guarAt_bigSepM m Φ T)⟩
 
 /-- A big separating conjunction over a set guarantees the guarded family of the guarantees of
 its elements. -/
 instance guarOfAt_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A → iProp B GF)
-    (G : A → TrProp (EventCfg Expr State Event)) [h : ∀ x, GuarOfAt β d s (Φ x) (G x)] :
-    GuarOfAt β d s iprop([∗set] x ∈ X, Φ x) (∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x)) :=
-  ⟨(forall_intro fun x => (h x).guar_of).trans (guarAt_bigSepS X Φ G)⟩
+    (T : A → TrProp (EventCfg Expr State Event)) [h : ∀ x, GuarOfAt β d s (Φ x) (T x)] :
+    GuarOfAt β d s iprop([∗set] x ∈ X, Φ x) (∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ T x)) :=
+  ⟨(forall_intro fun x => (h x).guar_of).trans (guarAt_bigSepS X Φ T)⟩
 
 end Infer
 
@@ -240,56 +240,56 @@ instance intoGuarAt_pure (φ : Prop) :
   ⟨guarAt_pure φ⟩
 
 /-- A separating conjunction, against a conjunction. -/
-instance intoGuarAt_sep (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]
-    [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
+instance intoGuarAt_sep (T₁ T₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P T₁]
+    [IntoGuarAt β d s Q T₂] : IntoGuarAt β d s iprop(P ∗ Q) (T₁ ∧ₜ T₂) :=
   ⟨(IntoGuarAt.into_guar (P := Q)).trans
     (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_sep))⟩
 
 /-- A separating conjunction, against what its right part guarantees: the left part is not read.
 Tried last, after the fallback on inference, so that a target that leaves out parts of the
 resource is checked against the part it keeps. -/
-instance (priority := low - 1) intoGuarAt_sep_drop_left (G : TrProp (EventCfg Expr State Event))
-    [IntoGuarAt β d s Q G] : IntoGuarAt β d s iprop(P ∗ Q) G :=
+instance (priority := low - 1) intoGuarAt_sep_drop_left (T : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s Q T] : IntoGuarAt β d s iprop(P ∗ Q) T :=
   ⟨IntoGuarAt.into_guar.trans guarAt_sep_drop_left⟩
 
 /-- A separating conjunction, against what its left part guarantees, as
 `intoGuarAt_sep_drop_left`. -/
-instance (priority := low - 1) intoGuarAt_sep_drop_right (G : TrProp (EventCfg Expr State Event))
-    [IntoGuarAt β d s P G] : IntoGuarAt β d s iprop(P ∗ Q) G :=
+instance (priority := low - 1) intoGuarAt_sep_drop_right (T : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P T] : IntoGuarAt β d s iprop(P ∗ Q) T :=
   ⟨IntoGuarAt.into_guar.trans guarAt_sep_drop_right⟩
 
 /-- A conjunction, against a conjunction. -/
-instance intoGuarAt_and (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]
-    [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∧ Q) (G₁ ∧ₜ G₂) :=
+instance intoGuarAt_and (T₁ T₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P T₁]
+    [IntoGuarAt β d s Q T₂] : IntoGuarAt β d s iprop(P ∧ Q) (T₁ ∧ₜ T₂) :=
   ⟨(IntoGuarAt.into_guar (P := Q)).trans
     (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_and))⟩
 
 /-- A disjunction, against a disjunction. -/
-instance intoGuarAt_or (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]
-    [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∨ Q) (G₁ ∨ₜ G₂) :=
+instance intoGuarAt_or (T₁ T₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P T₁]
+    [IntoGuarAt β d s Q T₂] : IntoGuarAt β d s iprop(P ∨ Q) (T₁ ∨ₜ T₂) :=
   ⟨(IntoGuarAt.into_guar (P := Q)).trans
     (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_or))⟩
 
 /-- An implication from a pure fact, against the implication from its atom. -/
-instance intoGuarAt_imp (φ : Prop) (G : TrProp (EventCfg Expr State Event))
-    [IntoGuarAt β d s P G] : IntoGuarAt β d s iprop(⌜φ⌝ → P) (⌜φ⌝ₜ →ₜ G) :=
+instance intoGuarAt_imp (φ : Prop) (T : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P T] : IntoGuarAt β d s iprop(⌜φ⌝ → P) (⌜φ⌝ₜ →ₜ T) :=
   ⟨IntoGuarAt.into_guar.trans (guarAt_imp φ)⟩
 
 /-- A universal quantification, against a universal property. -/
 instance intoGuarAt_forall {X : Type u} (P : X → iProp B GF)
-    (G : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) (G x)] :
-    IntoGuarAt β d s iprop(∀ x, P x) (TrProp.forall G) :=
-  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_forall P G)⟩
+    (T : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) (T x)] :
+    IntoGuarAt β d s iprop(∀ x, P x) (TrProp.forall T) :=
+  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_forall P T)⟩
 
 /-- The persistent part of a resource, against what the resource guarantees. -/
-instance intoGuarAt_persistently (G : TrProp (EventCfg Expr State Event))
-    [IntoGuarAt β d s P G] : IntoGuarAt β d s iprop(□ P) G :=
+instance intoGuarAt_persistently (T : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P T] : IntoGuarAt β d s iprop(□ P) T :=
   ⟨IntoGuarAt.into_guar.trans guarAt_persistently⟩
 
 /-- A finally target, as the until of `⌜True⌝ₜ` (`◇ₜ` is not unfolded by instance search). -/
-instance intoGuarAt_eventually (G : TrProp (EventCfg Expr State Event))
-    [IntoGuarAt β d s P (⌜True⌝ₜ Uₜ G)] : IntoGuarAt β d s P (◇ₜ G) :=
-  ⟨IntoGuarAt.into_guar (G := ⌜True⌝ₜ Uₜ G)⟩
+instance intoGuarAt_eventually (T : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P (⌜True⌝ₜ Uₜ T)] : IntoGuarAt β d s P (◇ₜ T) :=
+  ⟨IntoGuarAt.into_guar (T := ⌜True⌝ₜ Uₜ T)⟩
 
 /-- A state fact guarantees its state atom. -/
 instance intoGuarAt_stateFact (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
@@ -303,27 +303,27 @@ instance intoGuarAt_stateEventsFact (φ : State → List Event → ThreadPool Ex
 
 /-- A big separating conjunction over a list, against the guarded family of its elements. -/
 instance intoGuarAt_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → iProp B GF)
-    (G : Nat → A → TrProp (EventCfg Expr State Event))
-    [h : ∀ k x, IntoGuarAt β d s (Φ k x) (G k x)] :
+    (T : Nat → A → TrProp (EventCfg Expr State Event))
+    [h : ∀ k x, IntoGuarAt β d s (Φ k x) (T k x)] :
     IntoGuarAt β d s iprop([∗list] k ↦ x ∈ l, Φ k x)
-      (∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ G k x)) :=
+      (∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ T k x)) :=
   ⟨(forall_intro fun k => forall_intro fun x => (h k x).into_guar).trans
-    (guarAt_bigSepL l Φ G)⟩
+    (guarAt_bigSepL l Φ T)⟩
 
 /-- A big separating conjunction over a map, against the guarded family of its elements. -/
 instance intoGuarAt_bigSepM {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K] (m : M V)
-    (Φ : K → V → iProp B GF) (G : K → V → TrProp (EventCfg Expr State Event))
-    [h : ∀ k x, IntoGuarAt β d s (Φ k x) (G k x)] :
+    (Φ : K → V → iProp B GF) (T : K → V → TrProp (EventCfg Expr State Event))
+    [h : ∀ k x, IntoGuarAt β d s (Φ k x) (T k x)] :
     IntoGuarAt β d s iprop([∗map] k ↦ x ∈ m, Φ k x)
-      (∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ G k x)) :=
+      (∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ T k x)) :=
   ⟨(forall_intro fun k => forall_intro fun x => (h k x).into_guar).trans
-    (guarAt_bigSepM m Φ G)⟩
+    (guarAt_bigSepM m Φ T)⟩
 
 /-- A big separating conjunction over a set, against the guarded family of its elements. -/
 instance intoGuarAt_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A → iProp B GF)
-    (G : A → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (Φ x) (G x)] :
-    IntoGuarAt β d s iprop([∗set] x ∈ X, Φ x) (∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x)) :=
-  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_bigSepS X Φ G)⟩
+    (T : A → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (Φ x) (T x)] :
+    IntoGuarAt β d s iprop([∗set] x ∈ X, Φ x) (∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ T x)) :=
+  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_bigSepS X Φ T)⟩
 
 end Check
 
@@ -340,39 +340,39 @@ variable {s t : Ordinal.{0}} {N : Namespace} {c : Label Ordinal.{2} B GF U} {k :
   {Q : iProp B GF}
 
 /-- A registered always guarantees the always of its property at a level above its own. -/
-instance guarOfAt_alwaysIGuarAt (G : TrProp (EventCfg Expr State Event))
-    [hst : RankLe (Rank.succ s) t] : GuarOfAt β d t (alwaysIGuarAt s N c G) (□ₜ G) :=
+instance guarOfAt_alwaysIGuarAt (T : TrProp (EventCfg Expr State Event))
+    [hst : RankLe (Rank.succ s) t] : GuarOfAt β d t (alwaysIGuarAt s N c T) (□ₜ T) :=
   ⟨guarAt_alwaysIGuarAt (Rank.succ_le_iff.mp hst.le)⟩
 
 /-- A registered always, against the always of its property. -/
-instance intoGuarAt_alwaysIGuarAt (G : TrProp (EventCfg Expr State Event))
-    [hst : RankLe (Rank.succ s) t] : IntoGuarAt β d t (alwaysIGuarAt s N c G) (□ₜ G) :=
+instance intoGuarAt_alwaysIGuarAt (T : TrProp (EventCfg Expr State Event))
+    [hst : RankLe (Rank.succ s) t] : IntoGuarAt β d t (alwaysIGuarAt s N c T) (□ₜ T) :=
   ⟨guarAt_alwaysIGuarAt (Rank.succ_le_iff.mp hst.le)⟩
 
 /-- A done until is inferred as the finally of what its right formula guarantees. -/
-instance guarOfAt_untilIDone (G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d t Q G₂] :
-    GuarOfAt β d t (untilIDone k Q) (◇ₜ G₂) :=
+instance guarOfAt_untilIDone (T₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d t Q T₂] :
+    GuarOfAt β d t (untilIDone k Q) (◇ₜ T₂) :=
   ⟨GuarOfAt.guar_of.trans (guarAt_untilIDone (Ordinal.le_refl t) ⌜True⌝ₜ)⟩
 
 /-- A done until, against an until with any left property. -/
-instance intoGuarAt_untilIDone (G₁ G₂ : TrProp (EventCfg Expr State Event))
-    [IntoGuarAt β d t Q G₂] : IntoGuarAt β d t (untilIDone k Q) (G₁ Uₜ G₂) :=
-  ⟨IntoGuarAt.into_guar.trans (guarAt_untilIDone (Ordinal.le_refl t) G₁)⟩
+instance intoGuarAt_untilIDone (T₁ T₂ : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d t Q T₂] : IntoGuarAt β d t (untilIDone k Q) (T₁ Uₜ T₂) :=
+  ⟨IntoGuarAt.into_guar.trans (guarAt_untilIDone (Ordinal.le_refl t) T₁)⟩
 
 end Tokens
 
 /-! ## Raising the level of an instance -/
 
 section Mono
-variable {s t : Ordinal.{0}} {P : iProp B GF} {G : TrProp (EventCfg Expr State Event)}
+variable {s t : Ordinal.{0}} {P : iProp B GF} {T : TrProp (EventCfg Expr State Event)}
 
 /-- An instance at the level `s` holds at every level above `s`. -/
-theorem GuarOfAt.mono_level [hst : RankLe s t] (h : GuarOfAt β d s P G) : GuarOfAt β d t P G :=
+theorem GuarOfAt.mono_level [hst : RankLe s t] (h : GuarOfAt β d s P T) : GuarOfAt β d t P T :=
   ⟨h.guar_of.trans (guarAt_mono_level hst.le)⟩
 
 /-- An instance at the level `s` holds at every level above `s`. -/
-theorem IntoGuarAt.mono_level [hst : RankLe s t] (h : IntoGuarAt β d s P G) :
-    IntoGuarAt β d t P G :=
+theorem IntoGuarAt.mono_level [hst : RankLe s t] (h : IntoGuarAt β d s P T) :
+    IntoGuarAt β d t P T :=
   ⟨h.into_guar.trans (guarAt_mono_level hst.le)⟩
 
 end Mono
@@ -384,14 +384,14 @@ section Read
 /-- The trace property inferred for `P` at `s`: it reduces to a closed term that does not mention
 the instance of `GuarOfAt`. -/
 abbrev TrProp.inferredAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
-    (s : Ordinal.{0}) (P : iProp B GF) {G : TrProp (EventCfg Expr State Event)}
-    [GuarOfAt β d s P G] : TrProp (EventCfg Expr State Event) :=
-  G
+    (s : Ordinal.{0}) (P : iProp B GF) {T : TrProp (EventCfg Expr State Event)}
+    [GuarOfAt β d s P T] : TrProp (EventCfg Expr State Event) :=
+  T
 
 /-- `P` guarantees the trace property inferred for it. -/
 theorem guarAt_inferred (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
-    (s : Ordinal.{0}) (P : iProp B GF) {G : TrProp (EventCfg Expr State Event)}
-    [GuarOfAt β d s P G] : ⊢ guarAt β d s P (TrProp.inferredAt β d s P (G := G)) :=
+    (s : Ordinal.{0}) (P : iProp B GF) {T : TrProp (EventCfg Expr State Event)}
+    [GuarOfAt β d s P T] : ⊢ guarAt β d s P (TrProp.inferredAt β d s P (T := T)) :=
   GuarOfAt.guar_of
 
 end Read
@@ -512,16 +512,16 @@ end AtLevel
 /-! ## A check that reports its failure -/
 
 open Lean Elab Tactic Meta in
-/-- `guar_check` proves a guarantee `⊢ guarAt β d s P G` by a check (`IntoGuarAt`). When the check
+/-- `guar_check` proves a guarantee `⊢ guarAt β d s P T` by a check (`IntoGuarAt`). When the check
 fails, it reports the property inferred for `P` (`GuarOfAt`), whose parts that no instance reads
-show as `TrProp.unread`, beside the stated `G`. -/
+show as `TrProp.unread`, beside the stated `T`. -/
 elab "guar_check" : tactic => do
   try withoutRecover <| evalTactic (← `(tactic| exact IntoGuarAt.into_guar))
   catch _ =>
     evalTactic (← `(tactic| refine GuarOfAt.guar_of.trans (guarAt_weaken ?_)))
-    let_expr HasSubset.Subset _ _ G' G := ← instantiateMVars (← getMainTarget)
+    let_expr HasSubset.Subset _ _ T' T := ← instantiateMVars (← getMainTarget)
       | throwError "guar_check: the goal is not a guarantee"
-    throwError "the check fails: the resource guarantees{indentExpr G'}\nnot the stated \
-      property{indentExpr G}"
+    throwError "the check fails: the resource guarantees{indentExpr T'}\nnot the stated \
+      property{indentExpr T}"
 
 end Lantana

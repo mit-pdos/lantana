@@ -19,11 +19,11 @@ open scoped Lantana.TrProp
 variable {Expr State Event : Type}
 
 /-- Existentials over small types elaborate directly. -/
-example (G : Nat → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr State Event) :=
-  ∃ₜ n, G n
+example (T : Nat → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr State Event) :=
+  ∃ₜ n, T n
 
 /-- Over a larger universe (`Fuel : Type 2`) as well. -/
-example (G : Fuel → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr State Event) :=
-  ∃ₜ a, G a
+example (T : Fuel → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr State Event) :=
+  ∃ₜ a, T a
 
 end LantanaTest.Temporal.Trace

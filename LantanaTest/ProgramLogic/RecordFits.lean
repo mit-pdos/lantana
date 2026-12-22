@@ -60,14 +60,14 @@ example (hbm : b ≤ m) (hm : Rank.zero < m) (h : List (HistEntry Exp State Empt
   fits_historyTInterp_of_le hbm hm (testProgramRank.mono (Rank.zero_le m)) h n σ tp
 
 /-- A record fits at `b` at every level, whatever its property. -/
-example (hb : Rank.zero < b) (s : Ordinal.{0}) (G : TrProp (EventCfg Exp State Empty)) (n : Nat) :
-    Fits b (record (B := Base) (GF := GF) (.rank b) d s G n) :=
-  fits_record hb (testProgramRank.mono (Rank.zero_le b)) s G n
+example (hb : Rank.zero < b) (s : Ordinal.{0}) (T : TrProp (EventCfg Exp State Empty)) (n : Nat) :
+    Fits b (record (B := Base) (GF := GF) (.rank b) d s T n) :=
+  fits_record hb (testProgramRank.mono (Rank.zero_le b)) s T n
 
 /-- A guarantee of a cell of the base fits at `b`. -/
-example (hb : Rank.zero < b) (s : Ordinal.{0}) (G : TrProp (EventCfg Exp State Empty)) :
-    Fits b (guarAt (.rank b) d s (pointsTo (1 : Nat) (.own 1) (2 : Nat) : iProp Base GF) G) :=
-  fits_guarAt hb (testProgramRank.mono (Rank.zero_le b)) s (HasRank.fits_of_le (Rank.zero_le b)) G
+example (hb : Rank.zero < b) (s : Ordinal.{0}) (T : TrProp (EventCfg Exp State Empty)) :
+    Fits b (guarAt (.rank b) d s (pointsTo (1 : Nat) (.own 1) (2 : Nat) : iProp Base GF) T) :=
+  fits_guarAt hb (testProgramRank.mono (Rank.zero_le b)) s (HasRank.fits_of_le (Rank.zero_le b)) T
 
 /-- Every entry of the registry fits at `b`. -/
 example (hb : Rank.zero < b) (p : Nat) (e : Entry) :
@@ -76,7 +76,7 @@ example (hb : Rank.zero < b) (p : Nat) (e : Entry) :
 
 /-- An `always` token at a label under the bound fits at `b`. -/
 example (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} Base GF U) [RankIn c.1 (.rank b)]
-    (G : TrProp (EventCfg Exp State Empty)) : Fits b (alwaysIGuarAt s N c G) :=
+    (T : TrProp (EventCfg Exp State Empty)) : Fits b (alwaysIGuarAt s N c T) :=
   fits_alwaysIGuarAt RankIn.lt
 
 end Below

@@ -54,31 +54,31 @@ variable [NativeLabel U] {D : (r : Ordinal.{2}) → LabelAt Base GF U r → iPro
   [ReadsNative D] {β : Bound Ordinal.{2}} [RankIn Rank.zero β] (s : Ordinal.{0}) (N : Namespace)
 
 /-- An always guarantees the always of its property at the next level. -/
-example (c : Label Ordinal.{2} Base GF U) (G : TrProp (EventCfg Exp State Empty)) :
-    ⊢ guarAt β (dec D) (Rank.succ s) (alwaysIGuarAt s N c G) (□ₜ G) :=
+example (c : Label Ordinal.{2} Base GF U) (T : TrProp (EventCfg Exp State Empty)) :
+    ⊢ guarAt β (dec D) (Rank.succ s) (alwaysIGuarAt s N c T) (□ₜ T) :=
   guarAt_alwaysIGuarAt (Rank.lt_succ s)
 
 /-- An until, whose label the decoder reads as the content over its obligation, guarantees the
 until of its properties at the next level. -/
 example (k : OblId) (q : Qp) (P : iProp Base GF) [HasRank P Rank.zero]
-    (G₁ G₂ : TrProp (EventCfg Exp State Empty)) :
+    (T₁ T₂ : TrProp (EventCfg Exp State Empty)) :
     ⊢ guarAt β (dec D) (Rank.succ s)
-      (untilIGuar s N k q (nlabel U Rank.zero (Obl.content k P (untilDischarged s k G₂))) G₁ G₂)
-      (G₁ Uₜ G₂) :=
+      (untilIGuar s N k q (nlabel U Rank.zero (Obl.content k P (untilDischarged s k T₂))) T₁ T₂)
+      (T₁ Uₜ T₂) :=
   guarAt_untilIGuar dec_nlabel (Rank.lt_succ s)
 
 /-- A done until guarantees a finally, from the guarantee of its right formula. -/
-example (k : OblId) (Q : iProp Base GF) (G₂ : TrProp (EventCfg Exp State Empty)) :
-    guarAt β (dec D) s Q G₂ ⊢
-      guarAt β (dec D) s (untilIDone k Q) (⌜True⌝ₜ Uₜ G₂) :=
+example (k : OblId) (Q : iProp Base GF) (T₂ : TrProp (EventCfg Exp State Empty)) :
+    guarAt β (dec D) s Q T₂ ⊢
+      guarAt β (dec D) s (untilIDone k Q) (⌜True⌝ₜ Uₜ T₂) :=
   guarAt_untilIDone (Std.le_refl s) ⌜True⌝ₜ
 
 /-- An always and an until together guarantee the conjunction of their properties. -/
 example (c : Label Ordinal.{2} Base GF U) (k : OblId) (q : Qp) (P : iProp Base GF)
-    [HasRank P Rank.zero] (G G₁ G₂ : TrProp (EventCfg Exp State Empty)) :
-    ⊢ guarAt β (dec D) (Rank.succ s) iprop(alwaysIGuarAt s N c G ∗
-      untilIGuar s N k q (nlabel U Rank.zero (Obl.content k P (untilDischarged s k G₂))) G₁ G₂)
-      ((□ₜ G) ∧ₜ (G₁ Uₜ G₂)) := by
+    [HasRank P Rank.zero] (T T₁ T₂ : TrProp (EventCfg Exp State Empty)) :
+    ⊢ guarAt β (dec D) (Rank.succ s) iprop(alwaysIGuarAt s N c T ∗
+      untilIGuar s N k q (nlabel U Rank.zero (Obl.content k P (untilDischarged s k T₂))) T₁ T₂)
+      ((□ₜ T) ∧ₜ (T₁ Uₜ T₂)) := by
   iapply guarAt_sep $$ [] []
   · iapply guarAt_alwaysIGuarAt (Rank.lt_succ s)
   · iapply guarAt_untilIGuar dec_nlabel (Rank.lt_succ s)

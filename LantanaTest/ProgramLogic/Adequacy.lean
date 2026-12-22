@@ -124,7 +124,7 @@ theorem work_always_safety {τ : Trace (EventCfg Exp St Unit)}
     iframe HB
     iapply Obl.fuels_empty
   imod Th.terminate ⊤ 0 $$ HA HK with HD
-  imod alwaysIGuarAt_alloc (s := Rank.zero) (N := nroot) (G := ⌜True⌝ₜ) (c := trueLabel)
+  imod alwaysIGuarAt_alloc (s := Rank.zero) (N := nroot) (T := ⌜True⌝ₜ) (c := trueLabel)
     d_trueLabel $$ [] [] with #HI
   · iapply guarAt_true
   · itrivial

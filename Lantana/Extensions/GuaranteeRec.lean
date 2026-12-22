@@ -10,8 +10,8 @@ public import Lantana.ProgramLogic.GuaranteeRules
 
 The guarantees, under a bound at a decoder at a level, of the greatest and least fixed points of
 trace properties: by coinduction, through the canonical property of the proposition, and by a
-ranking in the fuel. On traces, the greatest fixed point `ν X. ◇ (G ∧ X)` of a renewed
-eventuality is just `◇ G`. See `docs/adequacy.md`, §2.
+ranking in the fuel. On traces, the greatest fixed point `ν X. ◇ (T ∧ X)` of a renewed
+eventuality is just `◇ T`. See `docs/adequacy.md`, §2.
 
 ## Main statements
 `TrProp.lfp_rank`, `TrProp.renewBody`, `TrProp.gfp_renewBody_subset`, `guarAt_gfp_coind`,
@@ -42,21 +42,21 @@ theorem lfp_rank {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) (H : Fuel → TrPr
   intro τ hτ
   exact lfp_unfold_right hΦ τ (hΦ _ _ (fun τ' ⟨b, h⟩ => ih b.1 b.2 τ' h) τ (hH α τ hτ))
 
-/-- The body of a renewed eventuality: eventually `G`, and again. -/
-def renewBody (G X : TrProp C) : TrProp C := ◇ₜ (G ∧ₜ X)
+/-- The body of a renewed eventuality: eventually `T`, and again. -/
+def renewBody (T X : TrProp C) : TrProp C := ◇ₜ (T ∧ₜ X)
 
-/-- On traces, `ν X. ◇ (G ∧ X)` is `◇ G`: the eventuality is not strict. -/
-theorem gfp_renewBody_subset (G : TrProp C) : gfp (renewBody G) ⊆ ◇ₜ G := by
+/-- On traces, `ν X. ◇ (T ∧ X)` is `◇ T`: the eventuality is not strict. -/
+theorem gfp_renewBody_subset (T : TrProp C) : gfp (renewBody T) ⊆ ◇ₜ T := by
   rintro τ ⟨R, hR, hτ⟩
-  obtain ⟨m, hm, ⟨hG, -⟩, -⟩ := hR τ hτ
-  exact ⟨m, hm, hG, fun _ _ _ => trivial⟩
+  obtain ⟨m, hm, ⟨hT, -⟩, -⟩ := hR τ hτ
+  exact ⟨m, hm, hT, fun _ _ _ => trivial⟩
 
 /-- The converse of `gfp_renewBody_subset`. -/
-theorem eventually_subset_gfp_renewBody (G : TrProp C) : (◇ₜ G) ⊆ gfp (renewBody G) := by
-  rintro τ ⟨m, hm, hG, -⟩
-  refine ⟨fun τ' => ∃ m', τ'.pos ≤ m' ∧ G { τ' with pos := m' }, ?_, m, hm, hG⟩
-  rintro τ' ⟨m', hm', hG'⟩
-  exact ⟨m', hm', ⟨hG', m', Nat.le_refl _, hG'⟩, fun _ _ _ => trivial⟩
+theorem eventually_subset_gfp_renewBody (T : TrProp C) : (◇ₜ T) ⊆ gfp (renewBody T) := by
+  rintro τ ⟨m, hm, hT, -⟩
+  refine ⟨fun τ' => ∃ m', τ'.pos ≤ m' ∧ T { τ' with pos := m' }, ?_, m, hm, hT⟩
+  rintro τ' ⟨m', hm', hT'⟩
+  exact ⟨m', hm', ⟨hT', m', Nat.le_refl _, hT'⟩, fun _ _ _ => trivial⟩
 
 end TrProp
 

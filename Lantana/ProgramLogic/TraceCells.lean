@@ -57,12 +57,12 @@ inductive RegEntry (C : Type) where
   /-- The marker of a check of the adequacy. -/
   | mark
   /-- A registered `alwaysI`: the level of its evidence, its namespace and its trace property. -/
-  | always (s : Ordinal.{0}) (N : Namespace) (G : TrProp C)
+  | always (s : Ordinal.{0}) (N : Namespace) (T : TrProp C)
   /-- A registered `untilI`: its level, its namespace, its obligation and the trace properties of
   its two sides. -/
-  | until (s : Ordinal.{0}) (N : Namespace) (k : OblId) (G₁ G₂ : TrProp C)
-  /-- A record of the trace property `G` at the level `s` from the position of the entry. -/
-  | record (s : Ordinal.{0}) (G : TrProp C)
+  | until (s : Ordinal.{0}) (N : Namespace) (k : OblId) (T₁ T₂ : TrProp C)
+  /-- A record of the trace property `T` at the level `s` from the position of the entry. -/
+  | record (s : Ordinal.{0}) (T : TrProp C)
   deriving Inhabited
 
 /-! ## The algebra of the cells -/

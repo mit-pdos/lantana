@@ -164,7 +164,7 @@ theorem plwp_adequacy_safety {Q : iProp B GF} {σ : State} {tp : ThreadPool Expr
 with the pure postconditions `Φ`, which fit. -/
 theorem plwp_adequacy_temporal_safety {b : Ordinal.{2}} (hb : Rank.zero < b)
     (hP : LProgramRank B GF Expr State Event Val b) {Q : iProp B GF} {σ : State}
-    {tp : ThreadPool Expr} {G : TrProp (EventCfg Expr State Event)} (j : ThreadId)
+    {tp : ThreadPool Expr} {T : TrProp (EventCfg Expr State Event)} (j : ThreadId)
     (Φ : ThreadId → Val → Prop)
     (hQ : ∀ es : List Event, Initial (.rank b)
       iprop(ownBaseIn (modelInit Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗ Q))
@@ -172,11 +172,11 @@ theorem plwp_adequacy_temporal_safety {b : Ordinal.{2}} (hb : Rank.zero < b)
       |==> ∃ d : Label Ordinal.{2} B GF U → iProp B GF, ⌜DecBelow d b⌝ ∗
         fupd (.rank b) d ⊤ ⊤ iprop(stateInterp σ [] tp ∗
           mupd (.rank b) d ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : iProp B GF),
-            guarAt (.rank b) d s P G ∗ P ∗
+            guarAt (.rank b) d s P T ∗ P ∗
             (P -∗ mupd (.rank b) d ⊤ ⊤ iprop([∗list] i ↦ e ∈ tp,
               plwp (.rank b) d ∅ ⊥ i ⊤ e (lwp.liftTerm i fun i v => iprop(⌜Φ i v⌝)))))))
     (hj : j < tp.length) {τ : Trace (EventCfg Expr State Event)} (hτ : FairFrom Idx σ tp τ) :
-    G τ ∧ safetyIris j Φ τ := by
+    T τ ∧ safetyIris j Φ τ := by
   refine ⟨plwp_adequacy_temporal hb hP hQ ?_ hτ, plwp_adequacy_safety j Φ hQ ?_ hj hτ⟩
   · iintro HQ Hk Hcnt
     imod h $$ HQ Hk Hcnt with ⟨%d, %hd, H⟩
@@ -199,7 +199,7 @@ theorem plwp_adequacy_temporal_safety {b : Ordinal.{2}} (hb : Rank.zero < b)
 adequacy, for a pool with a thread. -/
 theorem plwp_adequacy_temporal_notStuck {b : Ordinal.{2}} (hb : Rank.zero < b)
     (hP : LProgramRank B GF Expr State Event Val b) {Q : iProp B GF} {σ : State}
-    {tp : ThreadPool Expr} {G : TrProp (EventCfg Expr State Event)}
+    {tp : ThreadPool Expr} {T : TrProp (EventCfg Expr State Event)}
     (hQ : ∀ es : List Event, Initial (.rank b)
       iprop(ownBaseIn (modelInit Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗ Q))
     (h : Q ⊢ initPieces σ tp -∗ Fair.counts (fun _ : Idx => some 0) -∗
@@ -207,11 +207,11 @@ theorem plwp_adequacy_temporal_notStuck {b : Ordinal.{2}} (hb : Rank.zero < b)
         ⌜DecBelow d b ∧ ∀ j v, Fits b (Ψ j v)⌝ ∗
         fupd (.rank b) d ⊤ ⊤ iprop(stateInterp σ [] tp ∗
           mupd (.rank b) d ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : iProp B GF),
-            guarAt (.rank b) d s P G ∗ P ∗
+            guarAt (.rank b) d s P T ∗ P ∗
             (P -∗ mupd (.rank b) d ⊤ ⊤
               iprop([∗list] j ↦ e ∈ tp, plwp (.rank b) d ∅ ⊥ j ⊤ e (lwp.liftTerm j Ψ))))))
     (htp : tp ≠ []) {τ : Trace (EventCfg Expr State Event)} (hτ : FairFrom Idx σ tp τ) :
-    G τ ∧ (□ₜ TrProp.atomic fun c : EventCfg Expr State Event => c.cfg.NotStuck) τ := by
+    T τ ∧ (□ₜ TrProp.atomic fun c : EventCfg Expr State Event => c.cfg.NotStuck) τ := by
   refine ⟨plwp_adequacy_temporal hb hP hQ h hτ, TrProp.always_mono (fun _ h => h.1) τ
     (plwp_adequacy_safety 0 (fun _ _ => True) hQ ?_ (List.length_pos_iff.mpr htp) hτ)⟩
   iintro HQ Hk Hcnt

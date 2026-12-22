@@ -87,8 +87,8 @@ theorem crash {X : iProp B GF} (hwf : Wf js R C l) (hE : ↑Y.oblN ⊆ E)
   icases bigSepM_skolem (iprop(True) : iProp B GF) R _ $$ HB with ⟨%f, HB⟩
   imod untilIGuarPers_discharge_forest_threads_exists (N₀ := Y.oblN) (S := promises R)
     (P := fun k => lift r (repr r (f k))) (s := s)
-    (G₁ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => Y.left x.1)
-    (G₂ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => Y.goal x.1) hE (nodeThreads C)
+    (T₁ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => Y.left x.1)
+    (T₂ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => Y.goal x.1) hE (nodeThreads C)
     (fun j => kidsOf C (.thread j)) (fun k => kidsOf C (.obl k)) hwf.thread_kids_subset
     hwf.obl_kids_subset hwf.covered $$ Hjs [HA HB] HX with ⟨HX, Hjs, HD⟩
   · unfold promises
