@@ -352,7 +352,7 @@ the pattern of a library, which was approved for now.
 `Ordinal.{2}`; layers are `Ordinal.{0}`, measures `Ordinal.{1}`. Why: Lantana's resources
 hold measures and maps onto measures, so the base is `Type 2`; ranks one universe above it
 are the package's own shape shifted up, and then every law and tactic of the package's model
-and proof mode applies as it is (a spike checked this before any port). Otherwise: ranks at
+and proof mode applies as it is (an experiment checked this before the port began). Otherwise: ranks at
 `Ordinal.{0}` over a `Type 2` base blocked the package's binders of codes over data. Where:
 `Lantana/IProp.lean`; binders of codes over data of `Type 1` or `Type 2` write their universe
 (`Lantana/ProofMode/CodeBinders.lean`).
@@ -771,4 +771,78 @@ needs a node for saved propositions in the package (§6).
 
 ## 5. Open items
 
+### 5.1 Questions for the owner
+
+The port raised these and left them open.
+
+| | Question | Where it shows |
+|---|---|---|
+| 1 | Safety is stated along fair runs. Should the form "no reachable configuration is stuck" be stated? It is argued to follow by extending a finite execution to a fair run; the argument is not checked. | `Lantana/ProgramLogic/Adequacy/Safety.lean` |
+| 2 | The two signature structures differ by the language only. D5 asked for one signature per language with no class in between; a structure over the language's core would share them. | `Lantana/HeapLang/Sig/Basic.lean`, `Lantana/ToyMach/Sig.lean` |
+| 3 | A library's instances, stated at a variable signature, are not found at a closed one: a proof written at a closed signature fails with "not persistent" and no hint. The fix (the words `Sig.iProp`, `level`, `bound` as definitions, or every instance kept out of the index of instance search) is wide. The rule "prove at a variable signature and instantiate" stands meanwhile. | decision 26 |
+| 4 | Some judgments have no notation: the judgment against no call after an invariant is opened around an atomic expression, the masked updates `S.fupdAt G E₁ E₂` and `S.mupdAt`, and the old forms of §4.4. Should the general layer have a notation? | `Lantana/HeapLang/Sig/Notation.lean` |
+| 5 | The crash registry's four memberships repeat in each client's `variable` block (five blocks in the registry, four in the crash group, three in tests). A bundling class would have one instance. | `Lantana/Extensions/CrashRegistry/` |
+| 6 | D3's revisit of the proposal to state the judgment's step abstractly, the two texts side by side, has not been done. It is item 9 of §6. | `Lantana/ProgramLogic/Knowledge/Claims.lean`, `Lantana/ProgramLogic/Formula/Calls.lean` |
+| 7 | 237 declarations of the model and the program logic are used by nothing (218 theorems, 19 definitions), and 25 only by the extensions. They are kept by the generality criterion; the list waits for review. | the port's notes |
+| 8 | 22 declarations carry `set_option synthInstance.checkSynthOrder false in`, 9 of them the budget's instances (decision 32). There was the same number in the old tree. | `scripts/audit.sh` lists them |
+| 9 | 25 `rocq_alias` attributes remain in `Lantana/Lib/`, and some module docstrings are long (62 lines in `Lantana/HeapLang/Sig/Notation.lean`, 42 in `Lantana/HeapLang/TacticsHeap.lean`). | `Lantana/Lib/` |
+| 10 | The package's second publication review (theory branch, `2d95a1e6:docs/publication-review-2/README.md`) decides five points that bear on Lantana (a fitting class that leaves the signature, one interface of knowledge, a signature over a language package, saved propositions and stored updates as extensions, the program logic over any ranks) and makes four findings; none was checked against the port. | |
+
+### 5.2 Work not done
+
+| | Item | Where |
+|---|---|---|
+| 1 | The rules of the canonical until are not derived from those of the general until; the general until has no word or notation at a signature. | `Lantana/ProgramLogic/Formula/TemporalRules.lean` |
+| 2 | No law or tactic allocates an array of cells; the package's replacement example has no twin. | `Lantana/HeapLang/PrimitiveLaws.lean` |
+| 3 | Two routines of `Lantana/ProofMode/Cofix.lean` are copies of Iris-Lean's, to be checked against its current revision. | `Lantana/ProofMode/Cofix.lean` |
+| 4 | The language-free part of `lwp_apply` is not split from HeapLang: no tactic of the toy would use it yet. | `Lantana/HeapLang/Tactics.lean` |
+| 5 | The two flags' allocations are proved twice (four tactic lines in common) rather than once from the allocation law. | `Lantana/HeapLang/Lib/Flag.lean`, `Lantana/HeapLang/Lib/FlagStable.lean` |
+| 6 | The queue has no `enqueue` specification at the thread as the parent: no client needs one. | `Lantana/HeapLang/Lib/Queue.lean` |
+| 7 | Whether creating an obligation can return `k ∉ D` was not settled; `acquire_spec` takes children and bill as one set meanwhile. | `Lantana/HeapLang/Lib/TicketLock.lean` |
+| 8 | Some guarantees are stated, not inferred: the locks' invariants and `guarOfAt_isFairLock` (answers of 139, 140 and 132 against the limit 128), `guarOfAt_isFairLockAlive`, the toy's facts of combined parts, the registry. | `Lantana/HeapLang/Lib/TicketLock/Guarantee.lean`, `Lantana/HeapLang/Lib/TicketLock2/Guarantee.lean`, `Lantana/HeapLang/Lib/TicketLockMono.lean` |
+| 9 | Instance search has 103 of 128 of headroom for two bound obligations with a formula in a formula; a check slightly too large ends in a timeout rather than a size error. | `Lantana/ProofMode/Guarantee.lean` |
+| 10 | Gas tactics: no tactic draws two gases of one bill; `gas_pures` stops at a call of a definition; after the gas stops, a heap tactic reports that it found no `Obl.fuels D _`; seven uses of `seed_pair` are left. | `Lantana/Budget/HeapLang/Tactics.lean` |
+| 11 | `ghostMap_update_big` does not unify at a union of maps of naturals. | `Lantana/Lib/GhostMap.lean` |
+| 12 | `Lantana/Budget/Core/` declares in three namespaces. | `Lantana/Budget/Core/` |
+| 13 | `scripts/Axioms.lean` compares a twin with its original only when the twin exists, so a missing twin passes; 13 twins exist, and no file says why `Callback` has none (the old tree had none either). | `scripts/Axioms.lean` |
+| 14 | `Lantana/HeapLang/Lib/Flag.lean` imports `Lantana.HeapLang.TemporalLaws`, reported as not needed; not checked. | |
+| 15 | The module docstring of `Lantana/ToyMach/System/World.lean` says the ghost variables of what was sent are found in the core's named queues; the variable is a cell the system asks of the base. | |
+| 16 | The limits the design planned beside the one that exists were not written: the refutation of an unguarded validity, a plain claim that is not known, the criterion of a task, pinned refusals. | `LantanaTest/Limits/` |
+| 17 | Four tests prove nothing by their update or their opening and were not revisited: `saved_write`, `pointsTo_inv`, `token_inv`, `cell_swap`. | `LantanaTest/HeapLang/Sig/Invariants.lean`, `LantanaTest/HeapLang/Sig/Basic.lean`, `LantanaTest/ProofMode/CodeBinders.lean` |
+| 18 | Ten frictions of writing proofs, recorded by the port, are not confirmed against the tree: `iapply` does not compute `[] ++ l`; `grind` times out; `with %v []`; `Par.kids p (K \ {k₁} \ {k₂})`; `iframe` on a cell's ownership; a handle unfolded through another library's definition; the fuel after `lwp_let; lwp_closure`; the raw goal after `iinv`; `lwp_value` on a pair; `iframe` does not split a code's predicate. | `docs/usage.md` |
+
 ## 6. Proposals for the package
+
+Lantana takes the package verbatim (D1); what it would change there is proposed here. The
+first eighteen were written during the port, the rest found later. Where an item would delete
+or shorten a file of Lantana, the last column says which.
+
+| | Proposal | Why | Lantana's file |
+|---|---|---|---|
+| 1 | a universe variable in `no-step-index/NoStepIndex/IProp.lean` and the ghost libraries | the package's libraries fix `B : Type`; Lantana's base is `Type 2` | the twins of `Lantana/Lib/`, `Lantana/IProp.lean` |
+| 2 | the binders of a code over data at the universe of the base (it replaced an earlier request for any universe) | data of `Type 1` and `Type 2` need their universe written | `Lantana/ProofMode/CodeBinders.lean` |
+| 3 | `ownBase_pair` at two universes | the heap's initial resources beside a rest in another universe | `ownBase_pair'` in `Lantana/Upstream/Base.lean` |
+| 4 | the laws and proof-mode instances of the fancy update that Lantana uses (`fupd_mask_intro` alone 105 times), and a note of the fourteen names shared with Iris-Lean | | `Lantana/Upstream/FUpd.lean` |
+| 5 | lemmas of the ghost variable and the ghost map for halves | stated in Lantana's twins | `Lantana/Lib/GhostVar.lean`, `Lantana/Lib/GhostMap.lean` |
+| 6 | the standard core of a signature apart from HeapLang's calls | a second language cannot take the package's core without HeapLang's asks; Lantana did so in `Lantana.Standard` | `Lantana/ProgramLogic/Formula/Standard.lean` |
+| 7 | the affine instance stated at the definitions | `Sig.instBIAffine` does not match a structure literal: 29 ms a query instead of 1.5 ms | |
+| 8 | memberships of the ghost libraries from the base of a signature | the base gives `Component` for the user's resources, not `GhostMapIn` | |
+| 9 | the judgment as a parameter of the package's claims and live calls, over the short list of laws they use | Lantana copies the two files with its judgment, about 1,000 lines; this is D3's abstract step | `Lantana/ProgramLogic/Knowledge/Claims.lean`, `Lantana/ProgramLogic/Formula/Calls.lean` |
+| 10 | the notation and printing of a signature, generic in the signature | a second signature repeats 376 and 655 lines | |
+| 11 | cells at a component, with no ghost name | a development that fixes some ghost state once | `Lantana/Lib/GhostMapAt.lean`, `Lantana/Lib/MonoListAt.lean`, `Lantana/Lib/MonoNatAt.lean`, `Lantana/Lib/GhostVarAt.lean` |
+| 12 | the algebra instance of the ghost map and of the heap found in one step | 12.7 ms a query, against 15 µs for a definition with its own instance | the definitions of Lantana's groups of cells |
+| 13 | the closure of namespaces below the proof mode | a file of Lantana's critical path that stores a namespace imports `no-step-index/NoStepIndex/ProofMode/Namespaces.lean` | `Lantana/ProgramLogic/Temporal.lean` |
+| 14 | a note that Iris-Lean's `fupd_mask_subseteq` is the package's `fupd_mask_subset` | | |
+| 15 | see item 2 | | |
+| 16 | two laws of the fitting of call specifications, and a public law that rank zero fits at every rank | Lantana states them for its own class; `Model.fits_of_rank_zero` | `Lantana/ProgramLogic/WeakestPre/Fits.lean`, `Lantana/Model/Fits.lean` |
+| 17 | the rules of `invAt` at any decoder, with the `dec D` forms as corollaries | every decoder is the decoder of its reading of the labels (`dec_eta`) | `Lantana/Upstream/InvAt.lean` |
+| 18 | the decoder at the label of a code: `Code.dec_form`, `Code.dec_means`, `Code.invAt_form` | a library with its own tokens over labels reads a code through them | `Lantana/Upstream/CodeLabel.lean` |
+| 19 | the codes of `[∗set]` and `[∗map]`, `HasCode.bigSepS` and `HasCode.bigSepM`, beside `HasCode.bigSepL` in `no-step-index/NoStepIndex/Model/Formula/Meaning.lean` | | `Lantana/Upstream/CodeBigSep.lean` |
+| 20 | the codes of a quantifier over a carrier, `HasCode.existsCarrier` and `HasCode.forallCarrier` | | `Lantana/Upstream/CodeBinders.lean` |
+| 21 | `RankLe.zero_ordinal` in `no-step-index/NoStepIndex/Model/Inv/Ordinals.lean` | | `Lantana/Upstream/RankZero.lean` |
+| 22 | `asEmpValid_emp_entails` at any BI, for Iris-Lean rather than the package | | `Lantana/Upstream/AsEmpValid.lean` |
+| 23 | a node for saved propositions | a saved guarantee cannot hold the level's own handles (decision 21) | `Lantana/Extensions/GuaranteeSaved.lean` |
+| 24 | instances at a variable signature found at a closed one | the package's `Sig` has the shape of Lantana's (§5.1, item 3) | |
+| 25 | an invariant's allocation at a level over what a code means | `Code.handle_alloc` gives the predicate of `ofHasCode P`, which the proof mode does not match with `P`; HeapLang's `Sig.inv_alloc` is this law at one signature | |
+| 26 | the claim of a triple whose step is preceded by a basic update | Lantana states it at HeapLang's signature for the budget | `Sig.known_cofix_map_bupd_pure_step_triple` in `Lantana/HeapLang/Sig/Claims.lean` |
+| 27 | the consequence rule of a known triple usable by `iapply` without its frame written out | | `Lantana/HeapLang/Sig/Claims.lean` |
