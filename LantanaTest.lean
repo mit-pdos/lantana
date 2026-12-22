@@ -107,6 +107,12 @@ public import LantanaTest.Budget.Core.Layer
 public import LantanaTest.Budget.Core.Fund
 public import LantanaTest.Budget.Core.Gas
 public import LantanaTest.Budget.HeapLang.Tactics
+public import LantanaTest.Budget.ToyMach.Rules
+public import LantanaTest.Budget.ToyMach.EraRegistry
+public import LantanaTest.Budget.ToyMach.Wait
+public import LantanaTest.Budget.ToyMach.Harts
+public import LantanaTest.Budget.ToyMach.Device
+public import LantanaTest.Budget.ToyMach.Liveness
 public import LantanaTest.Examples.Events
 public import LantanaTest.Examples.CrashWorker
 public import LantanaTest.Examples.CrashGroup
