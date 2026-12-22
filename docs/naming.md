@@ -170,6 +170,9 @@ Instance names follow the instance of Iris-Lean they correspond to:
 - Specification lemmas.  In the examples, a lemma `gMain … ⊆ rMain …` from the guarantee of a
   program to the property its theorem states is `gMain_external_subset` (`gClient_external_subset`
   for `gClient`).
+- Signatures.  A language's signature is `Sig` in the namespace of the language (`HeapLang.Sig`,
+  `ToyMach.Sig`), and what is language-neutral, the standard core they are built from, is in
+  `Lantana.Standard` (`Standard.BaseOf`, `Standard.levelOf`; `docs/interface.md`, §1).
 - Examples and tests.
   - An example of a language is in the namespace of its file (`Lantana.HeapLang.Examples.Flag`
     for `Lantana/HeapLang/Examples/Flag.lean`); its budgeted copy is in the namespace `Budgeted`

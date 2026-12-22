@@ -20,22 +20,23 @@ its obligations.
 
 ## 1. The signature
 
-`Sig` (`Lantana/HeapLang/Sig/Basic.lean`) is what a user of HeapLang chooses once. Its fields are
-the user's part; the core is added to each:
+`Sig`, in full `Lantana.HeapLang.Sig` (`Lantana/HeapLang/Sig/Basic.lean`), is what a user of
+HeapLang chooses once. Its fields are the user's part; the core is added to each:
 
 | Field | What | The core adds |
 |---|---|---|
 | `Idx`, with `[FairChoices Idx]` | the fair choices of the program (`docs/fairness.md`) | |
 | `ExtRes` | first-order resources, an algebra in `Type 2` | `HeapLang.Core Idx`: the heap, the thread map, the cells of the model at `Idx`, the cells of the trace layer |
-| `ExtGF` | a ghost constructor | invariants and saved propositions (`Sig.StdGF`) |
-| `extNodes` | nodes of the syntax of codes | the handles of invariants and the connectives (`Sig.stdNodes`) |
-| `extAsks` | asks, kinds of claim | HeapLang's live calls and the stored updates (`Sig.stdAsks`) |
+| `ExtGF` | a ghost constructor | invariants and saved propositions (`Standard.StdGF`) |
+| `extNodes` | nodes of the syntax of codes | the handles of invariants and the connectives (`Standard.stdNodes`) |
+| `extAsks` | asks, kinds of claim | HeapLang's live calls and the stored updates (`Standard.stdAsks`) |
 | `rank` | the rank of the formulas, at least `ω` | |
 | `extAlgebras`, `extValidities` | the algebras of the nodes, the validities of the asks | the standard ones |
 
 The whole is `S.Base`, `S.GF`, `S.nodes`, `S.asks`, the level `S.level` of the formula layer at
-the rank of `S`, and its theory `S.theory`. They are plain definitions, general in the language
-(`Sig.BaseOf`, `Sig.nodesOf`, `Sig.asksOf`, `Sig.GFOf`, `Sig.levelOf`, `Sig.theoryOf`,
+the rank of `S`, and its theory `S.theory`. They are plain definitions, general in the language,
+in the namespace `Lantana.Standard` (`Standard.BaseOf`, `Standard.nodesOf`, `Standard.asksOf`,
+`Standard.GFOf`, `Standard.levelOf`, `Standard.theoryOf`,
 `Lantana/ProgramLogic/Formula/Standard.lean`), and ToyMach's signature `ToyMach.Sig`
 (`Lantana/ToyMach/Sig.lean`) is built from the same definitions at its own core. The fair choices
 are a field because the base holds the cells of the model at their index: the signature fixes
@@ -48,7 +49,7 @@ shifted by two. The base holds fuel, an ordinal of `Ordinal.{1}` one universe ab
 cumulative, so a resource of a smaller universe is given at its own: `heapSig` takes resources in
 `Type` as `heapSig (ExtRes := R)`, in `Type 1` (over layers or measures) as
 `heapSig (ExtRes₁ := R)` and in `Type 2` (over fuel) as `heapSig (ExtRes₂ := R)`, and gathers
-them with no lift (`Sig.ResOf`).
+them with no lift (`Standard.ResOf`).
 
 The standard signature `heapSig` (`Lantana/HeapLang/Sig/Standard.lean`) takes each field as an
 argument with a default (no fair choice, no resource, no ghost constructor, no node, no ask, the
@@ -99,12 +100,12 @@ to them as it stands:
 | `S.glwpAt G r g i E e Φ`, `S.lwpAt G i E e Φ`, `S.lwp i E e Φ` | the judgment of thread `i` at `G` with the hypotheses of coinduction `r g`, at none, and at what is known |
 | `S.guarAt G s P T`, `S.guar s P T` | the guarantee of the level `s`: from `P`, the run satisfies `T` (§7) |
 
-The notation (`Lantana/HeapLang/Sig/Notation.lean`) is scoped in `Lantana.Sig`; a user's file
-opens it once, with `open scoped Lantana.Sig`. A form is at the signature that unification gives
-it or, if none, at the one `S : Sig` of the context (`sig%`); with none or several in the
-context, the form asks for its type (`⊢@{S.iProp} …`). The expression of a judgment carries its
-thread: `e @ i` at the mask `⊤`, `e @ i ; E`, and `e @ G ; i ; E` at the knowledge `G`, with the
-mask written.
+The notation (`Lantana/HeapLang/Sig/Notation.lean`) is scoped in `Lantana.HeapLang.Sig`; a user's
+file opens it once, with `open scoped Lantana.HeapLang.Sig`. A form is at the signature that
+unification gives it or, if none, at the one `S : Sig` of the context (`sig%`); with none or
+several in the context, the form asks for its type (`⊢@{S.iProp} …`). The expression of a
+judgment carries its thread: `e @ i` at the mask `⊤`, `e @ i ; E`, and `e @ G ; i ; E` at the
+knowledge `G`, with the mask written.
 
 | Written | Means |
 |---|---|
