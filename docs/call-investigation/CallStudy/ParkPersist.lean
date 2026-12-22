@@ -11,8 +11,9 @@ operation of the call specification, usable at once, and counts as progress like
 
 A handoff to a persistent entry ends in the first layer of the entry, so a chain of handoffs is
 bounded as before by the number of exclusive entries that are not spent. Were an entry an arbitrary
-proof, it could be proved by a handoff to itself, and every stuck program would have a proof
-(`ParkPersistHeap.lean`), whether the handoff is allowed at once or only after a step.
+proof, it could be proved by a handoff to itself, and a program that gets stuck after one step would
+have a proof (`loose_stuck`, `ParkPersistHeap.lean`), whether the handoff is allowed at once or only
+after a step.
 
 The adequacy proof keeps the pool of parked proofs in the state interpretation. The pool mentions
 the judgment that is being run, which is defined with the original state interpretation, so nothing
