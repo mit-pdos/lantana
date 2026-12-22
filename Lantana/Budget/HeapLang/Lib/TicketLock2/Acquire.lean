@@ -285,9 +285,7 @@ theorem acquire_spec (L : Layer) (d : Depth) (i : ThreadId) (D : OblIds) (tl : V
   ihave Fku := (Budget.paid_singleton κu acquireCost).2 $$ Fku
   icases (Budget.paid_seq _ _).1 $$ Fku with ⟨HGu, HWu⟩
   ihave HGu := (Budget.paid_gas _).1 $$ HGu
-  gas_step
-  gas_step
-  gas_step
+  gas_pures
   -- The waits of the bill and of `κu`, at the layer of the ticket `n + 1`, above that of `κp`.
   imod Budget.paid_layer_mono (Ordinal.le_of_lt
     (Ordinal.lt_of_lt_of_le (tkLayer_lt_omega ℓ (n + 1)) h)) _ $$ HW with HW
