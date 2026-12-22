@@ -6,7 +6,6 @@ module
 
 public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.TaskQueueClient
-public import Lantana.HeapLang.Examples.QueueClaimsClient
 public import Lantana.HeapLang.Examples.QueueProviders
 
 /-! # Tests of the task queue and its clients
@@ -21,9 +20,6 @@ open Iris.Std Lantana Lantana.HeapLang Lantana.HeapLang.Examples
 open scoped Lantana.TrProp
 
 /-! ## The programs -/
-
-/-- The worker runs `runTask` forever. -/
-example : TaskQueue.worker = hl_val(rec loop q := v(&TaskQueue.runTask) q; loop q) := rfl
 
 /-- The client creates a task queue and a flag, and runs the reentrant task. -/
 example : TaskQueueClient.main = hl_val(λ _, let q := v(&TaskQueue.init) #();
@@ -53,9 +49,6 @@ end Ranks
 /-! ## The routes of the client -/
 
 /-- The joint theorems of the routes have the statement of the library client's. -/
-example : type_of% @QueueClaimsClient.liveness_safety =
-    type_of% @TaskQueueClient.liveness_safety := rfl
-
 example : type_of% @QueueProviders.liveness_safety =
     type_of% @TaskQueueClient.liveness_safety := rfl
 

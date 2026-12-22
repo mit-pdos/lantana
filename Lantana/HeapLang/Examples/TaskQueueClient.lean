@@ -306,7 +306,168 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   iapply HΦ
   iframe HT HD HK
 
+/-- The commitments of the main thread `i`, `kr` to return `1` and `kc` to make a flag and a task
+queue, as finallys, with its bill, their fuel `μ` and its children. -/
+def mainRes (i : ThreadId) (μ : Measure) : S.iProp :=
+  iprop(∃ kr kc : OblId, finallyI 0 returnN kr 1 (exits v1 @ i) ∗
+    finallyI (flagAndQueueLevel F) flagN kc 1 (flagAndQueue F) ∗
+    (thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g ℓf.succ μ) ∗
+      thKids i {kr, kc} ∗ ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅))
+
 end Spec
+
+/-! ## The runs and the guarantee -/
+
+/-- The main thread `i` returns `1`, and a flag is made that is always `0` until `1`, or `1`; in
+particular, the chain of tasks run by the worker sets it. -/
+def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
+
+/-- Moreover, a task queue is made whose lock makes release progress: whenever its lock is held,
+it is eventually released. -/
+def rQueue : TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ (∃ₜ (next : Loc) (curr : Loc), releaseProgress next curr)
+
+/-- What the commitments guarantee over a flag: eventually the main thread has returned `1`, and
+eventually a flag and a task queue exist, from the guarantees of the flag and of the queue; the
+obligations and the resources do not show. -/
+def gMain (flagTr : Loc → TrProp (EventCfg Exp State Empty)) (i : ThreadId) :
+    TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ
+    ◇ₜ ((∃ₜ x : Loc, flagTr x) ∧ₜ (∃ₜ ql : Val, taskQueueTrSpec ql)) ∧ₜ ⌜True⌝ₜ
+
+theorem gMain_external_subset (i : ThreadId) :
+    gMain Flag.flagTrSpec i ⊆ (rMain i ∧ₜ rQueue) := by
+  intro τ ⟨hr, ⟨m, hm, ⟨⟨x, hx⟩, ⟨ql, hq⟩⟩, hbef⟩, _⟩
+  obtain ⟨-, -, next, curr, -, hrp⟩ := Queue.release_progress ql _ hq
+  exact ⟨⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
+    ⟨next, curr, hrp⟩, hbef⟩
+
+section Guarantee
+variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
+  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
+  [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
+  [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
+  [Component (GenMap (GhostVarR OblId)) S.Base]
+  {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+
+/-- Checked at the level above the finallys, the guarantees of the flag and of the task queue at
+the level of the content of their finally. -/
+theorem guar_mainRes (F : FlagSpec S flagTr tokenTr) (i : ThreadId) (μ : Measure) :
+    ⊢ mainRes F i μ ⊨ₜ[Rank.succ (flagAndQueueLevel F)] gMain flagTr i := by
+  unfold mainRes gMain
+  exact IntoGuarAt.into_guar
+
+end Guarantee
+
+/-! ## The premise of the adequacy theorems -/
+
+/-- The initial pool: the main thread `0`. -/
+abbrev tp0 : ThreadPool Exp := [hl(v(&main) #())]
+
+/-- The initial state: the empty heap. -/
+abbrev σ0 : State := ⟨∅⟩
+
+section Main
+variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
+  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
+  [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
+  [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
+  [Component (GenMap (GhostVarR OblId)) S.Base]
+  {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+
+/-- The premise of the main thread at the initial state, over any flag, when the main thread has
+no fair choice: the commitments are allocated as finallys, their resource guarantees `gMain`, and
+from it the main thread runs `main`, keeps both commitments and terminates with `1`. -/
+theorem main_pre (F : FlagSpec S flagTr tokenTr)
+    (hi : ∀ f : S.Idx, (FairChoices.choice f).thread ≠ 0) :
+    threadExpr 0 [] hl(v(&main) #()) ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ0 -∗
+      |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp), (P ⊨ₜ[s] gMain flagTr 0) ∗ P ∗
+        (P -∗ |={⊤}=>m LWP hl(v(&main) #()) @ 0
+          {{ lwp.liftTerm 0 fun _ v => iprop(⌜v = v1⌝) }}) := by
+  obtain ⟨μ, hmain⟩ := main_spec F
+  iintro HT HA HK HD - -
+  imod Level.finallyI_alloc (E := ⊤) (.thread 0) ∅ ∅ ℓf.succ μ $$ [] HK HD with
+    ⟨%kc, -, HK, HD, Hkc, Fkc, -, Akc⟩
+  · iapply Par.le_thread
+  imod Akc $$ %⊤ %(flagAndQueueLevel F) %flagN %(flagAndQueue F) with Hfc
+  imod Level.finallyI_alloc (E := ⊤) (.thread 0) _ _ ℓf.succ μ $$ [] HK HD with
+    ⟨%kr, %hkr, HK, HD, Hkr, Fkr, -, Akr⟩
+  · iapply Par.le_thread
+  imod Akr $$ %⊤ %0 %returnN %code(exits v1 @ 0) with Hfr
+  have hne : kr ≠ kc := fun h => hkr (h ▸ OblIds.mem_insert.2 (.inl rfl))
+  imodintro
+  iexists Rank.succ (flagAndQueueLevel F), mainRes F 0 μ
+  isplitr
+  · iapply guar_mainRes
+  unfold mainRes
+  isplitl [Hfr Hfc HD Fkc Fkr HK Hkr Hkc]
+  · iexists kr, kc
+    iframe Hfr Hfc HD HK Hkr Hkc
+    isplitl
+    · iapply (OblIds.bigSepS_insert hkr).2
+      iframe Fkr
+      iapply (BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g ℓf.succ μ)).2 $$ Fkc
+    ipureintro
+    exact hne
+  iintro ⟨%kr, %kc, Hfr, Hfc, HD, HF, HK, %hne, Hkr, Hkc⟩
+  imodintro
+  iapply Sig.glwp_mupd
+  iapply hmain 0 kr kc hi [] $$ [$HT $HD $HF $HK $Hkc $Hfc]
+  · ipureintro
+    exact hne
+  iintro ⟨HT, HD, HK⟩
+  imod Sig.terminate_finally 0 ⊤ v1 kr 0 returnN $$ HT HA HK Hkr Hfr with ⟨-, Hdone⟩
+  imodintro
+  isplitl
+  · iexact Hdone
+  ipureintro
+  rfl
+
+end Main
+
+/-! ## Adequacy -/
+
+/-- The signature of the client: the resources of the queue and of its lock, over data in `Type`,
+go in `ExtRes`, those over layers in `ExtRes₁`; the flag needs none. -/
+abbrev clientSig : Sig :=
+  heapSig (ExtRes := GenMap (GhostMapR Int (Option OblId) IntMap) × GenMap (GhostVarR Int) ×
+      GenMap (GhostVarR Unit) × GenMap (GhostVarR (List (Val × OblIds))) ×
+      GenMap (GhostVarR OblId))
+    (ExtRes₁ := GenMap (GhostMapR Int TicketInfo IntMap) × GenMap LockLevelR)
+
+/-- Over any flag at the client's signature, in every fair behavior from the initial
+configuration, the commitments' guarantee holds. -/
+theorem gMain_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+    (F : FlagSpec clientSig flagTr tokenTr) (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    gMain flagTr 0 τ :=
+  Sig.plwp_adequacy_temporal_main (S := clientSig) (main_pre F nofun)
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
+/-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag is
+made that is always `0` until `1`, or `1`, and a task queue is made whose lock makes release
+progress. -/
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rMain 0 τ ∧ rQueue τ :=
+  gMain_external_subset 0 τ (gMain_of_isBehavior Flag.spec τ hbeh hfair hpos hinit)
+
+/-- Safety: in every fair behavior from the initial configuration, no thread is ever stuck, and
+once the main thread has returned, its value is `1`. -/
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    safetyIris 0 (fun _ v => v = v1) τ :=
+  (Sig.plwp_adequacy_temporal_safety_main (S := clientSig) (fun v => v = v1)
+    (main_pre Flag.spec nofun) ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
+
+/-- Liveness and safety together, on the same fair behaviors. -/
+theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    (rMain 0 τ ∧ rQueue τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=
+  ⟨adequacy τ hbeh hfair hpos hinit, safety_adequacy τ hbeh hfair hpos hinit⟩
 
 end Lantana.HeapLang.Examples.TaskQueueClient
 
