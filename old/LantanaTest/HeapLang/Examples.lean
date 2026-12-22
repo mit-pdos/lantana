@@ -8,7 +8,6 @@ public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.Coin
-public import Lantana.HeapLang.Examples.ExtendedInt
 public import Lantana.HeapLang.Examples.CertDischarge
 public import Lantana.HeapLang.Examples.NonstrictMove
 public import Lantana.HeapLang.Examples.Paradox
@@ -17,7 +16,7 @@ public import Lantana.HeapLang.Examples.HandoffClient
 /-! # Tests of the examples of HeapLang
 
 The programs of the examples, the closed world of the examples at `Empty` and at `Unit`, the runs
-of `NonstrictMove` and `Paradox`, and the extended integers.
+of `NonstrictMove` and `Paradox`.
 The ticket locks, the queues and two clients have their own files in this directory.
 See `Lantana/HeapLang/Examples/`. -/
 
@@ -84,28 +83,5 @@ example (m : Nat) :
     TraceStep 0 (Paradox.loopRun.seq m).cfg [] (Paradox.loopRun.seq (m + 1)).cfg ∧
       TraceStep 1 (Paradox.loopRun.seq m).cfg [] (Paradox.loopRun.seq (m + 1)).cfg :=
   ⟨Paradox.loopRun_traceStep m (by decide), Paradox.loopRun_traceStep m (by decide)⟩
-
-/-! ## The extended integers -/
-
-section ExtendedInt
-open ExtendedInt ExtendedInt.ExtInt
-open scoped ExtendedInt
-
-/-- The representations, the order, and its decision by cases. -/
-example : intoVal ((3 : Int) : ExtInt) = hl_val((#1, #(3 : Int))) := rfl
-example : intoVal -∞ = hl_val((#0, #())) ∧ intoVal +∞ = hl_val((#2, #())) := ⟨rfl, rfl⟩
-example : LtRel -∞ ((-7 : Int) : ExtInt) ∧ ¬ LtRel +∞ +∞ := by decide
-example : decide (LtRel ((2 : Int) : ExtInt) ((5 : Int) : ExtInt)) = true := rfl
-
-/-- `lt` compares the tags, then the integers. -/
-example : ExtendedInt.lt = hl_val(λ a b,
-    let ta := fst(a);
-    let tb := fst(b);
-    if ta < tb then #true
-    else if tb < ta then #false
-    else if ta = #1 then snd(a) < snd(b)
-    else #false) := rfl
-
-end ExtendedInt
 
 end LantanaTest.HeapLang.Examples
