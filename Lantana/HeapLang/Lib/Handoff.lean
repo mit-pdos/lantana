@@ -208,8 +208,8 @@ theorem send_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblId
     simp at h
 
 /-- Receiving: the receiver spins on the cell with the fuel of its inbox `g`, which it renews at
-every pass; once a task has been sent, it runs it with the fuel of the task's container. The loop
-is not claimed to terminate: with nothing sent it spins forever. -/
+every pass; once a task has been sent, it runs it with the fuel of the task's container, and ends
+with no children and an empty bill. -/
 theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId) (γ : GName)
     (ℓ : Layer),
     l{{ thKids i {g} ∗ thCarriers i {g} ∗ ([∗set] g' ∈ ({g} : OblIds), Obl.fuel g' 0 μ) ∗
