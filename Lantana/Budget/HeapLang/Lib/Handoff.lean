@@ -189,7 +189,6 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId) (γ : GNam
     ihave HD := Th.carriers_congr hc $$ HD
     icases (Obl.fuel_add c _ _ _).1 $$ Fc with ⟨Fμ, F10⟩
     ihave F10 := Obl.fuels_singleton c _ _ $$ F10
-    ihave Fμ := (BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g ℓt μ)).2 $$ Fμ
     iclear HGas
     lwp_pures
     iapply Sig.glwp_mupd

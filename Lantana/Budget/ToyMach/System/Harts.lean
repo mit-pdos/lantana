@@ -77,11 +77,10 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   icases HI with ⟨#HI, -⟩
   iunfold primaryPromise, ToyMach.primaryPromise at Hpp
   icases Hpp with ⟨Hk, Hkk, #HP, HU⟩
-  ihave HU := (Budget.unit_singleton k primaryDepth).2 $$ HU
   unfold primaryProg
   iunfold sendInv at Hs
   iapply wpThreadAt_fupd
-  imod Budget.enter $$ HU with HG
+  imod Budget.enter (D := {k}) $$ HU with HG
   imodintro
   gas_jump HG
   iapply wpHartAt_send_acc
@@ -224,21 +223,18 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iintro #Hr #HI #Hres Hp
   icases HI with ⟨#HI, #Hl⟩
   icases Hp with ⟨Hk, Hown, Hkk, #HP, -, HU⟩
-  ihave HU := (Budget.unit_singleton k₂ secondaryDepth).2 $$ HU
   rw [eraSpec_layer_secHalts]
   iapply wpThreadAt_fupd
-  imod Budget.pay (.seq instructionCost (.seq (.call flagWaitDepth) (.call exitDepth)))
+  imod Budget.pay (D := {k₂}) (.seq instructionCost (.seq (.call flagWaitDepth) (.call exitDepth)))
     ⟨instructionCost_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨Hj, HU⟩
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨Hw, Hex⟩
   imodintro
   unfold secondaryProg
   iapply wpHartAt_jump_paid $$ Hj
-  iapply spin_wait_flagStored (L := 1) (by layer_lt) $$ Hr HI Hl Hres [Hw]
-  · iapply (Budget.paid_call _).1 $$ Hw
+  iapply spin_wait_flagStored (L := 1) (by layer_lt) $$ Hr HI Hl Hres Hw
   iintro %c'
-  iapply spin_exit $$ Hres [Hex]
-  · iapply (Budget.paid_call _).1 $$ Hex
+  iapply spin_exit $$ Hres Hex
   iapply wpHartAt_halted
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)

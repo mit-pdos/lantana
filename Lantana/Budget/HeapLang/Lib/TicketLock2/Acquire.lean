@@ -210,7 +210,6 @@ theorem acquire_spec (L : Layer) (d : Depth) (i : ThreadId) (D : OblIds) (tl : V
     $$ HU with ⟨HU1, HU2⟩
   icases (Obl.fuel_add κu _ _ _).mp $$ Fku with ⟨Fku, Qku⟩
   imod Obl.fuel_extend κu (lt_tkLayer ℓ (t := n + 1) (by omega)) d.unit $$ Qku with Qku
-  ihave Qku := (Budget.unit_singleton κu d).2 $$ Qku
   obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt (by omega) κu
   obtain ⟨hfa, Doma'⟩ := dom_insert_succ Doma (by omega) false
   imod ghostMap_insert_persist (n + 1) κu hft $$ GMAt with ⟨GMAt, #GMEtu⟩
@@ -279,8 +278,7 @@ theorem acquire_spec (L : Layer) (d : Depth) (i : ThreadId) (D : OblIds) (tl : V
       iexact Hl
   imodintro
   -- The gas of `κu` pays with the bill's until the spin.
-  ihave Fku := (Budget.paid_singleton κu acquireCost).2 $$ Fku
-  icases (Budget.paid_seq _ _).1 $$ Fku with ⟨HGu, HWu⟩
+  icases (Budget.paid_seq (D := {κu}) _ _).1 $$ Fku with ⟨HGu, HWu⟩
   ihave HGu := (Budget.paid_gas _).1 $$ HGu
   gas_pures
   -- The waits of the bill and of `κu`, at the layer of the ticket `n + 1`, above that of `κp`.

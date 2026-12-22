@@ -177,7 +177,7 @@ theorem pre (FB : FlagSpec.Budgeted F) :
     isplitl [Fk Fkl₁]
     · iapply (Budget.seed_pair hne _).2
       iframe Fk Fkl₁
-    iapply (Budget.seed_singleton kl₂ _).2 $$ Fkl₂
+    iexact Fkl₂
   iintro ⟨%k, %kl₁, %kl₂, %hne, #Hflag, Htk, U₁, U₂, HK0, HD0, Hk, Hkl₁, HK1, HD1, Hkl₂, Fs,
     Fkl₂⟩
   imod Budget.seed_unit (L := 0) (by layer_lt) writerDepth $$ Fs with HB₁

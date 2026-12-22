@@ -59,8 +59,7 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
-  iapply Budgeted.spin_wait_exit N α rfl $$ Hst Hres Hw Hfu [HU] Hexit
-  iapply (Budget.paid_call _).1 $$ HU
+  iapply Budgeted.spin_wait_exit N α rfl $$ Hst Hres Hw Hfu HU Hexit
 
 end Wait
 

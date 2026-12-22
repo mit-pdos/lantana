@@ -12,7 +12,8 @@ At any base with the model: a unit pays a step and a call of a lower depth, and 
 new obligation, alone or as the seed of two, becomes a fund at a lower layer; the waits for an
 obligation and for a fairness witness; a new obligation whose creation is paid at its own layer,
 under any bound at any decoder; funds, units, paid costs and seeds have the rank zero, so an
-invariant holds them.
+invariant holds them; the proof mode takes one form of a fund for another, the fuel of one
+obligation `k` for a form of the fund of the bill `{k}` and back.
 See `Lantana/Budget/Core/Fund.lean` and `docs/budget.md`, §5. -/
 
 namespace LantanaTest.Budget.Fund
@@ -164,6 +165,45 @@ example (d : Depth) : paid D L (.call d) ⊢@{iProp B GF} |==> seed D L := by
 example (d d' : Depth) : paid D L (.call d) ⊢@{iProp B GF} unit D L d' := by
   iintro HB
   iexact HB
+
+/-- The fuel of one obligation `k` passes for a unit, a seed and a law's fund of the bill `{k}`. -/
+example (k : OblId) (d : Depth) : Obl.fuel k L d.unit ⊢@{iProp B GF} unit {k} L d := by
+  iintro HF
+  iexact HF
+
+example (k : OblId) (ℓ : Layer) (P : iProp B GF) :
+    Obl.fuel k ℓ 1 ∗ P ⊢@{iProp B GF} seed {k} ℓ ∗ P := by
+  iintro ⟨HF, HP⟩
+  iframe HF HP
+
+/-- A law takes the fuel of `k` once it is given the bill: the proof mode's synthesis does not try
+an instance that fixes an argument still unknown, and `fuel_isFund` fixes the bill to `{k}`. -/
+example (k : OblId) (ℓ : Layer) (h : L < ℓ) (d : Depth) :
+    Obl.fuel k ℓ 1 ⊢@{iProp B GF} |==> unit {k} L d := by
+  iintro HF
+  iapply seed_unit (D := {k}) h d $$ HF
+
+/-- A unit, paid steps and a seed of the bill `{k}` pass for the fuel of `k`. -/
+example (k : OblId) (d : Depth) : unit {k} L d ⊢@{iProp B GF} Obl.fuel k L d.unit := by
+  iintro HB
+  iexact HB
+
+example (k : OblId) (n : Nat) (P : iProp B GF) :
+    paid {k} L (.steps n) ∗ P ⊢@{iProp B GF} Obl.fuel k L n ∗ P := by
+  iintro ⟨HB, HP⟩
+  iframe HB HP
+
+example (k : OblId) (ℓ : Layer) (h : L < ℓ) (μ : Measure) :
+    seed {k} ℓ ⊢@{iProp B GF} |==> fund {k} L μ := by
+  iintro HS
+  iapply fund_adopt h k μ $$ HS
+
+/- The fuel of one obligation is not a fund of another obligation's bill. -/
+/-- error: iexact: cannot unify Obl.fuel k L d.unit and unit {k'} L d -/
+#guard_msgs in
+example (k k' : OblId) (d : Depth) : Obl.fuel k L d.unit ⊢@{iProp B GF} unit {k'} L d := by
+  iintro HF
+  iexact HF
 
 /-- So an invariant holds them, under any bound that has the rank zero. -/
 example {U : Type 3 → Type 3} [InvIn GF U] [NativeLabel U] {β : Bound Ordinal.{2}}
