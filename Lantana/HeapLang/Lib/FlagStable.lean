@@ -47,8 +47,7 @@ instance flagTk_hasCode (l : Loc) (k : OblId) : HasCode S.level (flagTk (S := S)
   unfold flagTk; infer_instance
 
 /-- The content of the stable flag's always: the other half of the until, or `k` discharged and
-the flag `1` forever. It names the token: with the until written out, the search for the guarantee
-of the handle exceeds `synthInstance.maxSize` and loses the second disjunct. -/
+the flag `1` forever. -/
 abbrev flagInv (l : Loc) (k : OblId) : S.Code :=
   code(flagTk l k ∨ (Obl.discharged k ∗ alwaysI 0 valueN (l ↦ hl_val(#1))))
 
