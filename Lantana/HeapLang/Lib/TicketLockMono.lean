@@ -236,6 +236,82 @@ theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code)
 
 end Handles
 
+/-! ## The specifications
+
+Those of `TicketLock` over `monoCell`. -/
+
+section Specs
+variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
+  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
+  [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
+  [Component (GenMap MonoNat) S.Base]
+open Lantana.HeapLang.TicketLock (init acquire release delete lockToken)
+
+/-- `init`: the caller gets the alive token and the level `ℓ` of the lock, and makes the lock
+from the meaning of the protected resource; the mono cell is allocated at `0`. -/
+theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (D : OblIds) (G : S.Know),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) }}
+      hl(v(&init) #()) @ G ; i ; ⊤
+    l{{ (tl : Val) (γ : TicketLockName), RET tl; thCarriers i D ∗ (γ.γa ↪VAR ()) ∗
+        lockLevel γ.γc (.own 1) ℓ ∗
+        ∀ (E₁ : NSet Name) (R : S.Code), R.pred G -∗ |={E₁}=>m[G] isFairLock tl γ R }} := by
+  obtain ⟨μ, h⟩ := TicketLock.init_spec_with (S := S)
+  refine ⟨μ, fun ℓ i D G => ?_⟩
+  lwp_start
+  iintro Hpre HΦ
+  imod monoZ_alloc 0 (by omega) with ⟨%γm, Auth, #Lb⟩
+  lwp_apply h ℓ i D G $$ [$Hpre] with %tl %γ ⟨HT, HD, AL, CF, %next, Hnext, Hmk⟩
+  iapply HΦ $$ %tl %⟨γ, γm⟩
+  iframe HT HD AL CF
+  iintro %E₁ %R HR
+  ieval (rewrite [← Qp.half_add_half 1]) at Hnext
+  icases Hnext with ⟨Hnext, Hnext0⟩
+  imod nextGe_alloc γm next 0 $$ Lb [Auth Hnext0] with #NG
+  · iexists 0
+    iframe Auth
+    ileft
+    iexact Hnext0
+  unfold isFairLock
+  iapply Hmk $$ %(monoCell γm) %E₁ %R [Hnext] HR
+  isplitl [Hnext]
+  · iexact Hnext
+  · iexact NG
+
+/-- `release` serves the next ticket, as `TicketLock.release_spec_with`. -/
+theorem release_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (p : Parent) (K : OblIds)
+    (tl : Val) (γ : TicketLockName) (dq : DFrac) (κu : OblId) (R : S.Code)
+    {P : S.Know → S.iProp} [R.Means P] (G : S.Know),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜κu ∈ K⌝ ∗
+        oblKids κu ∅ ∗ lockToken γ κu ∗ P G ∗ (γ.γa ↪VAR{dq} ()) ∗ isFairLock tl γ R }}
+      hl(v(&release) v(&tl)) @ G ; i ; ⊤
+    l{{ RET hl_val(#()); thCarriers i (D.erase κu) ∗ Par.kids p (K.erase κu) ∗
+        (γ.γa ↪VAR{dq} ()) }} :=
+  TicketLock.release_spec_with.imp fun _ h i D p K tl γ => h (monoCell γ.γm) i D p K tl γ
+
+/-- `delete` serves the next ticket and frees both cells, as `TicketLock.delete_spec_with`. -/
+theorem delete_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (p : Parent) (K : OblIds)
+    (tl : Val) (γ : TicketLockName) (κu : OblId) (R : S.Code) {P : S.Know → S.iProp}
+    [R.Means P] (G : S.Know),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜κu ∈ K⌝ ∗
+        oblKids κu ∅ ∗ lockToken γ κu ∗ P G ∗ (γ.γa ↪VAR ()) ∗ isFairLock tl γ R }}
+      hl(v(&delete) v(&tl)) @ G ; i ; ⊤
+    l{{ RET hl_val(#()); thCarriers i (D.erase κu) ∗ Par.kids p (K.erase κu) ∗ P G }} :=
+  TicketLock.delete_spec_with.imp fun _ h i D p K tl γ => h (monoCell γ.γm) i D p K tl γ
+
+/-- `acquire` takes a ticket and waits, as `TicketLock.acquire_spec_with`. -/
+theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (D : OblIds) (tl : Val)
+    (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : S.Code) {P : S.Know → S.iProp}
+    [R.Means P] (G : S.Know),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓ.succ μ) ∗ thKids i D ∗
+        (γ.γa ↪VAR{dq₁} ()) ∗ lockLevel γ.γc dq₂ ℓ ∗ isFairLock tl γ R }}
+      hl(v(&acquire) v(&tl)) @ G ; i ; ⊤
+    l{{ (κu : OblId), RET hl_val(#()); ⌜κu ∉ D⌝ ∗ thCarriers i (D.insert κu) ∗
+        thKids i (D.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗ (γ.γa ↪VAR{dq₁} ()) ∗
+        lockLevel γ.γc dq₂ ℓ ∗ lockToken γ κu ∗ P G }} :=
+  TicketLock.acquire_spec_with.imp fun _ h m i D tl γ => h (monoCell γ.γm) m i D tl γ
+
+end Specs
+
 end Lantana.HeapLang.TicketLockMono
 
 end
