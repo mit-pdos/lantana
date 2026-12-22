@@ -22,8 +22,9 @@ paid from that fuel, and the argument decreases at each call. The cell (`cell`) 
 call of which is known. The calls of the task of a cell are known from the handle of the cell, by
 coinduction over every argument and bill at once (`task_known`); the program that runs what the
 cell holds runs and returns `unit` (`main_lwp`), and so does it from the cell alone, whose handle
-is allocated with the task stored in it (`main_lwp_alloc`). The theory of the live calls alone
-installs them and preserves fitting. -/
+is allocated with the task stored in it (`main_lwp_alloc`). A claim whose first step runs a known
+call is known (`Theory.known_of_knownRuns_triple`). The theory of the live calls alone installs
+them and preserves fitting. -/
 
 @[expose] public noncomputable section
 
@@ -209,6 +210,30 @@ example (t : Val) (n : Nat) (D : OblIds) :
   iframe Hp
   iintro %v ⟨-, HD⟩
   iapply mupd_intro
+  iexact HD
+
+/-! ## Linking within the theory -/
+
+/-- From the handle of the cell, a call of its task is known with a weaker postcondition by a
+claim whose first step runs the known call: a run of what is known. -/
+example (l n : Nat) (D : OblIds) :
+    (cell L l).handle ⊤ ⊢
+      T.known (Claim.inject (Code.tripleClaim (L := L) ⊤ (Exp.call (.task l) n)
+        (fun i => Code.ofProp iprop(thCarriers i D ∗ Obl.fuels D (cost n : Measure)))
+        (fun i (_ : Val) => Code.ofProp (thCarriers i D : iProp Base GF)))) := by
+  refine Theory.known_of_knownRuns_triple T fun G _ => ?_
+  iintro #H %i HP
+  iapply LCallSpec.glwp_call_le LCallSpec.le_union_left
+  iapply Theory.knownRuns_spec_of_known_triple (p := fun i =>
+    Code.ofProp iprop(thCarriers i D ∗ Obl.fuels D (cost n : Measure)))
+    (q := fun i v => Code.ofProp iprop(⌜v = .unit⌝ ∗ thCarriers i D))
+  isplitl []
+  · iapply task_known L T l n D $$ H
+  isplitr
+  · ipureintro
+    exact ⟨subset_refl, rfl⟩
+  iframe HP
+  iintro %v ⟨-, HD⟩
   iexact HD
 
 end Level

@@ -21,12 +21,14 @@ call part of what is known is consistent for the family frozen at it
 (`Theory.callsClaims_consistent`), so a known call runs as a plain weakest precondition against
 the ambient call specification alone, and no second knowledge is constructed. A first step that
 is a pure step is paid as every step is: with the thread's token of the pure step, one unit of
-fuel of its bill and its witness layers (`Theory.valid_of_pure_step_triple`). See
+fuel of its bill and its witness layers (`Theory.valid_of_pure_step_triple`). A claim whose calls
+are runs of the claims known in the theory (`Theory.knownRuns`), from its first step on, is known
+(`Theory.known_of_knownRuns_triple`): so the libraries of one theory are linked. See
 `docs/two-foundations.md` §5.
 
 ## Main statements
 `Theory.known_plain`, `Theory.known_lwp_triple`, `Theory.known_cofix_pure_step_triple`,
-`Theory.known_consequence_triple`, `glwp_run_triple` -/
+`Theory.known_of_knownRuns_triple`, `Theory.known_consequence_triple`, `glwp_run_triple` -/
 
 @[expose] public noncomputable section
 
@@ -469,6 +471,28 @@ theorem Theory.known_cofix_pure_step_triple [Inhabited State]
     P ⊢ T.known (Claim.inject (Code.tripleClaim E e p q)) :=
   T.known_cofix fun G hG hP =>
     (h G hG hP).trans (Theory.valid_of_pure_step_triple T hstep hkeep hng)
+
+variable {T} in
+/-- At a generated knowledge, a triple claim whose calls are those of `J` and runs of the claims
+known in `T` is valid when, at every thread, its precondition gives its weakest precondition, as
+`LClaims.valid_of_family_runOne`: what is known is valid at `G` and held by `G`. -/
+theorem Theory.Generated.valid_of_knownRuns_triple (hG : T.Generated G) :
+    (∀ i, (p i).pred G -∗ L.glwpAt G (Theory.knownRuns T G ∪ J) ⊥ ⊥ i E e
+      fun v => (q i v).pred G) ⊢
+      T.valid G (Claim.inject (Code.tripleClaim E e p q)) := by
+  rw [Theory.valid_call]
+  simp only [← Code.eval_callPre_tripleClaim G E e p q,
+    ← Code.eval_callPost_tripleClaim G E e p q]
+  exact LClaims.valid_of_family_runOne (A := callsClaims L G) (c := Code.tripleClaim E e p q)
+    (hG.known_inject_le_valid (callsValidity L J)) fun a => hG.known_le (Claim.inject a)
+
+/-- Introduction of a triple claim whose calls are those of `J` and runs of the claims known in
+`T`, a first step included: it links the libraries of one theory. -/
+theorem Theory.known_of_knownRuns_triple {P : iProp B GF}
+    (h : ∀ G, T.Generated G → P ⊢ ∀ i, (p i).pred G -∗
+      L.glwpAt G (Theory.knownRuns T G ∪ J) ⊥ ⊥ i E e fun v => (q i v).pred G) :
+    P ⊢ T.known (Claim.inject (Code.tripleClaim E e p q)) :=
+  T.known_intro fun G hG => (h G hG).trans (Theory.Generated.valid_of_knownRuns_triple hG)
 
 end Intro
 
