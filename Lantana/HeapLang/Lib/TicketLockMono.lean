@@ -363,7 +363,13 @@ theorem guar_lockInvAlive (G : S.Know) (γt γo γc γm : GName) (next curr : Lo
     inferInstance
   intro Q h
   obtain rfl := h.pred_eq.symm.trans h'.pred_eq
-  unfold lockInvAliveTrSpec
+  -- The pure fact of the invariant, against its bounds on `c`.
+  have (A B : Prop) (c n : Int) : IntoGuarAt S.bound (S.level.dec G) 1
+      iprop(⌜A ∧ B ∧ 0 ≤ c ∧ c ≤ n⌝) ⌜0 ≤ c ∧ c ≤ n⌝ₜ :=
+    ⟨guarAt_pure_weaken fun h => h.2.2⟩
+  unfold lockInvAliveTrSpec TicketLock.holderTrSpec
+  -- The existentials by the rules: under the binders of the ghost maps, the answer of the check
+  -- exceeds `synthInstance.maxSize`.
   iapply guarAt_exists
   iintro %n
   iapply guarAt_exists
@@ -372,17 +378,7 @@ theorem guar_lockInvAlive (G : S.Know) (γt γo γc γm : GName) (next curr : Lo
   iintro %tickets
   iapply guarAt_exists_ghost
   iintro %obls
-  iapply guarAt_sep
-  · iapply IntoGuarAt.into_guar
-  iapply guarAt_sep
-  · iapply IntoGuarAt.into_guar
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep
-  · iapply guarAt_pure_weaken
-    exact fun h => ⟨h.2.2.1, h.2.2.2⟩
-  iapply guarAt_sep_drop_left
-  iapply TicketLock.guar_holderSt G γt γo γc curr R c n
+  iapply IntoGuarAt.into_guar
 
 /-- The guarantee of the lock invariant at `monoCell`. -/
 theorem guar_lockInv [Component (GenMap (GhostVarR Unit)) S.Base] (G : S.Know)

@@ -72,17 +72,6 @@ the holders' finally; the handles at the level `2`. -/
 section Guarantee
 variable {S : Sig}
 
-theorem guar_holderSt [GhostMapIn Int TicketInfo IntMap S.Base]
-    [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
-    (G : S.Know) (γt γo γc : GName) (curr : Loc) (R : S.Code) (c n : Int) :
-    ∀ {Q : S.Know → S.iProp} [(holderSt γt γo γc curr R c n).Means Q],
-      ⊢ Q G ⊨ₜ[1][G] holderTrSpec curr c n := by
-  have h' : (holderSt γt γo γc curr R c n).Means _ := inferInstance
-  intro Q h
-  obtain rfl := h.pred_eq.symm.trans h'.pred_eq
-  unfold holderTrSpec
-  exact IntoGuarAt.into_guar
-
 theorem guar_lockInvAlive [GhostMapIn Int TicketInfo IntMap S.Base]
     [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
     (G : S.Know) (γt γo γc : GName) (next curr : Loc) (R : S.Code) :
