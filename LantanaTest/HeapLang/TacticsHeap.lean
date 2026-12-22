@@ -102,6 +102,20 @@ example (l : Loc) (v w : Val) (Φ : Val → iProp Base GF) :
   imodintro
   iapply H $$ HT Hl
 
+/-- A store of a literal written as a sum, bound by a pattern with a hole. -/
+example (l : Loc) (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(#l ← #(n + 1); #0) ∗ thCarriers i D ∗ Obl.fuels D 3 ∗ l ↦ hl_val(#n) ∗
+      (threadExpr i C hl(#0) -∗ l ↦ hl_val(#(n + 1)) -∗ Φ hl_val(#0))
+      ⊢ glwp β d J r g i E hl(#l ← #(n + 1); #0) Φ := by
+  iintro ⟨HT, HD, HF, Hl, H⟩
+  lwp_bind hl(#l ← _)
+  lwp_store
+  lwp_value
+  lwp_pures
+  lwp_value
+  imodintro
+  iapply H $$ HT Hl
+
 /-- An exchange returns the old value. -/
 example (l : Loc) (v w : Val) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(xchg(#l, v(&w))) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v ∗
@@ -116,7 +130,7 @@ example (l : Loc) (v w : Val) (Φ : Val → iProp Base GF) :
 /-- A fetch-and-add on an integer. -/
 example (l : Loc) (n : Int) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(faa(#l, #2)) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ hl_val(#n) ∗
-      (threadExpr i C hl(#n) -∗ l ↦ hl_val(#(n + 2 : Int)) -∗ Φ hl_val(#n))
+      (threadExpr i C hl(#n) -∗ l ↦ hl_val(#(n + 2)) -∗ Φ hl_val(#n))
       ⊢ glwp β d J r g i E hl(faa(#l, #2)) Φ := by
   iintro ⟨HT, HD, HF, Hl, H⟩
   lwp_faa
@@ -145,6 +159,33 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
   lwp_value
   imodintro
   iapply H $$ HT Hl
+
+/-! ## A step that observes a witness -/
+
+/-- A load in a context that observes the witness `k`: its layer is given, and its credit, or
+`k` discharged, comes back under the name of the pattern. -/
+example (l : Loc) (v : Val) (k : OblId) (ℓ : Layer) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l + #1) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗ l ↦ v ∗ Wit.layer k ℓ ∗
+      (threadExpr i C hl(&(Exp.ofVal v) + #1) -∗ Obl.fuels D 1 -∗
+        (Wit.cred k 1 ∨ Obl.discharged k) -∗ glwp β d J g g i E hl(&(Exp.ofVal v) + #1) Φ)
+      ⊢ glwp β d J r g i E hl(!#l + #1) Φ := by
+  iintro ⟨HT, HD, HF, Hl, #Wk, H⟩
+  lwp_load $$ Wk with Hc
+  iapply H $$ HT HF Hc
+
+/-- A store that observes the witness `k`, its credit taken apart by the pattern. -/
+example (l : Loc) (v w : Val) (k : OblId) (ℓ : Layer) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(#l ← v(&w)) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v ∗ Wit.layer k ℓ ∗
+      (Wit.cred k 1 -∗ Φ hl_val(#())) ∗ (Obl.discharged k -∗ Φ hl_val(#()))
+      ⊢ glwp β d J r g i E hl(#l ← v(&w)) Φ := by
+  iintro ⟨HT, HD, HF, Hl, #Wk, Hc, Hd⟩
+  lwp_store $$ Wk with (Hk | #Hk)
+  · lwp_value
+    imodintro
+    iapply Hc $$ Hk
+  · lwp_value
+    imodintro
+    iapply Hd $$ Hk
 
 /-! ## Allocation -/
 
@@ -326,8 +367,8 @@ def counter : Val := hl_val(rec loop x := loop (x + #1))
 /-- `lwp_rec` unfolds the name to find the call, and keeps it in the body. -/
 example (n : Int) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(v(&counter) #n) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
-      (threadExpr i C hl(v(&counter) #(n + 1 : Int)) -∗
-        glwp β d J g g i E hl(v(&counter) #(n + 1 : Int)) Φ)
+      (threadExpr i C hl(v(&counter) #(n + 1)) -∗
+        glwp β d J g g i E hl(v(&counter) #(n + 1)) Φ)
       ⊢ glwp β d J r g i E hl(v(&counter) #n) Φ := by
   iintro ⟨HT, HD, HF, H⟩
   lwp_rec
@@ -404,8 +445,8 @@ example (n : Int) (l : Loc) (Φ : Val → iProp Base GF) :
     threadExpr i C hl((#6 * #7, #7 / #2, #n * #2, #true ||| #false, #l +ₗ #1, -#3)) ∗
       thCarriers i D ∗ Obl.fuels D 11 ∗
       (threadExpr i C
-          hl(v((#42, #3, #(n * 2 : Int), #true, #(l + (1 : Int)), #(-3 : Int)))) -∗
-        Φ hl_val((#42, #3, #(n * 2 : Int), #true, #(l + (1 : Int)), #(-3 : Int))))
+          hl(v((#42, #3, #(n * 2), #true, #(l + (1 : Int)), #(-3 : Int)))) -∗
+        Φ hl_val((#42, #3, #(n * 2), #true, #(l + (1 : Int)), #(-3 : Int))))
       ⊢ glwp β d J r g i E hl((#6 * #7, #7 / #2, #n * #2, #true ||| #false, #l +ₗ #1, -#3)) Φ := by
   iintro ⟨HT, HD, HF, H⟩
   lwp_pures
@@ -470,6 +511,25 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(!#l) ∗ thCarriers i D ∗ Obl.fuels D 1 ⊢ glwp β d J r g i E hl(!#l) Φ := by
   iintro ⟨HT, HD, HF⟩
   lwp_load
+
+/-- error: lwp_load: no hypothesis Wk (the layer of the witness) -/
+#guard_msgs in
+example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v ⊢
+      glwp β d J r g i E hl(!#l) Φ := by
+  iintro ⟨HT, HD, HF, Hl⟩
+  lwp_load $$ Wk with Hc
+
+/--
+error: lwp_load: the hypothesis Hl is not the layer Wit.layer _ _ of a witness:
+  l ↦ v
+-/
+#guard_msgs in
+example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v ⊢
+      glwp β d J r g i E hl(!#l) Φ := by
+  iintro ⟨HT, HD, HF, Hl⟩
+  lwp_load $$ Hl with Hc
 
 /-- error: lwp_store: the points-to Hl of l is at the fraction DFrac.own
   q: a write needs the whole points-to l ↦ _ in the spatial context -/

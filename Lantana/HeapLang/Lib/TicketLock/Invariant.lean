@@ -52,9 +52,6 @@ def release : Val := hl_val(λ lnc, let curr := snd(lnc); curr ← !curr + #1)
 def delete : Val := hl_val(λ lnc, let next := fst(lnc); let curr := snd(lnc);
   curr ← !curr + #1; free(next); free(curr))
 
-/-- The integer `n` as a value. -/
-abbrev vz (n : Int) : Val := .lit (.int n)
-
 /-- The lock `(next, curr)`. -/
 abbrev vLock (next curr : Loc) : Val := hl_val((#next, #curr))
 
@@ -105,11 +102,11 @@ structure NextCell (S : Sig) where
   /-- Inside the lock invariant, the part opens to `next ↦ n` for `faa` and closes at
   `n + 1`. -/
   faa (G : S.Know) (next : Loc) (n : Int) :
-    own next n ⊢ |={⊤ \ ↑invN, ∅}=>m[G] next ↦ vz n ∗
-      (next ↦ vz (n + 1) ={∅, ⊤ \ ↑invN}=∗m[G] own next (n + 1))
+    own next n ⊢ |={⊤ \ ↑invN, ∅}=>m[G] next ↦ hl_val(#n) ∗
+      (next ↦ hl_val(#(n + 1)) ={∅, ⊤ \ ↑invN}=∗m[G] own next (n + 1))
   /-- After the lock is deleted, the part opens to `next ↦ n` for `free`. -/
   free (G : S.Know) (next : Loc) (n : Int) :
-    own next n ⊢ |={⊤, ∅}=>m[G] next ↦ vz n ∗
+    own next n ⊢ |={⊤, ∅}=>m[G] next ↦ hl_val(#n) ∗
       (pointsTo next (DFrac.own 1) (none : Option Val) ={∅, ⊤}=∗m[G] True)
 
 attribute [instance] NextCell.own_hasCode
@@ -119,7 +116,7 @@ variable {S : Sig}
 
 /-- The lock invariant keeps `next ↦ n`. -/
 abbrev NextCell.pointsTo : NextCell S where
-  own next n := next ↦ vz n
+  own next n := next ↦ hl_val(#n)
   own_hasCode _ _ := inferInstance
   faa G _ _ := by
     iintro H
@@ -146,7 +143,7 @@ abbrev NextCell.pointsTo : NextCell S where
 /-- The holder's part of `curr` after its release, and the lock's resource: what the holder's
 finally promises. -/
 abbrev released (curr : Loc) (c : Int) (R : S.Code) : S.Code :=
-  code(curr ↦{.own Qp.threeQuarters} vz (c + 1) ∗ R)
+  code(curr ↦{.own Qp.threeQuarters} hl_val(#(c + 1)) ∗ R)
 
 /-- The lock token's invariant: nobody holds the lock (the full ghost variable), or the holder of
 ticket `c + 1` (half of the variable) with its part of `curr` and its unlock obligation `κ`, to
@@ -156,7 +153,7 @@ abbrev lockTokenInv [Component (GenMap (GhostVarR Int)) S.Base]
     S.Code :=
   code(∃ c : Int, (γk ↪VAR c) ∨
     (∃ κ : OblId, (γk ↪VAR{.own (Qp.half 1)} c) ∗
-      curr ↦{.own Qp.threeQuarters} vz c ∗ (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
+      curr ↦{.own Qp.threeQuarters} hl_val(#c) ∗ (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
       finallyI 0 eventuallyN κ (Qp.half 1) (released curr c R)))
 
 /-- The state of ticket `t` when `c` is served and `n` was taken last: served (with its unlock
@@ -183,14 +180,14 @@ abbrev nextOwner [GhostMapIn Int TicketInfo IntMap S.Base] (γt : GName) (curr :
   code(∃ (g : OblId) (μ : Measure),
     (γt ↪◯MAP[c + 1]{.own (Qp.half 1)} (some (g, ℓ, μ) : TicketInfo)) ∗
     finallyI 0 eventuallyN κ (Qp.half 1) (released curr c R) ∗ oblKids g {κ} ∗ oblKids κ ∅ ∗
-    Obl.fuel κ ℓ μ ∗ curr ↦{.own Qp.threeQuarters} vz c ∗ R)
+    Obl.fuel κ ℓ μ ∗ curr ↦{.own Qp.threeQuarters} hl_val(#c) ∗ R)
 
 /-- The lock is free (`c = n`), or ticket `c + 1` holds it or is about to, with its unlock
 obligation `κ`. -/
 abbrev holderSt [GhostMapIn Int TicketInfo IntMap S.Base]
     [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
     (γt γo γc : GName) (curr : Loc) (R : S.Code) (c n : Int) : S.Code :=
-  code((⌜c = n⌝ ∗ curr ↦{.own Qp.threeQuarters} vz c ∗ R) ∨
+  code((⌜c = n⌝ ∗ curr ↦{.own Qp.threeQuarters} hl_val(#c) ∗ R) ∨
     (⌜c < n⌝ ∗ ∃ (ℓ : Layer) (κ : OblId), lockLevelLb γc ℓ ∗ Wit.layer κ ℓ ∗
       (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
       finallyI 0 eventuallyN κ (Qp.half 1) (released curr c R) ∗
@@ -202,7 +199,7 @@ abbrev lockInvAlive [GhostMapIn Int TicketInfo IntMap S.Base]
     [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
     (X : NextCell S) (γt γo γc : GName) (next curr : Loc) (R : S.Code) : S.Code :=
   code(∃ (n c : Int) (tickets : IntMap TicketInfo) (obls : IntMap (Option OblId)),
-    X.own next n ∗ curr ↦{.own Qp.quarter} vz c ∗ (γt ↪●MAP tickets) ∗
+    X.own next n ∗ curr ↦{.own Qp.quarter} hl_val(#c) ∗ (γt ↪●MAP tickets) ∗
     (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
       (∀ t, (get? obls t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧ 0 ≤ c ∧ c ≤ n⌝ ∗

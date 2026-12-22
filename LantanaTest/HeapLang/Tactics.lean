@@ -151,6 +151,32 @@ example (Φ : Val → iProp Base GF) :
   iapply glwp_value
   iapply H $$ HT
 
+/-- A comparison of a value with itself, the value not closed, and the conditional on it. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n = #n then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) ⊢
+      glwp β d J r g i E hl(if #n = #n then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- A literal written as a sum with a variable, as the sum prints. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(#(n + 1) + #1) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
+      (threadExpr i C hl(#(n + 1 + 1)) -∗ Φ hl_val(#(n + 1 + 1))) ⊢
+      glwp β d J r g i E hl(#(n + 1) + #1) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- A literal written with a constructor is the literal of the coerced value. -/
+example (l : Loc) (k : Int) (b : Bool) :
+    hl_val(#(.loc l)) = hl_val(#l) ∧ hl_val(#(.int k)) = hl_val(#k) ∧
+      hl_val(#(.bool b)) = hl_val(#b) ∧ hl_val(#(.unit)) = hl_val(#()) :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
 /-- With the fuel of the four steps before it only, `lwp_pures` stops before the recursive
 call. -/
 example (Φ : Val → iProp Base GF) :
@@ -198,6 +224,19 @@ example (Φ : Val → iProp Base GF) :
   lwp_pure HT HD HF
   iapply glwp_value
   lwp_pure
+  iapply H $$ HT
+
+/-- A subexpression written with holes: the first in evaluation position, from the outside, that
+unifies with it. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl((if #true then #n else #2) + #3) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
+      (threadExpr i C hl(#n + #3) -∗ glwp β d J g g i E hl(#n + #3) Φ)
+      ⊢ plwp β d J g i E hl((if #true then #n else #2) + #3) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_bind hl(if _ then _ else _)
+  lwp_pure
+  iapply glwp_value
+  lwp_expr_simp
   iapply H $$ HT
 
 /-- The bind of the whole expression changes nothing. -/
@@ -344,6 +383,18 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(!#l + #1) ⊢ glwp β d J r g i E hl(!#l + #1) Φ := by
   iintro HT
   lwp_bind hl(!#l + #2)
+
+/--
+error: lwp_bind: no subexpression
+  hl(_ ← _)
+in evaluation position in
+  hl((!#l + #1))
+-/
+#guard_msgs in
+example (l : Loc) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l + #1) ⊢ glwp β d J r g i E hl(!#l + #1) Φ := by
+  iintro HT
+  lwp_bind hl(_ ← _)
 
 /-- error: lwp_expr_simp: no progress -/
 #guard_msgs in

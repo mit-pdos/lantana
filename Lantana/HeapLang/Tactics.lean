@@ -23,14 +23,15 @@ and a plain goal stays plain.
 * `lwp_pures`: `lwp_pure` until the expression is a value, has no one-step pure redex, has one
   whose pure condition `trivial` and `decide` do not prove, or has no fuel left for it; it fails
   if it takes no step.
-* `lwp_bind e`, `lwp_bind e H`: focus on the subexpression `e` in evaluation position; the token
-  `H` follows it into the context, `threadExpr i (K ++ C) e`. At `r = ⊥` and `e` not a value the
-  continuation is at `g g` (`tac_lwp_bind_guarded`).
+* `lwp_bind e`, `lwp_bind e H`: focus on the subexpression `e` in evaluation position, the first
+  from the outside that unifies with `e` if `e` has holes; the token `H` follows it into the
+  context, `threadExpr i (K ++ C) e`. At `r = ⊥` and `e` not a value the continuation is at
+  `g g` (`tac_lwp_bind_guarded`).
 * `lwp_expr_simp`: computes the substitutions, the contexts, the negations, the comparisons of
-  closed values, the decided propositions, the results of the operations of HeapLang on literals
-  and the arithmetic of integer literals, in the goal and in the context; a token whose
-  expression returned to a value leaves the context of its bind (`threadExpr_append_ofVal`), so
-  that it is in step with the goal again.
+  closed values and of a value with itself, the decided propositions, the results of the
+  operations of HeapLang on literals and the arithmetic of integer literals, in the goal and in
+  the context; a token whose expression returned to a value leaves the context of its bind
+  (`threadExpr_append_ofVal`), so that it is in step with the goal again.
 
 The redex is found by instance search (`PureExecCtx`, `Lantana/HeapLang/TacticLemmas.lean`). The
 driver `evalStep find run` and its repetition `evalPures find run` take the search of the payer
@@ -38,8 +39,8 @@ of a step (`find`) and the step itself (`run`) as parameters: here the token, th
 fuel (`findStepHyps`, `runStep`).
 
 ## Main statements
-`lwpGoal?`, `findToken`, `findBill`, `findStepHyps`, `stepView`, `evalStep`, `evalPures`, the
-tactics `lwp_pure`, `lwp_pures`, `lwp_bind`, `lwp_expr_simp` -/
+`lwpGoal?`, `findToken`, `findBill`, `findStepHyps`, `evalPath`, `stepView`, `evalStep`,
+`evalPures`, the tactics `lwp_pure`, `lwp_pures`, `lwp_bind`, `lwp_expr_simp` -/
 
 @[expose] public section
 
@@ -64,7 +65,8 @@ macro "lwp_expr_simp_eval" : tactic =>
   `(tactic| simp (config := {decide := true}) only
       [Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte, EctxItemLanguage.fill_append,
         EctxItemLanguage.fill_nil, EctxItemLanguage.fill_cons, fillItem_eq, ECtxItem.fill,
-        Bool.not_true, Bool.not_false, reduceValBEq, _root_.decide_true, _root_.decide_false,
+        Bool.not_true, Bool.not_false, reduceValBEq, beq_self_eq_true, _root_.decide_true,
+        _root_.decide_false,
         UnOp.eval, BinOp.getD_eval_int, BinOp.getD_eval_bool, BinOp.getD_eval_loc,
         BinOp.evalInt, BinOp.evalBool, BinOp.evalLoc, Option.map_eq_map, Option.map_some,
         Option.getD_some, Bool.true_and, Bool.false_and, Bool.true_or, Bool.false_or,
@@ -201,6 +203,28 @@ def isValExp (e : Expr) : MetaM Bool :=
 def notValue (e : Expr) : MetaM Bool := withNewMCtxDepth do
   let none ← mkAppOptM ``Option.none #[mkConst ``Val]
   try isDefEq (← mkAppM ``Iris.ProgramLogic.ToVal.toVal #[e]) none catch _ => pure false
+
+/-- The subexpressions of `e` in evaluation position, from `e` inwards: below a node, its argument
+that the contexts of `InCtx` reach, the rightmost one that is not a value. -/
+partial def evalPath (e : Expr) : MetaM (List Expr) := do
+  let e := (← instantiateMVars e).consumeMData
+  let some c := e.getAppFn.constName? | return [e]
+  let a := e.getAppArgs
+  let order : List Expr :=
+    if c == ``Exp.app && a.size == 2 then [a[1]!, a[0]!]
+    else if c == ``Exp.unop && a.size == 2 then [a[1]!]
+    else if c == ``Exp.binop && a.size == 3 then [a[2]!, a[1]!]
+    else if (c == ``Exp.if || c == ``Exp.case) && a.size == 3 then [a[0]!]
+    else if (c == ``Exp.pair || c == ``Exp.allocN || c == ``Exp.store || c == ``Exp.xchg ||
+        c == ``Exp.faa) && a.size == 2 then [a[1]!, a[0]!]
+    else if (c == ``Exp.fst || c == ``Exp.snd || c == ``Exp.injL || c == ``Exp.injR ||
+        c == ``Exp.free || c == ``Exp.load) && a.size == 1 then [a[0]!]
+    else if c == ``Exp.cmpXchg && a.size == 3 then [a[2]!, a[1]!, a[0]!]
+    else if c == ``Exp.label && a.size == 2 then [a[1]!]
+    else []
+  match ← order.findM? fun x => return !(← isValExp x) with
+  | some x => return e :: (← evalPath x)
+  | none => return [e]
 
 /-- `e` has something for `lwp_expr_simp` to compute: a substitution, a context, a negation, a
 comparison, a `decide`, an arithmetic operation or the result of an operation of HeapLang. -/
@@ -417,7 +441,8 @@ evaluation position, `e₀ = fill K e` (`InCtx`); the token `H : threadExpr i C 
 `H : threadExpr i (K ++ C) e`, and the goal `glwp β d J r g i E e Ψ` with the continuation
 `Ψ v = glwp β d J r g i E (fill K v) Φ`. At `r = ⊥` and `e` not a value, the continuation is at
 `g g` and `e` at `⊥ g` (`tac_lwp_bind_guarded`); `e` is not a value when `toVal e = none` holds
-by unfolding. At `K = []` nothing changes. `lwp_bind e`
+by unfolding. At `K = []` nothing changes. `e` may have holes `_`: it is then the first
+subexpression in evaluation position, from the outside, that unifies with `e`. `lwp_bind e`
 finds the token of the goal's thread and expression. -/
 syntax (name := lwpBind) "lwp_bind" ppSpace colGt term:max (ppSpace colGt ident)? : tactic
 
@@ -426,8 +451,15 @@ elab_rules : tactic
     let tac := "lwp_bind"
     let some g ← lwpGoal? (← getMainTarget)
       | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
-    let e' ← Term.withoutErrToSorry <| Term.elabTermEnsuringType e (mkConst ``Exp)
-    let e' ← instantiateMVars e'
+    let e' ← Term.withoutErrToSorry do
+      let e' ← Term.elabTermEnsuringType e (mkConst ``Exp)
+      Term.synthesizeSyntheticMVarsNoPostponing
+      instantiateMVars e'
+    let e' ← if !e'.hasExprMVar then pure e' else
+      let some e' ← (← evalPath g.e).findM? fun sub => commitWhen (isDefEq e' sub)
+        | throwError "{tac}: no subexpression{indentD e}\nin evaluation position \
+            in{indentExpr g.e}"
+      pure e'
     let H ← match H with
       | some H => pure H
       | none => pure (mkIdent (← findToken tac g.ig.hyps g.i g.e).1)

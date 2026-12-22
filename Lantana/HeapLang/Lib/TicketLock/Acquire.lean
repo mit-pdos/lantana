@@ -80,7 +80,7 @@ theorem acquire_end (i : ThreadId) (D : OblIds) (γ : TicketLockName) (dq₁ dq�
         (γ.γo ↪◯MAP[my + 1]{.discard} some κu) ∗ (γ.γa ↪VAR{dq₁} ()) ∗
         lockLevel γ.γc dq₂ ℓ ∗ thCarriers i (D.insert gu) ∗ thKids i (D.insert gu) ∗
         oblKids gu {κu} ∗ Obl.assigned gu 1 ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗
-        curr ↦{.own Qp.threeQuarters} vz my ∗ P G ∗
+        curr ↦{.own Qp.threeQuarters} hl_val(#my) ∗ P G ∗
         finallyI 0 eventuallyN κu (Qp.half 1) (released curr my R) }}
       hl(#()) @ G ; i ; ⊤
     l{{ (κu' : OblId), RET hl_val(#()); acqPost i D γ dq₁ dq₂ ℓ m (P G) κu' }} := by
@@ -135,7 +135,7 @@ theorem acquire_mine (i : ThreadId) (D : OblIds) (γ : TicketLockName) (dq₁ dq
         (γ.γo ↪◯MAP[my + 1]{.discard} some κu) ∗ (γ.γa ↪VAR{dq₁} ()) ∗
         lockLevel γ.γc dq₂ ℓ ∗ thCarriers i (D.insert gu) ∗ Obl.fuels (D.insert gu) 4 ∗
         thKids i (D.insert gu) ∗ oblKids gu {κu} ∗ Obl.assigned gu 1 ∗ oblKids κu ∅ ∗
-        Obl.fuel κu ℓ m ∗ curr ↦{.own Qp.threeQuarters} vz my ∗ P G ∗
+        Obl.fuel κu ℓ m ∗ curr ↦{.own Qp.threeQuarters} hl_val(#my) ∗ P G ∗
         finallyI 0 eventuallyN κu (Qp.half 1) (released curr my R) }}
       hl(v(&(loopV curr my)) #()) @ G ; i ; ⊤
     l{{ (κu' : OblId), RET hl_val(#()); acqPost i D γ dq₁ dq₂ ℓ m (P G) κu' }} := by
@@ -143,8 +143,6 @@ theorem acquire_mine (i : ThreadId) (D : OblIds) (γ : TicketLockName) (dq₁ dq
   iintro ⟨#ITK, #GMEt, #GMEo, AL, CF, HD, HF, HK, Kgu, Agu, Kk, Of, PtrCurr0, HR, HE0⟩ HΦ
   lwp_pures
   lwp_load
-  lwp_pures
-  rw [beq_self_eq_true]
   lwp_pures
   iapply acquire_end i D γ dq₁ dq₂ ℓ m curr R G my gu κu hgu C $$
     [HT AL CF HD HK Kgu Agu Kk Of PtrCurr0 HR HE0] HΦ
@@ -203,12 +201,8 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
   · iexfalso
     iapply ghostVar_full_false $$ [AL Hdel]
     iframe AL Hdel
-  icases Obl.fuels_add_nat (D.insert gu) (m₁ := 1) (m₂ := 2) rfl $$ HF with ⟨HF1, HF⟩
-  ihave Hpre := stepPre_wit i (D.insert gu) κ ℓ₀ $$ HD HF1 Wl0
-  iapply glwp_mupd
-  lwp_apply glwp_load curr (DFrac.own Qp.quarter) (vz c) $$ [$Hpre $PtrCurr] with
-    ⟨HT, ⟨HD, HW⟩, PtrCurr⟩
-  ihave Wc := Wit.creds_singleton κ $$ HW
+  lwp_load $$ Wl0 with Wc
+  lwp_value
   icombine GMAt GMEt0 gives %hlt
   have hmy := (Domt (my + 1)).mp (by simp [hlt])
   by_cases hc : c = my
@@ -246,8 +240,6 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
           iright
           iexact GMEt
       imodintro
-      lwp_pures
-      rw [beq_self_eq_true]
       lwp_pures
       iapply acquire_end i D γ dq₁ dq₂ ℓ m curr R G my gu κu hgu C $$
         [HT AL CF HD HK Gg Agu Kk Of PtrCurr0 HR HE] HΦ
@@ -289,7 +281,7 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
     · iframe GMAt GMEt
     icases ghostMapElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     have hDomt' := dom_insert_same Domt hmy (some (gu', ℓ, m) : TicketInfo)
-    have hne : (vz c == vz my) = false := by simpa [vz] using hc
+    have hne : (hl_val(#c) == hl_val(#my)) = false := by simpa using hc
     icases Wc with (Wc | #Dκ)
     · -- A credit of `κ`: the next iteration, by witness induction.
       imodintro

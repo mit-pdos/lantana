@@ -277,11 +277,11 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (l : Loc) 
       lwp_bind hl(!#l)
       iinv HA with (Hinv | ⟨#Hd, Hl⟩) Hclose
       · imod Level.untilI_acc (G := G) (E := ⊤ \ ↑alwaysN) $$ Hinv with ⟨Hl, Hucl⟩
-        icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 3) rfl $$ HF with ⟨HF1, HF⟩
-        ihave Hpre := stepPre_wit i D k ℓ $$ HD HF1 Wk
-        lwp_apply glwp_load l (DFrac.own 1) hl_val(#0) $$ [$Hpre $Hl] with ⟨HT, ⟨HD, HW⟩, Hl⟩
+        lwp_load $$ Wk with HW
+        lwp_value
+        imodintro
         imod Hucl $$ Hl with Hu
-        icases Wit.creds_singleton k $$ HW with (Hc | #Hd)
+        icases HW with (Hc | #Hd)
         rotate_left
         · iexfalso
           iapply Level.untilI_discharged_false $$ Hu Hd

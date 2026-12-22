@@ -36,7 +36,7 @@ theorem lockToken_exchange {G : S.Know} {E : NSet Name} (γ : TicketLockName) (c
     (R : S.Code) (κu : OblId) (c : Int) (hE : ↑tokenN ⊆ E := by solve_ndisj) :
     alwaysI 1 tokenN (lockTokenInv γ.γo γ.γk curr R) ⊢
       (γ.γk ↪VAR{.own (Qp.half 1)} c) -∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu) -∗
-      |={E}=>[G] curr ↦{.own Qp.threeQuarters} vz c ∗
+      |={E}=>[G] curr ↦{.own Qp.threeQuarters} hl_val(#c) ∗
         finallyI 0 eventuallyN κu (Qp.half 1) (released curr c R) := by
   iintro #ITK GV #GMEo
   imod Level.alwaysI_acc (G := G) hE $$ ITK with ⟨H, Hclose⟩
@@ -69,7 +69,7 @@ theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (D :
     l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) }}
       hl(v(&init) #()) @ G ; i ; ⊤
     l{{ (tl : Val) (γ : TicketLockName), RET tl; thCarriers i D ∗ (γ.γa ↪VAR ()) ∗
-        lockLevel γ.γc (.own 1) ℓ ∗ ∃ next : Loc, next ↦ vz 0 ∗
+        lockLevel γ.γc (.own 1) ℓ ∗ ∃ next : Loc, next ↦ hl_val(#0) ∗
         ∀ (X : NextCell S) (E₁ : NSet Name) (R : S.Code),
           X.own next 0 -∗ R.pred G -∗ |={E₁}=>m[G] isFairLockWith X tl γ R }} := by
   refine ⟨10, fun ℓ i D G => ?_⟩
@@ -180,7 +180,7 @@ theorem release_spec_with : ∃ μ : Measure, ∀ (X : NextCell S) (i : ThreadId
     iframe AL Hdel
   ihave %h := pointsTo_agree $$ [PtrCurr PtrCurr0]
   · iframe PtrCurr PtrCurr0
-  obtain rfl : c' = c := by simpa [vz] using h
+  obtain rfl : c' = c := by simpa using h
   icombine PtrCurr PtrCurr0 as PtrCurr
   ieval (rewrite [Qp.quarter_add_threeQuarters]) at PtrCurr
   ihave %hlt := ghostMap_lookup $$ [GMAt]
@@ -317,7 +317,7 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell S) (i : ThreadId)
   imod lockToken_exchange γ curr R κu c $$ ITK GV GMEo with ⟨PtrCurr0, GEku⟩
   lwp_load
   lwp_pures
-  lwp_bind hl(#curr ← #((c + 1 : Int)))
+  lwp_bind hl(#curr ← _)
   iinv INV with (Hdel | ⟨%n, %c', %tickets, %obls, Next, PtrCurr, GMAt, GMAo,
     %⟨Domt, Domo, hc0, hcn⟩, HMt, Hc⟩) Hclose
   · iexfalso
@@ -325,7 +325,7 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell S) (i : ThreadId)
     iframe AL Hdel
   ihave %h := pointsTo_agree $$ [PtrCurr PtrCurr0]
   · iframe PtrCurr PtrCurr0
-  obtain rfl : c' = c := by simpa [vz] using h
+  obtain rfl : c' = c := by simpa using h
   icombine PtrCurr PtrCurr0 as PtrCurr
   ieval (rewrite [Qp.quarter_add_threeQuarters]) at PtrCurr
   ihave %hlt := ghostMap_lookup $$ [GMAt]

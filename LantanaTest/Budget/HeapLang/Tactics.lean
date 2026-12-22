@@ -372,7 +372,7 @@ store. -/
 theorem incr_spec (L : Layer) (i : ThreadId) (D : OblIds) (l : Loc) (n : Int) :
     l{{ thCarriers i D ∗ Budget.unit D L incrDepth ∗ l ↦ hl_val(#n) }}
       hl(v(&incr) #l) @ i
-    l{{ RET hl_val(#()); thCarriers i D ∗ l ↦ hl_val(#(n + 1 : Int)) }} := by
+    l{{ RET hl_val(#()); thCarriers i D ∗ l ↦ hl_val(#(n + 1)) }} := by
   lwp_start
   iintro ⟨HD, HB, Hl⟩ HΦ
   imod Budget.enter $$ HB with HGas
@@ -398,7 +398,7 @@ abbrev incrTwiceDepth : Depth := Depth.above [incrDepth]
 theorem incrTwice_spec (L : Layer) (i : ThreadId) (D : OblIds) (l : Loc) (n : Int) :
     l{{ thCarriers i D ∗ Budget.unit D L incrTwiceDepth ∗ l ↦ hl_val(#n) }}
       hl(v(&incrTwice) #l) @ i
-    l{{ RET hl_val(#()); thCarriers i D ∗ l ↦ hl_val(#(n + 1 + 1 : Int)) }} := by
+    l{{ RET hl_val(#()); thCarriers i D ∗ l ↦ hl_val(#(n + 1 + 1)) }} := by
   lwp_start
   iintro ⟨HD, HB, Hl⟩ HΦ
   imod Budget.enter $$ HB with HGas
@@ -463,7 +463,7 @@ union, or those of S for S.erase k or S \ K
 example (i : ThreadId) (D : OblIds) (L : Layer) (l : Loc) (n : Int) :
     l{{ thCarriers i D ∗ Budget.unit D L incrTwiceDepth ∗ l ↦ hl_val(#n) }}
       hl(v(&incrTwice) #l) @ i
-    l{{ RET hl_val(#()); thCarriers i D ∗ l ↦ hl_val(#(n + 1 + 1 : Int)) }} := by
+    l{{ RET hl_val(#()); thCarriers i D ∗ l ↦ hl_val(#(n + 1 + 1)) }} := by
   lwp_start
   iintro ⟨HD, HB, Hl⟩ HΦ
   gas_unit HU : incrDepth
