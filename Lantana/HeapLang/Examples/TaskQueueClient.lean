@@ -113,10 +113,8 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
   icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, Fs⟩
   ihave HF := Obl.fuels_init D 20 1 $$ HF
   lwp_expr_simp
-  lwp_pures
   by_cases hn : n ≤ 0
-  · rw [decide_eq_true hn]
-    lwp_pures
+  · lwp_pures [hn]
     imod Obl.fuel_layer_mono_set D (ℓ₁ := 0) μs (Ordinal.zero_le _) $$ Fs with Fs
     lwp_apply hset i D x k ℓf p K' $$ [$HD $Fs $HP $Kk $Htk $Hflag] with ⟨HT, HD, HP, -⟩
     · ipureintro
@@ -125,8 +123,7 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
     iframe HT HKi HD
     rw [← OblIds.erase_eq_diff]
     iexact HP
-  rw [decide_eq_false hn]
-  lwp_pures
+  lwp_pures [hn]
   have hn' : n.toNat = 1 + (n - 1).toNat := by omega
   icases (Obl.fuel_add_nat k ℓf hn').1 $$ Fk with ⟨Fk1, Fk⟩
   ihave Hrun := hself (n - 1) $$ [Fk Htk Kk]

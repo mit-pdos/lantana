@@ -103,9 +103,7 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (f : S
         ihave Fs := (BigSepM.bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 lm.2) D
           ((0 : Layer), (4 : Measure))).1 $$ Fs
         have hn0 : n ≠ 0 := mt (hg n).2 hn
-        lwp_pures
-        rw [show (hl_val(#(n : Int)) == hl_val(#0)) = false by simp [hn0]]
-        lwp_pures
+        lwp_pures [hn0]
         iapply HP $$ Hc HT HD Fs HΦ
     · iexact HP
   iapply HP $$ Hc HT HD HF HΦ

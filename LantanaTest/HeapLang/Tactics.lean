@@ -198,6 +198,56 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
   lwp_pures
   iapply H $$ HT
 
+/-- Without facts, `lwp_pures` stops at a conditional on a comparison of open values. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(if #(decide (n ≤ 0)) then #1 else #2) -∗
+        glwp β d J g g i E hl(if #(decide (n ≤ 0)) then #1 else #2) Φ)
+      ⊢ glwp β d J r g i E hl(if #n ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply H $$ HT
+
+/-- `lwp_pures [hn]` decides `n ≤ 0` by the fact `hn` and goes on with the branch. -/
+example (n : Int) (hn : n ≤ 0) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) ⊢
+      glwp β d J r g i E hl(if #n ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [hn]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- With the negation, the other branch; a fact may be any term. -/
+example (n : Int) (hn : 0 < n) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #n - #1) ∗ thCarriers i D ∗ Obl.fuels D 3 ∗
+      (threadExpr i C hl(#(n - 1)) -∗ Φ hl_val(#(n - 1))) ⊢
+      glwp β d J r g i E hl(if #n ≤ #0 then #1 else #n - #1) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [(by omega : ¬ n ≤ 0)]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- Equalities of open values, decided by `x ≠ y` and by `x = y`, one after the other. -/
+example (a b c : Int) (hab : a ≠ b) (hbc : b = c) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #a = #b then #1 else if #b = #c then #2 else #3) ∗ thCarriers i D ∗
+      Obl.fuels D 4 ∗ (threadExpr i C hl(#2) -∗ Φ hl_val(#2)) ⊢
+      glwp β d J r g i E hl(if #a = #b then #1 else if #b = #c then #2 else #3) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [hab, hbc]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- A comparison that the facts do not decide stays, and `lwp_pures` stops at it. -/
+example (m : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #m ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(if #(decide (m ≤ 0)) then #1 else #2) -∗
+        glwp β d J g g i E hl(if #(decide (m ≤ 0)) then #1 else #2) Φ)
+      ⊢ glwp β d J r g i E hl(if #m ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures [Int.le_refl 0]
+  iapply H $$ HT
+
 /-! ## `lwp_bind` -/
 
 /-- At `r = ⊥` the bind of an expression that is not a value is guarded: the continuation is at

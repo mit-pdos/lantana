@@ -281,7 +281,6 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
     · iframe GMAt GMEt
     icases ghostMapElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     have hDomt' := dom_insert_same Domt hmy (some (gu', ℓ, m) : TicketInfo)
-    have hne : (hl_val(#c) == hl_val(#my)) = false := by simpa using hc
     icases Wc with (Wc | #Dκ)
     · -- A credit of `κ`: the next iteration, by witness induction.
       imodintro
@@ -296,9 +295,7 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
         iframe HMt
         iapply ticketSt_queued γ.γt γ.γo γ.γc gu' ℓ m h $$ GMEt GMEo1 CFl Kgu' Wgu'
       imodintro
-      lwp_pures
-      rw [hne]
-      lwp_if_false
+      lwp_pures [hc]
       imod Wit.fuels_decr κ ℓ₀ α _ $$ WFs Wc with ⟨%α₀, %hα, WFs, Fs⟩
       ihave Fs := (bigSepM_witMap D ℓ).mp $$ Fs
       ihave Fs := Obl.fuels_init D 50 ℓ.succ $$ Fs
@@ -348,9 +345,7 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
           iexists ℓ₁, κ₁
           iframe CFl1 Wl1 GMEo1' HE1 Hn1
       imodintro
-      lwp_pures
-      rw [hne]
-      lwp_if_false
+      lwp_pures [hc]
       have hν' : (my - c).toNat < ν := by omega
       imod embedFuels_decr Nat.lt_wfRel.wf _ hν' $$ EFs with ⟨EFs, Fs⟩
       ihave Fs := (bigSepM_embedMap D ℓ).mp $$ Fs
