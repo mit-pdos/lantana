@@ -37,10 +37,6 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
   {Expr State Event Val : Type} {Idx : Type} [ModelIn Idx B] [TraceIn Expr State Event B]
   {d : Label Ordinal.{2} B GF U → iProp B GF} {b m : Ordinal.{2}}
 
-/-- What has the rank zero fits at every rank. -/
-private theorem fits_of_rank_zero {P : iProp B GF} [HasRank P Rank.zero] : Fits m P :=
-  HasRank.fits_of_le (Rank.zero_le m)
-
 /-! ## Systems that fit under a rank -/
 
 /-- Under the bound `.rank b`, to fit under the bound is to fit at `b`. -/

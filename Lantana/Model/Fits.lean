@@ -17,7 +17,8 @@ updates fit: under the bound `.rank b`, at a decoder that fits below `b`, for `b
 fits at `m` because its body preserves fitting at `m` (`fits_lfp_on`).
 
 ## Main statements
-`fits_mupdBase_of_le`, `fits_mprog_of_le`, `fits_mphys_of_le`, `mupdBase_hasRank` -/
+`fits_of_rank_zero`, `fits_mupdBase_of_le`, `fits_mprog_of_le`, `fits_mphys_of_le`,
+`mupdBase_hasRank` -/
 
 @[expose] public section
 
@@ -31,26 +32,25 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {
   [ModelIn Idx B] {U : Type 3 → Type 3} [InvIn GF U]
   {d : Label Ordinal.{2} B GF U → iProp B GF} {b m : Ordinal.{2}}
 
+/-- What has the rank zero fits at every rank. -/
+theorem fits_of_rank_zero {P : iProp B GF} [HasRank P Rank.zero] : Fits m P :=
+  HasRank.fits_of_le (Rank.zero_le m)
+
 /-! ## The rounds and the model update -/
 
 section Fits
 
 variable {n tc : Nat} {P : iProp B GF}
 
-private theorem fits_modelInterp (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    Fits m (modelInterp h i Ω W FW n tc crashed : iProp B GF) :=
-  HasRank.fits_of_le (Rank.zero_le m)
-
 theorem fits_mupdPre_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     {M : iProp B GF → iProp B GF} (hM : ∀ P, Fits m P → Fits m (M P)) (hP : Fits m P) :
     Fits m (mupdPre (.rank b) d n M P) :=
   (fits_fupd_of_le hbm hm hP).or <| Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ =>
     Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ =>
-    (fits_modelInterp _ _ _ _ _ _ _ _).wand <| fits_fupd_of_le hbm hm <| Fits.exists fun _ =>
+    fits_of_rank_zero.wand <| fits_fupd_of_le hbm hm <| Fits.exists fun _ =>
     Fits.exists fun _ => (fits_pure _ _).sep <| Fits.forall fun _ => Fits.forall fun _ =>
     (fits_pure _ _).wand <| fits_fupd_of_le hbm hm <|
-    (fits_modelInterp _ _ _ _ _ _ _ _).sep (hM P hP)
+    fits_of_rank_zero.sep (hM P hP)
 
 theorem fits_mupdBase_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m) (hP : Fits m P) :
     Fits m (mupdBase (.rank b) d n P) :=
@@ -65,9 +65,9 @@ theorem fits_mprog_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     {crashed : ThreadId → Prop} {mv : Idx → CounterMove} {i : ThreadId} (hP : Fits m P) :
     Fits m (mprog (.rank b) d n tc crashed mv i P) :=
   Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ =>
-    Fits.forall fun _ => (fits_modelInterp _ _ _ _ _ _ _ _).wand <| fits_fupd_of_le hbm hm <|
+    Fits.forall fun _ => fits_of_rank_zero.wand <| fits_fupd_of_le hbm hm <|
     Fits.exists fun _ => (fits_pure _ _).sep <| Fits.forall fun _ => Fits.forall fun _ =>
-    (fits_pure _ _).wand <| fits_fupd_of_le hbm hm <| (fits_modelInterp _ _ _ _ _ _ _ _).sep hP
+    (fits_pure _ _).wand <| fits_fupd_of_le hbm hm <| fits_of_rank_zero.sep hP
 
 theorem fits_mprog [DecBelow d b] (hb : Rank.zero < b) {crashed : ThreadId → Prop}
     {mv : Idx → CounterMove} {i : ThreadId} (hP : Fits b P) :
@@ -78,8 +78,8 @@ theorem fits_mcrash_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     {crashed₁ crashed₂ : ThreadId → Prop} (hP : Fits m P) :
     Fits m (mcrash (Idx := Idx) (.rank b) d n tc crashed₁ crashed₂ P) :=
   Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ =>
-    Fits.forall fun _ => (fits_modelInterp _ _ _ _ _ _ _ _).wand <| fits_fupd_of_le hbm hm <|
-    (fits_modelInterp _ _ _ _ _ _ _ _).sep hP
+    Fits.forall fun _ => fits_of_rank_zero.wand <| fits_fupd_of_le hbm hm <|
+    fits_of_rank_zero.sep hP
 
 theorem fits_mcrash [DecBelow d b] (hb : Rank.zero < b) {crashed₁ crashed₂ : ThreadId → Prop}
     (hP : Fits b P) : Fits b (mcrash (Idx := Idx) (.rank b) d n tc crashed₁ crashed₂ P) :=
@@ -89,8 +89,8 @@ theorem fits_mphys_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m) {n�
     {crashed₁ crashed₂ : ThreadId → Prop} (hP : Fits m P) :
     Fits m (mphys (Idx := Idx) (.rank b) d n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) :=
   Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ => Fits.forall fun _ =>
-    Fits.forall fun _ => (fits_modelInterp _ _ _ _ _ _ _ _).wand <| fits_fupd_of_le hbm hm <|
-    (fits_modelInterp _ _ _ _ _ _ _ _).sep
+    Fits.forall fun _ => fits_of_rank_zero.wand <| fits_fupd_of_le hbm hm <|
+    fits_of_rank_zero.sep
       (fits_mupdBase_of_le hbm hm (fits_mcrash_of_le hbm hm hP))
 
 theorem fits_mphys [DecBelow d b] (hb : Rank.zero < b) {n₁ n₂ tc₁ tc₂ : Nat}
