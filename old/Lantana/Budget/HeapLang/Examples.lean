@@ -4,12 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.HeapLang.Examples.FlagClient
-public import Lantana.Budget.HeapLang.Examples.Coin
-public import Lantana.Budget.HeapLang.Examples.CertDischarge
-public import Lantana.Budget.HeapLang.Examples.FlagStableClient
 public import Lantana.Budget.HeapLang.Examples.Handoff
-public import Lantana.Budget.HeapLang.Examples.Nondet
 public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.Budget.HeapLang.Examples.TicketLock
