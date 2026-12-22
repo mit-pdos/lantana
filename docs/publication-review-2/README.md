@@ -196,8 +196,9 @@ are taken, because 376 verdicts of the tables are `decide` and follow from them.
   its tests; one statement of each rule per layer (`Lattice`, `Theory`, `Sig`).
 - **D4. The extensions, by kind** [X5]. The justification of the theory (`Monotone`, `Robust`,
   `Strata`, with `Cut` and `Measure`) presented with the theory, off the path of the program logic;
-  moving between worlds in one place with one case study, or cut; replacement and linking, a case
-  study each or out of the package.
+  moving between worlds in one place with one case study, or cut; replacement with a case study or
+  out of the package; linking, which a reader from the CCR line of work will look for, with a case
+  study in `Examples/` or a place in the theory.
 - **D5. Total correctness** [T4], [P6]. Adopt the design of `docs/total-correctness-calls.md` (a
   total weakest precondition against a call specification), delete the Lean file under `docs/`,
   and parameterize the measure by a well-founded relation.
@@ -209,8 +210,8 @@ are taken, because 376 verdicts of the tables are `decide` and follow from them.
   model as a logic of its own; then it needs an example outside `Tests/`.
 - **D8. Saved propositions and stored updates** [M3], [T8]. To `Extensions/` unless a case study
   uses them; keep `saved` and one derived notion.
-- **D9. The case studies** [E1]. The ten of E1's table, in its order, which reads as a course; the
-  rest become tests.
+- **D9. The case studies** [E1]. The ten files that E1's table keeps, in its order, which reads as
+  a course; the rest become tests or merge into them.
 - **D10. The artifact** [A1], [G3]. Separate lake libraries for the library, the case studies, the
   limits and the tests; the package carries its documents and its lint.
 - **D11. The rank type of the program logic** [T5]. State the program logic over `[Rank I]` and
@@ -398,7 +399,7 @@ python3 ../docs/publication-review-2/checks/c28-simp-attributes.py
 python3 ../docs/publication-review-2/checks/chain.py
 ```
 
-From the repository root (`<scratch>` and `<out>` are directories of your choice):
+From the repository root (`<scratch>` and `<out>` are absolute paths of your choice):
 
 ```sh
 python3 docs/publication-review-2/checks/doc-code.py
