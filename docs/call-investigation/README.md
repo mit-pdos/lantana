@@ -26,6 +26,13 @@ final WP wand need not certify a continuation at every proposal. The study
 checks that separation and a two-role construction that can preserve the wand
 at a fixed WP.
 
+[Certified knowledge, exact recursion and the invariant decoder](Decoder.md)
+continues the study with the decoder recomputed from the recursive
+interpretation. It gives necessary and sufficient tests for preserving an
+interface or accepting all final callers, then applies them to the process
+lock and switch. It also checks which resources the earlier machine actually
+needs.
+
 ## Conclusions
 
 **Universal closing is exact.** If the goal is to remove an interface from every
@@ -483,12 +490,12 @@ LEAN_NUM_THREADS=8 docs/call-investigation/check.sh
   theorems. The lint gate found exactly the 13 entries in its existing
   [expected list](../../no-step-index/scripts/LintAll.lean#L33).
   The existing total-calls checks passed.
-* [The study runner](check.sh) builds with `--wfail` and compiles 19 standalone
+* [The study runner](check.sh) builds with `--wfail` and compiles 34 standalone
   modules in a fresh temporary output directory with warnings fatal. It removes
   that output on exit. It checks the dependency graph of `Rules` excludes
   `NoStepIndex.ProgramLogic.WeakestPre.Call`. Applications may import it through
   the package's knowledge layer.
-* [The separate audit](Audit.lean) walked all 551 experimental declarations,
+* [The separate audit](Audit.lean) walked all 818 experimental declarations,
   including generated helpers. Both audits reported only `propext`,
-  `Classical.choice` and `Quot.sound`. There were no new axioms, `sorry`
-  warnings or disabled checks.
+  `Classical.choice` and `Quot.sound`. The final checks found no new axioms, `sorry`
+  dependencies or disabled checks.

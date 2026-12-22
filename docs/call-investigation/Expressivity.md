@@ -1,6 +1,7 @@
 # What can a stored WP promise?
 
 [Accepted interface decision and original investigation](README.md#accepted-interface-decision) ·
+[Decoder and exact recursion](Decoder.md) ·
 [Reproduction](README.md#reproduction)
 
 Use guarded WP hypotheses by default, with `J = ∅` hidden. Keep `CallSpec`
@@ -329,6 +330,13 @@ This checks a migrating control transfer in a single active-hart semantics.
 It leaves concurrent scheduling, register arithmetic, context rehoming and the
 full lock protocol to a port. It gives no fairness or wakeup guarantee.
 
+A [follow-up proof](CallStudy/Active.lean) finds a limitation of this
+particular machine. Its active-hart token alone suffices to run from
+any restored entry, so all the tickets can be issued for free. The
+transfer proof checks that the protocol can be followed. The
+[state-sensitive experiments](Decoder.md#8-what-the-checked-switch-models-distinguish)
+separate several stronger requirements on stored evidence.
+
 ## 4. The price of accepting an opaque continuation
 
 A **producer** can explain why the saved code works when the interpretation
@@ -509,3 +517,10 @@ the certified switching pattern, a checked **no** for unrestricted conversion
 of an opaque wand, and a conditional **yes** for literal folds in the two-role
 construction. A source-compatible proof of the entire generic xv6 switch
 under its own same-rank decoder remains open.
+
+The [follow-up investigation](Decoder.md) treats varying decoders. It
+shows when the original opaque wand can be accepted together with the
+surrounding resources, or by the receiver directly. The
+[MachCSL analysis](Decoder.md#9-what-this-means-for-machcsl-and-xv6)
+traces both roles through the same process lock and gives the resulting
+proof obligations.
