@@ -38,13 +38,14 @@ variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [Component (GenMap (GhostVarR OblId)) S.Base]
 
 /-- `init` makes a queue `ql` whose family of codes `φ` is chosen after, so that it may mention
-`ql` and `γ`; the steps are paid by the bill `D` of the thread with the fuel `μ` of each of its
-obligations. -/
+`ql` and `γ`, at a mask that holds the lock's invariant; the steps are paid by the bill `D` of the
+thread with the fuel `μ` of each of its obligations. -/
 theorem init_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblIds),
     l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) }}
       hl(v(&init) #()) @ G ; i ; ⊤
     l{{ (ql : Val) (γ : QueueName), RET ql; thCarriers i D ∗
-        ∀ φ : Val → OblIds → S.Code, |={⊤}=>m[G] isQueueInit ql γ φ }} := by
+        ∀ (E : NSet Name) (φ : Val → OblIds → S.Code), ⌜↑TicketLock.invN ⊆ E⌝ -∗
+          |={E}=>m[G] isQueueInit ql γ φ }} := by
   obtain ⟨μi, hi⟩ := TicketLock.init_spec (S := S)
   refine ⟨9 + μi, fun G i D => ?_⟩
   lwp_start
@@ -67,8 +68,8 @@ theorem init_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblId
   imodintro
   iapply HΦ $$ %(vQueue lhptr ltptr tl) %⟨γl, γq, γd⟩
   iframe HT HD
-  iintro %φ
-  imod Hmk $$ %⊤ %(queueLock φ γq lhptr ltptr) [Hlh Hlt Hnode Q0] with #IFL
+  iintro %E %φ %hE
+  imod Hmk $$ %E %(queueLock φ γq lhptr ltptr) [Hlh Hlt Hnode Q0] with #IFL
   · rw [Code.Means.pred_eq]
     iexists node, node, []
     iframe Hlh Hlt Q0
@@ -76,7 +77,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblId
     iframe Hnode
     ipureintro
     rfl
-  imod TicketLock.isFairLock_register_alive tl γl _ $$ IFL AL with #IFLA
+  imod TicketLock.isFairLock_register_alive (E := E) tl γl _ hE $$ IFL AL with #IFLA
   imodintro
   unfold isQueueInit
   iexists lhptr, ltptr, tl

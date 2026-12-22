@@ -90,7 +90,9 @@ theorem client_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Obl
   unfold client
   lwp_pures
   lwp_apply hinit G i D $$ [$HD $Fsi] with %ql %γ ⟨HT, HD, Hmk⟩
-  imod Hmk $$ %(fun v _ => code(⌜v = hl_val(#1)⌝)) with Hq
+  imod Hmk $$ %⊤ %(fun v _ => code(⌜v = hl_val(#1)⌝)) [] with Hq
+  · ipureintro
+    solve_ndisj
   imod Obl.new ⊤ (.thread i) D D ℓ (4 + (μe + μd)) $$ [] HKi HD with
     ⟨%g, %hg, HKi, HD, Kg, Ag, Fg, #Wg⟩
   · iapply Par.le_thread
