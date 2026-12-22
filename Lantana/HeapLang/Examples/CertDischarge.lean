@@ -232,6 +232,31 @@ theorem main_pre : threadExpr 0 [] hl(v(&main) #x0 #y0) ⊢ thActive 0 -∗ thKi
 
 end Premise
 
+/-! ## Adequacy -/
+
+/-- In every fair behavior from the initial configuration, eventually `x` holds `1` while `y`
+holds `7` from then on and `x` later holds `2`, and eventually `x` holds `2`. -/
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rMain x0 y0 τ :=
+  Sig.plwp_adequacy_temporal_main (S := heapSig) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
+/-- In every fair behavior from the initial configuration, no thread is ever stuck, and once the
+main thread has returned, its value is `()`. -/
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    safetyIris 0 (fun _ v => v = hl_val(#())) τ :=
+  (Sig.plwp_adequacy_temporal_safety_main (S := heapSig) (fun v => v = hl_val(#())) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
+
+/-- Liveness and safety together, on the same fair behaviors. -/
+theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rMain x0 y0 τ ∧ safetyIris 0 (fun _ v => v = hl_val(#())) τ :=
+  Sig.plwp_adequacy_temporal_safety_main (S := heapSig) (fun v => v = hl_val(#())) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
 end Lantana.HeapLang.Examples.CertDischarge
 
 end

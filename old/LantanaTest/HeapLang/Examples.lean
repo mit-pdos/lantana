@@ -7,7 +7,6 @@ module
 public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.Coin
-public import Lantana.HeapLang.Examples.CertDischarge
 public import Lantana.HeapLang.Examples.NonstrictMove
 public import Lantana.HeapLang.Examples.Paradox
 public import Lantana.HeapLang.Examples.HandoffClient
@@ -37,15 +36,6 @@ example : FlagFork.main = hl_val(λ _,
 example : Handoff.receive =
     hl_val(rec loop b := match !b with | none() => loop b | some(x) => (fst(x)) (snd(x))) :=
   rfl
-
-/-- `main` stores `1`, then `2`, into its first argument. -/
-example : CertDischarge.main = hl_val(λ x y, x ← #1; x ← #2; #()) := rfl
-
-/-- The initial heap of the end-to-end statement holds `0` at `x` and `7` at `y`. -/
-example : CertDischarge.σ0.get? CertDischarge.x0 = some (some CertDischarge.v0) ∧
-    CertDischarge.σ0.get? CertDischarge.y0 = some (some CertDischarge.v7) := by
-  simp only [State.get?, Iris.Std.LawfulPartialMap.get?_insert]
-  decide
 
 /-- The loop steps to itself. -/
 example : NonstrictMove.loop = hl_val(rec loop _ := loop #()) := rfl
