@@ -83,6 +83,7 @@ theorem decrReentrant_spec (FB : FlagSpec.Budgeted F) (ql : Val) (γ : QueueName
   iintro ⟨⟨Fk, Htk, Kk, #Hflag, #IQ⟩, HKi, HD, HB, HP, %hK⟩ HΦ
   ihave HGas := (Budget.paid_gas _).1 $$ HB
   lwp_expr_simp
+  gas_pures
   by_cases hn : n ≤ 0
   · gas_pures [hn]
     gas_unit HB : setDepth
