@@ -33,7 +33,7 @@ example (P : TrProp C) (τ : Trace C) (m : Nat) :
   TrProp.absolute_always_eventually τ m
 
 /-- Weak fairness is weaker than strong fairness, for any enabling condition and grant. -/
-example (A G : TrProp C) : (□ₜ ◇ₜ A →ₜ □ₜ ◇ₜ G) ⊆ (◇ₜ □ₜ A →ₜ □ₜ ◇ₜ G) :=
+example (A T : TrProp C) : (□ₜ ◇ₜ A →ₜ □ₜ ◇ₜ T) ⊆ (◇ₜ □ₜ A →ₜ □ₜ ◇ₜ T) :=
   TrProp.imp_mono TrProp.eventually_always_subset (TrProp.subset_refl _)
 
 end Generic

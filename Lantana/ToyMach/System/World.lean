@@ -17,9 +17,10 @@ weakest precondition. `toy_adequacy` holds at every signature of the toy: when t
 power mirror and of the events give the start at what the signature knows, every fair behavior
 from the initial configuration on which the declared assumptions hold satisfies `T`, and no
 thread is ever stuck on it; `toy_adequacy_of_strongFair` asks for strong fairness instead. The
-closed signature `systemSig` adds the four cells of the eras' crash registries to the core; the
-ghost variables of what was sent are found in the core's named queues.
-See `docs/toymach.md`, §4.
+closed signature `systemSig` adds the four cells of the eras' crash registries to the core. What
+was sent needs no cell of its own: `sentVar` is a ghost variable of a list of numbers, whose cell
+the system asks of `S.Base` by membership, and in `systemSig` that cell is the toy's cell of the
+eras' queues (`ToyIn.eraQueue`). See `docs/toymach.md`, §4.
 
 ## Main statements
 `toyStart`, `toy_adequacy`, `toy_adequacy_of_strongFair`, `SystemR`, `systemSig` -/

@@ -49,9 +49,9 @@ def init : Val := hl_val(λ _, let q := v(&Queue.init) #(); fork(v(&worker) q); 
 /-! ## The handle -/
 
 /-- The elements of a task queue at the layer `ℓ`: the tasks `(f, a)` below `ℓ` that discharge
-`B`. -/
-abbrev taskElem {S : Sig} (ℓ : Layer) (v : Val) (B : OblIds) : S.Code :=
-  code(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ taskCode ℓ f a B)
+`K`. -/
+abbrev taskElem {S : Sig} (ℓ : Layer) (v : Val) (K : OblIds) : S.Code :=
+  code(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ taskCode ℓ f a K)
 
 /-- The guarantee of a task queue: the queue's. -/
 abbrev taskQueueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) :=
@@ -84,28 +84,28 @@ variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
   [Component (GenMap (GhostVarR OblId)) S.Base]
 
-/-- Putting the task `f a` at the knowledge `G`: its obligations `B`, children of `p`, move into
+/-- Putting the task `f a` at the knowledge `G`: its obligations `K`, children of `p`, move into
 the queue, each paying one unit of fuel at the layer `ℓ.succ.succ`; the steps are paid by the
 bill `D` of the thread with the fuel `μ` of each of its obligations. -/
 theorem putTask_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblIds) (ql f a : Val)
-    (γ : QueueName) (ℓ : Layer) (p : Parent) (K B : OblIds),
-    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 1 μ) ∗ thKids i D ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-        ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTask G ℓ f a B ∗ isTaskQueue ql γ ℓ }}
+    (γ : QueueName) (ℓ : Layer) (p : Parent) (K' K : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 1 μ) ∗ thKids i D ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
+        ([∗set] b ∈ K, Obl.fuel b ℓ.succ.succ 1) ∗ isTask G ℓ f a K ∗ isTaskQueue ql γ ℓ }}
       hl(v(&putTask) v(&ql) v(&f) v(&a)) @ G ; i ; ⊤
-    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K \ B) }} := by
+    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K' \ K) }} := by
   obtain ⟨μe, henq⟩ := Queue.enqueue_spec (S := S)
-  refine ⟨10 + μe, fun G i D ql f a γ ℓ p K B => ?_⟩
+  refine ⟨10 + μe, fun G i D ql f a γ ℓ p K' K => ?_⟩
   lwp_start
-  iintro ⟨HD, Fs, HKi, HK, %hBK, HFB, Htask, #IQ⟩ HΦ
+  iintro ⟨HD, Fs, HKi, HK, %hK, HFK, Htask, #IQ⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨HF, Fe⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold putTask
   lwp_pures
-  lwp_apply henq G i D ql hl_val((&f, &a)) γ ℓ (taskElem ℓ) p K B $$
-      [$HD $Fe $HKi $HK $HFB $IQ Htask] with ⟨HT, HD, HKi, HK⟩
+  lwp_apply henq G i D ql hl_val((&f, &a)) γ ℓ (taskElem ℓ) p K' K $$
+      [$HD $Fe $HKi $HK $HFK $IQ Htask] with ⟨HT, HD, HKi, HK⟩
   · isplitr
     · ipureintro
-      exact hBK
+      exact hK
     iexists f, a
     iframe Htask
     ipureintro
@@ -162,7 +162,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
       ipureintro
       exact hng
   · simp only [dequeueRes]
-    icases Hx with ⟨%g, %B, ⟨%f, %a, %hv, Htask⟩, Kg, Ag, Fg, %hg, Hb⟩
+    icases Hx with ⟨%g, %K, ⟨%f, %a, %hv, Htask⟩, Kg, Ag, Fg, %hg, Hb⟩
     subst hv
     unfold isTask
     icases Htask with ⟨%ℓt, %hlt, %μt, Hrun⟩
@@ -179,7 +179,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
       lwp_pures
       imod Obl.fuel_extend_set (D.insert g) hlt μt $$ Ft with Ft
       iapply Sig.glwp_mupd
-      lwp_apply Task.knownRuns_run G ℓt μt f a B i (D.insert g) (.obl g) B $$
+      lwp_apply Task.knownRuns_run G ℓt μt f a K i (D.insert g) (.obl g) K $$
         [$Hrun $HKi $HD $Ft $Kg] with %v ⟨HT, HKi, HD, Kg⟩
       · ipureintro
         exact fun _ h => h
@@ -211,7 +211,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
       lwp_pures
       imod Obl.fuel_extend_set ((D.insert g).insert ng) hlt μt $$ Ft with Ft
       iapply Sig.glwp_mupd
-      lwp_apply Task.knownRuns_run G ℓt μt f a B i ((D.insert g).insert ng) (.obl g) B $$
+      lwp_apply Task.knownRuns_run G ℓt μt f a K i ((D.insert g).insert ng) (.obl g) K $$
         [$Hrun $HKi $HD $Ft $Kg] with %v ⟨HT, HKi, HD, Kg⟩
       · ipureintro
         exact fun _ h => h

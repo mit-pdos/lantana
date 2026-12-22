@@ -11,11 +11,11 @@ public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Adequacy: temporal adequacy
 
-`plwp_adequacy_temporal`: every fair run from `(tp, σ)` (`FairFrom`) satisfies `G`, when the
+`plwp_adequacy_temporal`: every fair run from `(tp, σ)` (`FairFrom`) satisfies `T`, when the
 initial element of the cells of the model and of the trace layer, beside the user's resource,
 gives, after a basic update that chooses a decoder that fits below `b` and postconditions that fit
 at `b`, under the masked and the model update at `.rank b`, the state interpretation, a resource
-`P` that guarantees `G` at some level, and the judgments of the threads. The soundness step is
+`P` that guarantees `T` at some level, and the judgments of the threads. The soundness step is
 the package's (`fupd_soundness_of_holds`).
 
 The running system of the judgment (`sysLwp`) is the registry state, the whole base of the
@@ -184,22 +184,22 @@ theorem sysStep_lwp (hb : Rank.zero < b) (hP : LProgramRank B GF Expr State Even
     (physStep_lwp fun j v => fitsUnder_rank_iff.2 (hP.fits_forkPost j v)) s
 
 /-- **The program logic from the position `n` of a fair run**: a model update to a resource `P`
-that guarantees `G` at some level and to the judgments of the threads, whose postconditions fit,
-gives `G` at `n`. -/
+that guarantees `T` at some level and to the judgments of the threads, whose postconditions fit,
+gives `T` at `n`. -/
 theorem plwp_adequacy_from (hb : Rank.zero < b) (hP : LProgramRank B GF Expr State Event Val b)
     {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State} {tp : ThreadPool Expr}
     (Ψ : ThreadId → Val → iProp B GF) (hΨ : ∀ j v, Fits b (Ψ j v)) {g : List MEvent} {v : Nat}
     {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
-    {δ : Idx → Nat → Nat} (G : TrProp (EventCfg Expr State Event))
+    {δ : Idx → Nat → Nat} (T : TrProp (EventCfg Expr State Event))
     (hr : FairRunAt τf sched γ δ h n Ω W FW) :
     historyTInterp (.rank b) d h n σ tp ∗
         modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
         mupd (.rank b) d ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : iProp B GF),
-          guarAt (.rank b) d s P G ∗ P ∗
+          guarAt (.rank b) d s P T ∗ P ∗
           (P -∗ mupd (.rank b) d ⊤ ⊤
             iprop([∗list] j ↦ e ∈ tp, plwp (.rank b) d ∅ ⊥ j ⊤ e (lwp.liftTerm j Ψ)))) ⊢
-      fupd (.rank b) d ⊤ ⊤ iprop(⌜G ⟨n, τf⟩⌝) := by
+      fupd (.rank b) d ⊤ ⊤ iprop(⌜T ⟨n, τf⟩⌝) := by
   have hγ := owitInvLbMonoFair_fairMeasure (γ n)
   have hrun : mupd (.rank b) d ⊤ ⊤
         iprop([∗list] j ↦ e ∈ tp, plwp (.rank b) d ∅ ⊥ j ⊤ e (lwp.liftTerm j Ψ)) ⊢
@@ -210,7 +210,7 @@ theorem plwp_adequacy_from (hb : Rank.zero < b) (hP : LProgramRank B GF Expr Sta
     tp.length _ _ hr.owit hr.fair $$ HW HH MI
     with ⟨⟨%s, %P, #HG, HP, HW⟩, HH, %g₁, %v₁, %Ω₁, %W₁, %FW₁, %⟨-, hLb₁, hFLb₁⟩, MI⟩
   icases (historyTInterp_reg (β := .rank b) (d := d) h n σ tp).mp $$ HH with ⟨HI, HR⟩
-  ihave ⟨#TF, HI, MI, HP⟩ := guarAt_elim_keep s P G h n σ tp _ _ Ω₁ W₁ FW₁ tp.length
+  ihave ⟨#TF, HI, MI, HP⟩ := guarAt_elim_keep s P T h n σ tp _ _ Ω₁ W₁ FW₁ tp.length
     (Cfg.Crashed (tp, σ)) $$ HG [HI MI HP]
   · iframe HI MI HP
   ispecialize HW $$ HP
@@ -313,15 +313,15 @@ end Init
 
 /-! ## Temporal adequacy -/
 
-/-- **Temporal adequacy.** Every fair run from `(tp, σ)` satisfies `G`, when, from the initial
+/-- **Temporal adequacy.** Every fair run from `(tp, σ)` satisfies `T`, when, from the initial
 element of the cells of the model and of the trace layer beside the user's resource `Q`, with the
 pieces of the threads and the counts, a basic update chooses a decoder `d` that fits below `b`
 and postconditions `Ψ` that fit at `b`, and then, under `.rank b` at `d`, a masked update gives the
-state interpretation and a model update to a resource `P` that guarantees `G` at some level `s`,
+state interpretation and a model update to a resource `P` that guarantees `T` at some level `s`,
 and to the judgments of the threads. The program parameters fit at `b` (`hP`). -/
 theorem plwp_adequacy_temporal {b : Ordinal.{2}} (hb : Rank.zero < b)
     (hP : LProgramRank B GF Expr State Event Val b) {Q : iProp B GF} {σ : State}
-    {tp : ThreadPool Expr} {G : TrProp (EventCfg Expr State Event)}
+    {tp : ThreadPool Expr} {T : TrProp (EventCfg Expr State Event)}
     (hQ : ∀ es : List Event, Initial (.rank b)
       iprop(ownBaseIn (modelInit Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗ Q))
     (h : Q ⊢ initPieces σ tp -∗ Fair.counts (fun _ : Idx => some 0) -∗
@@ -329,10 +329,10 @@ theorem plwp_adequacy_temporal {b : Ordinal.{2}} (hb : Rank.zero < b)
         ⌜DecBelow d b ∧ ∀ j v, Fits b (Ψ j v)⌝ ∗
         fupd (.rank b) d ⊤ ⊤ iprop(stateInterp σ [] tp ∗
           mupd (.rank b) d ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : iProp B GF),
-            guarAt (.rank b) d s P G ∗ P ∗
+            guarAt (.rank b) d s P T ∗ P ∗
             (P -∗ mupd (.rank b) d ⊤ ⊤
               iprop([∗list] j ↦ e ∈ tp, plwp (.rank b) d ∅ ⊥ j ⊤ e (lwp.liftTerm j Ψ))))))
-    {τ : Trace (EventCfg Expr State Event)} (hτ : FairFrom Idx σ tp τ) : G τ := by
+    {τ : Trace (EventCfg Expr State Event)} (hτ : FairFrom Idx σ tp τ) : T τ := by
   obtain ⟨pos, τf⟩ := τ
   obtain rfl : pos = 0 := hτ.pos
   obtain ⟨sched, γ, δ, hr⟩ := hτ.exists_fairRunAt
@@ -347,7 +347,7 @@ theorem plwp_adequacy_temporal {b : Ordinal.{2}} (hb : Rank.zero < b)
   imod H with ⟨Hs, Hwp⟩
   ihave HH := historyTInterp_init (β := .rank b) (d := d) σ tp (τf 0).events $$ [Hh Hr Hb Hs]
   · iframe Hh Hr Hb Hs
-  iapply plwp_adequacy_from (d := d) hb hP Ψ hΨ G hr
+  iapply plwp_adequacy_from (d := d) hb hP Ψ hΨ T hr
   iframe HH HM Hwp
 
 end Lantana

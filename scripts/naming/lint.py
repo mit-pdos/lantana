@@ -7,8 +7,9 @@
 
 Checks the Lantana and LantanaTest declarations of the dumps (Iris-Lean's are skipped) and
 prints one line per violation; exit code 1 if there is any.  `scripts/naming/lint.sh` makes the
-dumps and runs it.  The accepted exceptions are in ALLOW, EXCEPTIONS and SAME_OK below, each with
-its reason; an entry of EXCEPTIONS that matches no finding is a violation too.
+dumps and runs it from the root of the tree, whose sources tell a field of a structure from a
+theorem (`is_projection`).  The accepted exceptions are in ALLOW, EXCEPTIONS and SAME_OK below,
+each with its reason; an entry of EXCEPTIONS that matches no finding is a violation too.
 """
 import fnmatch, re, sys
 
@@ -36,6 +37,11 @@ EXCEPTIONS = [
     'UpperCamelCase)',
     'Lantana.ToyMach.Sig.iProp: Type-valued definition in lowerCamelCase (write it in '
     'UpperCamelCase)',
+    # A theorem named after the declaration that its conclusion states, outside Lantana, which
+    # the dump does not list: Iris-Lean's class `FromAssumption`, Lean's `List.filterMap`.
+    'Lantana.Budget.IsFund.fromAssumption: theorem named in lowerCamelCase (theorems are '
+    'snake_case)',
+    'List.Nodup.filterMap: theorem named in lowerCamelCase (theorems are snake_case)',
 ]
 # Words that the convention replaces in the names of theorems and instances, and as the name
 # of a definition (docs/naming.md, §1): word -> replacement.
@@ -90,11 +96,18 @@ for r in rows:
 KINDS = {}
 for n, d in decls.items():
     KINDS.setdefault(d['cn'], set()).add(d['k'])
-# lowerCamelCase spellings of every declaration name (a theorem may be named after one)
-SPELL = set()
+# The declarations of each lowerCamelCase spelling of a last component: a theorem may be named
+# after another declaration.
+SPELL = {}
 for r in rows:
-    last = clean(r[0]).split('.')[-1]
-    SPELL.add(last[:1].lower() + last[1:])
+    n = clean(r[0])
+    last = n.split('.')[-1]
+    SPELL.setdefault(last[:1].lower() + last[1:], set()).add(n)
+# The lines of the constructors of each structure and class.
+CTOR_LINES = {}
+for r in rows:
+    if r[1] == 'ctor':
+        CTOR_LINES.setdefault('.'.join(clean(r[0]).split('.')[:-1]), set()).add(r[6])
 # The definitions `Foo.bar` of an assertion family of the library, by their flat spelling
 # `fooBar`; the definitions of the tests name no family.
 FLAT = {}
@@ -152,6 +165,23 @@ def in_scope(parts, name):
     return any('.'.join(parts[:i] + [name]) in DEF_NAMES for i in range(len(parts), -1, -1))
 
 
+def is_projection(d, parts):
+    """Whether a theorem is a field of a structure or class, or a parent projection `toX` of one:
+    the dump gives their Prop-valued projections as theorems.  A parent projection is at the line
+    of the constructor, and the source of a field starts with its name at the line of the dump."""
+    owner = '.'.join(parts[:-1])
+    if not KINDS.get(owner, set()) & {'structure', 'class'}:
+        return False
+    if re.match(r'to[A-Z]', parts[-1]) and d['ln'] in CTOR_LINES.get(owner, ()):
+        return True
+    try:
+        with open(d['m'].replace('.', '/') + '.lean', encoding='utf-8') as f:
+            line = f.readlines()[int(d['ln']) - 1]
+    except (OSError, ValueError, IndexError):
+        return False
+    return re.match(re.escape(parts[-1]) + r"(?![\w'])", line.strip()) is not None
+
+
 def check_words(n, d, parts, last):
     """The checks on the words of the name of a theorem or of a named instance."""
     toks = [t for t in last.split('_') if t]
@@ -206,10 +236,9 @@ for n, d in sorted(decls.items()):
         if any(up(t[0]) and t not in ('True', 'False') for t in toks):
             flag(n, d, 'theorem name with an UpperCamelCase word (write it in lowerCamelCase)')
         if '_' not in last and re.search(r'[a-z0-9][A-Z]', last):
-            # a lowerCamelCase theorem name must be the name of a definition (its conclusion) or the
-            # field of the class it belongs to
-            owner = parts[-2] if len(parts) > 1 else ''
-            if last not in SPELL and last.lower() != owner.lower():
+            # a lowerCamelCase theorem name must be the name of another declaration (the
+            # definition its conclusion states) or a projection of a structure or class
+            if not SPELL.get(last, set()) - {d['cn']} and not is_projection(d, parts):
                 flag(n, d, 'theorem named in lowerCamelCase (theorems are snake_case)')
         check_words(n, d, parts, last)
         if re.fullmatch(r'N[a-z0-9]*_.*', last):

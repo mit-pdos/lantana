@@ -48,21 +48,21 @@ variable [InvIn GF U] [ReadsNative D] [LProgramG Base GF Exp State Empty Val]
 section Flag
 
 /-- The label of the content of the until on `k`, with the left formula `A`. -/
-abbrev untilLabel (s : Ordinal.{0}) (A : iProp Base GF) (G₂ : TrProp (EventCfg Exp State Empty))
+abbrev untilLabel (s : Ordinal.{0}) (A : iProp Base GF) (T₂ : TrProp (EventCfg Exp State Empty))
     (k : OblId) : Label Ordinal.{2} Base GF U :=
-  nlabel U Rank.zero (Obl.content k A (untilDischarged s k G₂))
+  nlabel U Rank.zero (Obl.content k A (untilDischarged s k T₂))
 
 /-- The body of the flag's always: half of the until on `k`, or its discharge with `R`. -/
 abbrev flagBody (s : Ordinal.{0}) (N' : Namespace) (A R : iProp Base GF)
-    (G₂ : TrProp (EventCfg Exp State Empty)) (k : OblId) : iProp Base GF :=
-  iprop(untilIGuar s N' k (1 : Qp).half (untilLabel (U := U) s A G₂ k) ⌜True⌝ₜ G₂ ∨
+    (T₂ : TrProp (EventCfg Exp State Empty)) (k : OblId) : iProp Base GF :=
+  iprop(untilIGuar s N' k (1 : Qp).half (untilLabel (U := U) s A T₂ k) ⌜True⌝ₜ T₂ ∨
     (Obl.discharged k ∗ R))
 
 variable (s : Ordinal.{0}) (N N' : Namespace) (A R : iProp Base GF) [HasRank A Rank.zero]
-  [HasRank R Rank.zero] (G₂ : TrProp (EventCfg Exp State Empty))
+  [HasRank R Rank.zero] (T₂ : TrProp (EventCfg Exp State Empty))
 
 /-- The body has the rank one, the rank of the until above its label. -/
-example (k : OblId) : HasRank (flagBody (U := U) s N' A R G₂ k) (Rank.succ Rank.zero) :=
+example (k : OblId) : HasRank (flagBody (U := U) s N' A R T₂ k) (Rank.succ Rank.zero) :=
   inferInstance
 
 /-- The life of the flag: the obligation and the until are allocated and the always holds one
@@ -71,20 +71,20 @@ half; then the always is opened, the halves are joined, and the obligation is di
 example (E : NSet Name) (p : Parent) (K C : OblIds) (ℓ : Layer) (μ : Measure) (hN : ↑N ⊆ E)
     (hN' : ↑N' ⊆ E \ ↑N) :
     (Par.le p ℓ : iProp Base GF) ⊢ Par.kids p K -∗ Par.bill p C -∗ A -∗ R -∗
-      guarAt β (dec D) s R G₂ -∗
+      guarAt β (dec D) s R T₂ -∗
       mupd β (dec D) E E iprop(∃ k, Par.kids p ((K.insert k).erase k) ∗ Obl.discharged k ∗
-        alwaysIGuarAt s N (nlabel U (Rank.succ Rank.zero) (flagBody (U := U) s N' A R G₂ k))
+        alwaysIGuarAt s N (nlabel U (Rank.succ Rank.zero) (flagBody (U := U) s N' A R T₂ k))
           ⌜True⌝ₜ) := by
-  iintro #Hle Kp HC HA HR #HG₂
+  iintro #Hle Kp HC HA HR #HT₂
   imod untilIGuar_alloc (E := E) p K C ℓ μ $$ Hle Kp HC
     with ⟨%k, %hk, Kp, HC, Kk, -, -, H⟩
-  imod H $$ %E %N' %s %A %⌜True⌝ₜ %G₂ %(untilLabel s A G₂ k) %(nlabel U Rank.zero A)
+  imod H $$ %E %N' %s %A %⌜True⌝ₜ %T₂ %(untilLabel s A T₂ k) %(nlabel U Rank.zero A)
     %inferInstance %inferInstance %dec_nlabel %dec_nlabel [] HA with U
   · iapply guarAt_true
   icases untilIGuar_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
     (Qp.half_add_half 1).symm $$ U with ⟨U₁, U₂⟩
-  imod alwaysIGuarAt_alloc (s := s) (N := N) (G := ⌜True⌝ₜ)
-    (c := nlabel U (Rank.succ Rank.zero) (flagBody s N' A R G₂ k)) dec_nlabel $$ [] [U₁] with #HI
+  imod alwaysIGuarAt_alloc (s := s) (N := N) (T := ⌜True⌝ₜ)
+    (c := nlabel U (Rank.succ Rank.zero) (flagBody s N' A R T₂ k)) dec_nlabel $$ [] [U₁] with #HI
   · iapply guarAt_true
   · ileft
     iexact U₁
@@ -94,7 +94,7 @@ example (E : NSet Name) (p : Parent) (K C : OblIds) (ℓ : Layer) (μ : Measure)
   · iexfalso
     iapply untilIGuar_discharged_false $$ U₂ Hd
   ihave U := untilIGuar_frac_add (q := 1) (Qp.half_add_half 1).symm $$ U₁ U₂
-  imod untilIGuar_discharge dec_nlabel hN' $$ U HG₂ with ⟨HA, Hdis⟩
+  imod untilIGuar_discharge dec_nlabel hN' $$ U HT₂ with ⟨HA, Hdis⟩
   imod Hdis $$ %p %(K.insert k) %Std.ExtTreeSet.mem_insert_self Kp Kk HR %_ with H
   imod H with ⟨HR, Kp, #Hd⟩
   imod Hclose $$ [HR] with -
@@ -114,9 +114,9 @@ section Open
 variable (s : Ordinal.{0}) (N : Namespace) (A : iProp Base GF) [HasRank A Rank.zero]
 
 /-- An always is opened like an invariant: its content is taken out and put back. -/
-example (E : NSet Name) (G : TrProp (EventCfg Exp State Empty)) (Q : iProp Base GF)
+example (E : NSet Name) (T : TrProp (EventCfg Exp State Empty)) (Q : iProp Base GF)
     (hN : ↑N ⊆ E) :
-    alwaysIGuarAt s N (nlabel U Rank.zero A) G ⊢ (A -∗ A ∗ Q) -∗
+    alwaysIGuarAt s N (nlabel U Rank.zero A) T ⊢ (A -∗ A ∗ Q) -∗
       fupd β (dec D) E E Q := by
   iintro #HI H
   imod alwaysIGuarAt_acc dec_nlabel hN $$ HI with ⟨HA, Hclose⟩
@@ -127,24 +127,24 @@ example (E : NSet Name) (G : TrProp (EventCfg Exp State Empty)) (Q : iProp Base 
 
 /-- An until is opened with its share: the left formula is taken out and put back, and the until
 is given back. -/
-example (E : NSet Name) (k : OblId) (q : Qp) (G₁ G₂ : TrProp (EventCfg Exp State Empty))
+example (E : NSet Name) (k : OblId) (q : Qp) (T₁ T₂ : TrProp (EventCfg Exp State Empty))
     (hN : ↑N ⊆ E) :
-    untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k G₂))) G₁ G₂ ⊢
+    untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k T₂))) T₁ T₂ ⊢
       fupd β (dec D) E E
-        (untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k G₂)))
-          G₁ G₂) := by
+        (untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k T₂)))
+          T₁ T₂) := by
   iintro U
   imod untilIGuar_acc dec_nlabel hN $$ U with ⟨HA, Hclose⟩
   iapply Hclose $$ HA
 
 /-- An until is its share and its persistent part; the persistent part and a share open the
 invariant, and the share is given back. -/
-example (E : NSet Name) (k : OblId) (q : Qp) (G₁ G₂ : TrProp (EventCfg Exp State Empty))
+example (E : NSet Name) (k : OblId) (q : Qp) (T₁ T₂ : TrProp (EventCfg Exp State Empty))
     (hN : ↑N ⊆ E) :
-    untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k G₂))) G₁ G₂ ⊢
+    untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k T₂))) T₁ T₂ ⊢
       fupd β (dec D) E E
-        (untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k G₂)))
-          G₁ G₂) := by
+        (untilIGuar s N k q (nlabel U Rank.zero (Obl.content k A (untilDischarged s k T₂)))
+          T₁ T₂) := by
   iintro U
   icases untilIGuar_split $$ U with ⟨Oa, #UP⟩
   imod untilIGuarPers_acc dec_nlabel hN $$ UP Oa with ⟨Oa, HA, Hclose⟩

@@ -183,11 +183,14 @@ Instance names follow the instance of Iris-Lean or of the package they correspon
   names, their rank instances included (`HasRank.ghostMapAuth`, `HasRank.pointsTo`); the forms
   at a component of the base, which take the component first, add `…At`
   (`ghostMapAuthAt c dq m` beside `ghostMapAuth γ dq m`, `monoNatAuthAt`).
-- Letters.  At the interface, `S` is a signature, `G` a knowledge, `T` a trace property, `p` and
+- Letters, at every layer.  `S` is a signature, `G` a knowledge, `T` a trace property, `p` and
   `q` codes, `P` and `Q` propositions, `i` and `j` threads, `E` a mask and `N` a namespace; `k`
-  is an obligation, `D` a bill, `K` a set of children, `ℓ` a layer and `μ` a measure; `s` and `t`
-  are levels.  At the general layer `B` is the base, `GF` the ghost constructor, `U` the labels,
-  `β` a bound and `d` a decoder.
+  is an obligation, `D` a bill, `K` a set of children, `R` a set of witnesses (`stepPre i D R`;
+  `W` where `R` is a resource, in `Lantana/HeapLang/Sig/Claims.lean`), `ℓ` a layer and `μ` a
+  measure; `s` and `t` are levels; `B` is the base, `GF` the ghost constructor, `U` the labels,
+  `β` a bound and `d` a decoder.  `K` is also an evaluation context, Iris's letter (`K : Ectx`,
+  `K : List ECtxItem`): the type tells it from a set of children.  The context of a thread's
+  expression in a specification is `C` (`threadExpr i C e`).
 - Namespace constants are `fooN`, from their label (Iris-Lean's `ticketLockN`):
   `ticketLockN := nroot.@"ticket_lock"`, `invN`, `eventuallyN`, `returnN`, `Flag.flagN`.  A
   namespace is an `abbrev`, so that `solve_ndisj` sees it.
@@ -243,14 +246,14 @@ The lint accepts these, each listed in `scripts/naming/lint.py` with its reason:
   base client (`HeapLang.Examples.FlagStableClient.flagClient_safety_of` and
   `HeapLang.Examples.FlagClient.safety_of`, four pairs), and a theorem in a namespace
   `Budgeted` restates the theorem of the same name outside it.
+- Names from outside Lantana.  Two theorems are named in lowerCamelCase after the declaration
+  that their conclusion states, which is not Lantana's and which the lint does not see:
+  `Budget.IsFund.fromAssumption`, after Iris-Lean's class `FromAssumption`, and
+  `List.Nodup.filterMap`, after Lean's `List.filterMap`.
 
 Review accepts two more:
 
-- lowerCamelCase theorem names.  A theorem is named in lowerCamelCase when it is the field of a
-  Prop class or structure named after the declaration it gives (`PureExecCtx.pureExecCtx`,
-  `LClaims.AtRank.decBelow`), or a lemma named after the relation of its hypothesis
-  (`Model.ModelHistoryWf.isPrefix`, from a prefix `h' <+: h`); an instance may have no suffix
-  (`PureExecCtx.appR`).
+- Instances.  An instance may be named in lowerCamelCase with no suffix (`PureExecCtx.appR`).
 - Example programs.  In the clients of the examples, lemma names keep the name of the
   program they are about (`HeapLang.Examples.FlagStableClient.flagClient_adequacy`, about the
   flag client run over the stable flag).
@@ -270,7 +273,12 @@ generates:
   vocabulary;
 - a type that is not UpperCamelCase or has an underscore, a constructor that is UpperCamelCase or
   has an underscore, and an instance whose name starts with a capital;
-- a theorem with an UpperCamelCase word other than `True` and `False`;
+- a theorem with an UpperCamelCase word other than `True` and `False`; a theorem named in
+  lowerCamelCase that is neither named after another declaration, the definition its conclusion
+  states (`HeapLang.Sig.lProgramRank`, after `LProgramRank`), nor a projection of a Prop class or
+  structure, a field (`PureExecCtx.pureExecCtx`, `LClaims.AtRank.decBelow`) or a parent
+  projection (`LClaims.AtRank.toLProgramRank`), which the dump gives as theorems and the lint
+  tells apart by the line of the source;
 - in the names of theorems and instances, the words of the vocabulary of §1 (with `l` and `r`
   for `left` and `right`) and the abbreviations of the names of definitions (`sf`, `ndf`,
   `obls`; the list is in `lint.py`); an abbreviation inside the camel-case name of a definition
@@ -295,7 +303,7 @@ The check of the result sort is syntactic: an IProp-, `TrProp`- or Set-valued de
 as term-valued.  The exceptions of §3 are in `lint.py` with their reasons, and an exception that
 matches no finding is a violation.  The lint reads names: it rejects the words of the
 vocabulary, but that a name says what its statement says (`subset` for `⊆`, `insert` for an
-insertion), the letters of §2 and the lowerCamelCase theorem names of §3 are checked by review.
+insertion) and the letters of §2 are checked by review.
 
 ## 5. Renaming declarations
 

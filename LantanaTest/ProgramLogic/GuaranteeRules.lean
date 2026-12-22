@@ -39,8 +39,8 @@ example (φ ψ : Prop) :
   · iapply guarAt_pure
 
 /-- An until is fulfilled by its right formula at once. -/
-example (G : TrProp (EventCfg Exp State Empty)) (φ : Prop) :
-    ⊢ guarAt β d s (iprop(⌜φ⌝) : iProp Base GF) (G Uₜ ⌜φ⌝ₜ) := by
+example (T : TrProp (EventCfg Exp State Empty)) (φ : Prop) :
+    ⊢ guarAt β d s (iprop(⌜φ⌝) : iProp Base GF) (T Uₜ ⌜φ⌝ₜ) := by
   iapply guarAt_until_now
   iapply guarAt_pure
 
@@ -78,9 +78,9 @@ theorem stateFact_keep (P : iProp Base GF) (φ : State → ThreadPool Exp → Pr
 
 /-- Where the flag is not set, the ghost fact gives a resource `Q`: its guarantee is one of the
 implication from the atom of the unset flag. -/
-example (Q : iProp Base GF) (G : TrProp (EventCfg Exp State Empty)) (hQ : ⊢ guarAt β d s Q G) :
+example (Q : iProp Base GF) (T : TrProp (EventCfg Exp State Empty)) (hQ : ⊢ guarAt β d s Q T) :
     ⊢ guarAt β d s iprop(∃ b, flagged b ∗ (⌜b = false⌝ → Q))
-      (TrProp.state (fun σ _ => flag σ = false) →ₜ G) := by
+      (TrProp.state (fun σ _ => flag σ = false) →ₜ T) := by
   refine hQ.trans (guarAt_imp_state _ _ _ fun σ es tp hσ => ?_)
   iintro ⟨Hs, %b, Hf, HQ⟩
   icases stateFact_keep (flagged b) _ σ es tp $$ [Hs Hf] with ⟨⟨Hs, -⟩, %hb⟩
@@ -97,10 +97,10 @@ example (b : Bool) :
 
 /-- An antecedent that reads the events so far. -/
 example (φ : State → List Empty → ThreadPool Exp → Prop) (P Q : iProp Base GF)
-    (G : TrProp (EventCfg Exp State Empty))
+    (T : TrProp (EventCfg Exp State Empty))
     (hφ : ∀ σ es tp, φ σ es tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q)
-    (hQ : ⊢ guarAt β d s Q G) :
-    ⊢ guarAt β d s P (TrProp.stateEvents φ →ₜ G) :=
+    (hQ : ⊢ guarAt β d s Q T) :
+    ⊢ guarAt β d s P (TrProp.stateEvents φ →ₜ T) :=
   hQ.trans (guarAt_imp_stateEvents φ P Q hφ)
 
 end Imp

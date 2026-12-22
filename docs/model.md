@@ -96,7 +96,7 @@ For a thread `i` the user holds three predicates (the interface's names in paren
 
 - the children predicate `parKids (.thread i) K` (`thKids i K`): the exclusive children
   fragment and a share of every child (§3);
-- the bill `OForest.bill i B` (`thCarriers i B`): an upper bound of the children, what a step of
+- the bill `OForest.bill i D` (`thCarriers i D`): an upper bound of the children, what a step of
   `i` pays for;
 - the running handle `thActive i`, the user's half of the running status.
 

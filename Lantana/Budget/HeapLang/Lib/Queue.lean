@@ -62,7 +62,7 @@ def dequeueRes (d : Depth) (b : Bool) (wg : OblId) (i : ThreadId) (D : OblIds)
     if b then iprop(∃ ng : OblId, thKids i (D.insert ng) ∗ thCarriers i (D.insert ng) ∗
       ⌜ng ∉ D⌝ ∗ worker γ ng ∗ oblKids wg ∅ ∗ Obl.assigned wg 1 ∗ Budget.unit {ng} ℓ d)
     else iprop(thKids i D ∗ thCarriers i D)
-  | .injR v => iprop(∃ (g : OblId) (B : OblIds), P v B ∗ oblKids g B ∗ Obl.assigned g 1 ∗
+  | .injR v => iprop(∃ (g : OblId) (K : OblIds), P v K ∗ oblKids g K ∗ Obl.assigned g 1 ∗
       Budget.unit {g} ℓ d ∗ ⌜g ∉ D⌝ ∗
       if b then iprop(∃ ng : OblId, thKids i ((D.insert g).insert ng) ∗
         thCarriers i ((D.insert g).insert ng) ∗ ⌜ng ∉ D ∧ g ≠ ng⌝ ∗
@@ -142,20 +142,20 @@ theorem init_spec (L : Layer) (G : S.Know) (i : ThreadId) (D : OblIds) :
   ipureintro
   rfl
 
-/-- `enqueue ql x` puts `x` at the end of the queue: its obligations `B`, children of `p`, move
+/-- `enqueue ql x` puts `x` at the end of the queue: its obligations `K`, children of `p`, move
 into the worker's inbox, each paying a seed at the layer `ℓ.succ.succ`. The call is paid by a unit
 of `enqueueDepth` for each obligation of the bill `D` of the thread, in fuel of a layer `L` above
 the lock's level `0`. -/
 theorem enqueue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : OblIds)
     (ql x : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code)
-    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)] (p : Parent)
-    (K B : OblIds) :
-    l{{ thCarriers i D ∗ Budget.unit D L enqueueDepth ∗ thKids i D ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-        Budget.seed B ℓ.succ.succ ∗ Φ x B G ∗ isQueue ql γ ℓ φ }}
+    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v K, (φ v K).Means (Φ v K)] (p : Parent)
+    (K' K : OblIds) :
+    l{{ thCarriers i D ∗ Budget.unit D L enqueueDepth ∗ thKids i D ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
+        Budget.seed K ℓ.succ.succ ∗ Φ x K G ∗ isQueue ql γ ℓ φ }}
       hl(v(&enqueue) v(&ql) v(&x)) @ G ; i ; ⊤
-    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K \ B) }} := by
+    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K' \ K) }} := by
   lwp_start
-  iintro ⟨HD, HB, HKi, HK, %hBK, HFB, Hφ, #IQ⟩ HΦ
+  iintro ⟨HD, HB, HKi, HK, %hK, HFK, Hφ, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold isQueue
   icases IQ with ⟨%lhptr, %ltptr, %tl, %hql, #I, #AL, #CF, #IFLA⟩
@@ -179,12 +179,12 @@ theorem enqueue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
   icases contents_enqueue φ vs lh lt G $$ QC with ⟨Plt', QC⟩
   gas_fuel HF
   lwp_store
-  ihave QC := QC $$ %x %B %newt Plt' Hφ Pnewt
+  ihave QC := QC $$ %x %K %newt Plt' Hφ Pnewt
   gas_pures
   gas_fuel HF
   lwp_store
   gas_pures
-  imod queueInv_enqueue (G := G) (E := ⊤) ℓ γ.γq γ.γd vs x p K B hBK $$ I Q HK HFB with ⟨Q, HK⟩
+  imod queueInv_enqueue (G := G) (E := ⊤) ℓ γ.γq γ.γd vs x p K' K hK $$ I Q HK HFK with ⟨Q, HK⟩
   gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
   lwp_apply TicketLock.Budgeted.release_spec 0 i (D.insert κu) (.thread i) (D.insert κu) tl γ.tl
       .discard κu (queueLock φ γ.γq lhptr ltptr) G $$
@@ -193,7 +193,7 @@ theorem enqueue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
   · isplitr
     · ipureintro
       exact OblIds.mem_insert.2 (.inl rfl)
-    iexists lh, newt, vs ++ [(x, B)]
+    iexists lh, newt, vs ++ [(x, K)]
     iframe Plh Plt Q QC
   have hD : ∀ z, z ∈ (D.insert κu).erase κu ↔ z ∈ D := fun z => by
     rw [OblIds.mem_erase, OblIds.mem_insert]
@@ -205,18 +205,18 @@ theorem enqueue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
 
 /-- `dequeue ql` takes out the first element, if any. The worker (`b = true`, with its inbox `wg`)
 gets a fresh inbox `ng`, into which the obligations of the other elements move, and gets back
-`wg` without children; the obligations `B` of a dequeued element move into a fresh container `g`,
+`wg` without children; the obligations `K` of a dequeued element move into a fresh container `g`,
 a child of the thread. Both carry a unit of the depth `d` that the caller chooses. The call is
 paid by a unit of `dequeueDepth` for each obligation of the bill `D` of the thread, in fuel of a
 layer `L` above the lock's level `0`. -/
 theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : OblIds) (ql : Val)
     (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code)
-    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)] (d : Depth)
+    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v K, (φ v K).Means (Φ v K)] (d : Depth)
     (b : Bool) (wg : OblId) :
     l{{ thCarriers i D ∗ Budget.unit D L dequeueDepth ∗ thKids i D ∗
         (if b then worker γ wg else emp) ∗ isQueue ql γ ℓ φ }}
       hl(v(&dequeue) v(&ql)) @ G ; i ; ⊤
-    l{{ (x : Val), RET x; dequeueRes d b wg i D (fun v B => Φ v B G) γ ℓ x }} := by
+    l{{ (x : Val), RET x; dequeueRes d b wg i D (fun v K => Φ v K G) γ ℓ x }} := by
   lwp_start
   iintro ⟨HD, HB, HKi, HW, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
@@ -316,8 +316,8 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       ipureintro
       exact hng.2
   | cons a vs =>
-    obtain ⟨v, B⟩ := a
-    icases (contents_cons φ v B vs lh lt G).1 $$ QC with ⟨%l, Pl, Hφ, QC⟩
+    obtain ⟨v, K⟩ := a
+    icases (contents_cons φ v K vs lh lt G).1 $$ QC with ⟨%l, Pl, Hφ, QC⟩
     gas_fuel HF
     lwp_load
     gas_pures
@@ -327,7 +327,7 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
     gas_fuel HF
     lwp_free
     gas_pures
-    imod queueInv_dequeue (G := G) (E := ⊤) ℓ γ.γq γ.γd v B vs i (D.insert κu)
+    imod queueInv_dequeue (G := G) (E := ⊤) ℓ γ.γq γ.γd v K vs i (D.insert κu)
         (d.unit + dequeueDepth.unit) $$ I Q HKi HD with
       ⟨%g, %hg, HKi, HD, Kg, Ag, Fg, Q, F1⟩
     icases (Obl.fuel_add g ℓ _ _).1 $$ Fg with ⟨Fg, HBg⟩
@@ -356,7 +356,7 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       iapply HΦ
       iframe HT
       simp only [dequeueRes, Bool.false_eq_true, ↓reduceIte]
-      iexists g, B
+      iexists g, K
       iframe Hφ Kg Ag Fg HKi HD
       ipureintro
       exact hg.2
@@ -393,7 +393,7 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       iapply HΦ
       iframe HT
       simp only [dequeueRes, ↓reduceIte]
-      iexists g, B
+      iexists g, K
       iframe Hφ Kg Ag Fg
       isplitr
       · ipureintro

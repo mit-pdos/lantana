@@ -168,13 +168,13 @@ example : ⊢ S.guar 2 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k
     (TrProp.exists fun x : Loc => flagTrSpec x) :=
   IntoGuarAt.into_guar
 
-theorem isFlag_init (G : S.Know) (E : NSet Name) (l : Loc) (p : Parent) (K B : OblIds)
+theorem isFlag_init (G : S.Know) (E : NSet Name) (l : Loc) (p : Parent) (K D : OblIds)
     (ℓ : Layer) (μ : Measure) :
-    Par.le p ℓ ⊢ l ↦ hl_val(#0) -∗ Par.kids p K -∗ Par.bill p B -∗
+    Par.le p ℓ ⊢ l ↦ hl_val(#0) -∗ Par.kids p K -∗ Par.bill p D -∗
       S.mupdAt G E E iprop(∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗
-        Par.bill p (B.insert k) ∗ oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ) := by
-  iintro #Hle Hl Kp HB
-  imod Level.untilI_alloc (E := E) p K B ℓ μ $$ Hle Kp HB with ⟨%k, %hk, Kp, HB, Kk, Fk, #Wk, H⟩
+        Par.bill p (D.insert k) ∗ oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ) := by
+  iintro #Hle Hl Kp HD
+  imod Level.untilI_alloc (E := E) p K D ℓ μ $$ Hle Kp HD with ⟨%k, %hk, Kp, HD, Kk, Fk, #Wk, H⟩
   imod H $$ %E %0 %pointsToN %code(l ↦ hl_val(#0)) %code(l ↦ hl_val(#1)) Hl with H
   icases Level.untilI_frac_split (q₁ := Qp.half 1) (q₂ := Qp.half 1) (Qp.half_add_half 1).symm
     $$ H with ⟨H1, H2⟩
@@ -184,20 +184,20 @@ theorem isFlag_init (G : S.Know) (E : NSet Name) (l : Loc) (p : Parent) (K B : O
   imodintro
   iexists k
   unfold flagTk isFlag
-  iframe Kp HB Kk Fk H2 Wk HA
+  iframe Kp HD Kk Fk H2 Wk HA
   ipureintro
   exact hk
 
-theorem set_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (l : Loc) (B : OblIds)
+theorem set_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (l : Loc) (D : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem) (Φ : Val → S.iProp),
-    ⊢ (threadExpr i C hl(v(&set) #l) ∗ thCarriers i B ∗ ([∗set] g ∈ B, Obl.fuel g 0 μ) ∗
+    ⊢ (threadExpr i C hl(v(&set) #l) ∗ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗
         Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ) -∗
-      (threadExpr i C hl(#()) -∗ thCarriers i B -∗ Par.kids p (K.erase k) -∗
+      (threadExpr i C hl(#()) -∗ thCarriers i D -∗ Par.kids p (K.erase k) -∗
         Obl.discharged k -∗ Φ hl_val(#())) -∗
       S.lwpAt G i ⊤ hl(v(&set) #l) Φ := by
-  refine ⟨2, fun G i l B p K k ℓ C Φ => ?_⟩
-  iintro ⟨HT, HB, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  ihave HF := Obl.fuels_init B 2 0 $$ HF
+  refine ⟨2, fun G i l D p K k ℓ C Φ => ?_⟩
+  iintro ⟨HT, HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
+  ihave HF := Obl.fuels_init D 2 0 $$ HF
   unfold isFlag set flagTk
   icases Hflag with ⟨#Wk, #HA⟩
   lwp_pures
@@ -217,7 +217,7 @@ theorem set_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (l : Loc) (
   · iright
     iframe Hl
     iexact Hd
-  iapply HΦ $$ HT HB HK Hd
+  iapply HΦ $$ HT HD HK Hd
 
 end Flag
 

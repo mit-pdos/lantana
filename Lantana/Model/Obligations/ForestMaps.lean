@@ -272,7 +272,7 @@ end StatusMap
 children of the thread in `Par`. -/
 def BillMap (tc : Nat) (Par : OblMap Parent) (C : ThreadMap OblIds) : Prop :=
   (∀ i, (get? C i).isSome ↔ i < tc) ∧
-    ∀ i B, get? C i = some B → Forest.kids Par (.thread i) ⊆ B
+    ∀ i D, get? C i = some D → Forest.kids Par (.thread i) ⊆ D
 
 namespace BillMap
 
@@ -282,28 +282,28 @@ open Forest LawfulSet
 
 /-- No thread: the empty map of bills. -/
 theorem empty : BillMap 0 ∅ ∅ :=
-  ⟨fun i => by simp [get?_empty], fun i B h => by simp [get?_empty] at h⟩
+  ⟨fun i => by simp [get?_empty], fun i D h => by simp [get?_empty] at h⟩
 
 /-- The bill of a thread holds its children. -/
-theorem lookup (h : BillMap tc Par C) {i : ThreadId} {B : OblIds} (hi : get? C i = some B) :
-    kids Par (.thread i) ⊆ B :=
-  h.2 i B hi
+theorem lookup (h : BillMap tc Par C) {i : ThreadId} {D : OblIds} (hi : get? C i = some D) :
+    kids Par (.thread i) ⊆ D :=
+  h.2 i D hi
 
 /-- The next thread has no bill yet. -/
 theorem none (h : BillMap tc Par C) : get? C tc = none := by
   cases e : get? C tc with
   | none => rfl
-  | some B => exact absurd ((h.1 tc).1 (by simp [e])) (Nat.lt_irrefl tc)
+  | some D => exact absurd ((h.1 tc).1 (by simp [e])) (Nat.lt_irrefl tc)
 
 /-- The bills still hold the children of the threads when these shrink. -/
 theorem mono {Par' : OblMap Parent} (h : BillMap tc Par C)
     (hP : ∀ j, kids Par' (.thread j) ⊆ kids Par (.thread j)) : BillMap tc Par' C :=
-  ⟨h.1, fun j B hj => subset_trans (hP j) (h.2 j B hj)⟩
+  ⟨h.1, fun j D hj => subset_trans (hP j) (h.2 j D hj)⟩
 
 /-- The bill of a thread changes to another superset of its children. -/
-theorem update (h : BillMap tc Par C) {i : ThreadId} {B B' : OblIds} (hi : get? C i = some B)
-    (hB' : kids Par (.thread i) ⊆ B') : BillMap tc Par (insert C i B') := by
-  refine ⟨fun j => ?_, fun j B'' hj => ?_⟩
+theorem update (h : BillMap tc Par C) {i : ThreadId} {D D' : OblIds} (hi : get? C i = some D)
+    (hD' : kids Par (.thread i) ⊆ D') : BillMap tc Par (insert C i D') := by
+  refine ⟨fun j => ?_, fun j D'' hj => ?_⟩
   · by_cases hij : i = j
     · subst hij
       rw [get?_insert_eq rfl, ← h.1 i, hi]
@@ -314,14 +314,14 @@ theorem update (h : BillMap tc Par C) {i : ThreadId} {B B' : OblIds} (hi : get? 
     · subst hij
       rw [get?_insert_eq rfl] at hj
       cases hj
-      exact hB'
+      exact hD'
     · rw [get?_insert_ne hij] at hj
-      exact h.2 j B'' hj
+      exact h.2 j D'' hj
 
 /-- A new thread enters with an empty bill. -/
 theorem alloc_thread (h : BillMap tc Par C) {Ω : Obligations} (wf : ForestWf Ω tc Par) :
     BillMap (tc + 1) Par (insert C tc ∅) := by
-  refine ⟨fun j => ?_, fun j B hj => ?_⟩
+  refine ⟨fun j => ?_, fun j D hj => ?_⟩
   · by_cases hj : tc = j
     · subst hj
       simp [get?_insert_eq]
@@ -334,7 +334,7 @@ theorem alloc_thread (h : BillMap tc Par C) {Ω : Obligations} (wf : ForestWf Ω
       cases hj
       rw [wf.kids_thread_of_le (Nat.le_refl tc)]
     · rw [get?_insert_ne hjt] at hj
-      exact h.2 j B hj
+      exact h.2 j D hj
 
 /-- A new node below a parent that is not a thread leaves the bills. -/
 theorem insert_kid (h : BillMap tc Par C) {k : OblId} {p : Parent}
@@ -344,24 +344,24 @@ theorem insert_kid (h : BillMap tc Par C) {k : OblId} {p : Parent}
     exact diff_subset_left
 
 /-- A new node below thread `i` enters the bill of `i`. -/
-theorem insert_kid_thread (h : BillMap tc Par C) {k : OblId} {i : ThreadId} {B : OblIds}
-    (hi : get? C i = some B) : BillMap tc (insert Par k (.thread i)) (insert C i ({k} ∪ B)) := by
-  have hB : kids (insert Par k (.thread i)) (.thread i) ⊆ {k} ∪ B := by
+theorem insert_kid_thread (h : BillMap tc Par C) {k : OblId} {i : ThreadId} {D : OblIds}
+    (hi : get? C i = some D) : BillMap tc (insert Par k (.thread i)) (insert C i ({k} ∪ D)) := by
+  have hD : kids (insert Par k (.thread i)) (.thread i) ⊆ {k} ∪ D := by
     rw [kids_insert_self]
     intro x hx
     rcases mem_union.mp hx with hx | hx
     · exact mem_union.mpr (.inl hx)
-    · exact mem_union.mpr (.inr (h.2 i B hi x hx))
-  refine ⟨(h.update hi (subset_trans (h.2 i B hi) union_subset_right)).1, fun j B' hj => ?_⟩
+    · exact mem_union.mpr (.inr (h.2 i D hi x hx))
+  refine ⟨(h.update hi (subset_trans (h.2 i D hi) union_subset_right)).1, fun j D' hj => ?_⟩
   by_cases hij : i = j
   · subst hij
     rw [get?_insert_eq rfl] at hj
     cases hj
-    exact hB
+    exact hD
   · rw [get?_insert_ne hij] at hj
     have hne : Parent.thread i ≠ .thread j := fun e => hij (Parent.thread.inj e)
     rw [kids_insert_ne hne]
-    exact subset_trans diff_subset_left (h.2 j B' hj)
+    exact subset_trans diff_subset_left (h.2 j D' hj)
 
 end BillMap
 

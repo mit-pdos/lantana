@@ -35,11 +35,10 @@ example `Lantana/HeapLang/Examples/FlagFork.lean`; read them whole before writin
 
 ## 2. A library file
 
-The header of `Lantana/HeapLang/Lib/Flag.lean`, after its module docstring:
+The imports of `Lantana/HeapLang/Lib/Flag.lean`, and the lines after its module docstring:
 
 ```lean
 public import Lantana.HeapLang.Sig.Printing
-public import Lantana.HeapLang.TemporalLaws
 public import NoStepIndex.ProofMode.Invariants
 public import NoStepIndex.ProofMode.Codes
 ```
@@ -56,9 +55,9 @@ open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 ```
 
 `Lantana.HeapLang.Sig.Printing` brings the signature, its notation, the triple, the temporal
-formulas with the heap assertions as atoms of trace properties, and the printing of goals
-(`docs/interface.md`, §10), and through it `Lantana.HeapLang.TemporalLaws`. The module
-docstring ends with `## Main statements` and the list of the file's main declarations. The
+formulas, the heap assertions as atoms of trace properties (`Lantana.HeapLang.TemporalLaws`,
+which the file does not import again) and the printing of goals (`docs/interface.md`, §10). The
+module docstring ends with `## Main statements` and the list of the file's main declarations. The
 sections follow in this order.
 
 1. **`## The programs`**: each program a `def … : Val := hl_val(…)` with its text as docstring;
@@ -498,8 +497,8 @@ content shows the meaning its code computes, not its name. The lemma binds
 (`toyContent_on`, `guar_toyContent` in `Lantana/ToyMach/System/Invariants.lean`).
 
 **A client's family of codes** (the elements of a queue) is
-`(φ : Val → OblIds → S.Code) {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)]`,
-an element written `Φ x B G` in every specification (`Queue.enqueue_spec`). **A content by
+`(φ : Val → OblIds → S.Code) {Φ : Val → OblIds → S.Know → S.iProp} [∀ v K, (φ v K).Means (Φ v K)]`,
+an element written `Φ x K G` in every specification (`Queue.enqueue_spec`). **A content by
 recursion** is a function into `S.Code` by structural recursion with no `Means` instance, its
 laws stated on `.pred G` (`Queue.contents`, `Queue.contents_nil`, `Queue.contents_cons`).
 

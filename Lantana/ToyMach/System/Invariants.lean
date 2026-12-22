@@ -376,7 +376,7 @@ theorem guar_toyContent {P : S.Know → S.iProp} [hP : (toyContent (S := S)).Mea
     · iapply h2
     · iapply guarAt_weaken (H := ∃ₜ g : Nat, TrProp.state (fun σ _ => σ.gen = g) ∧ₜ
           □ₜ resvSpec g ∧ₜ □ₜ (eraReadings g).spec)
-        (G := TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ □ₜ (eraReadings g).spec)
+        (T := TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ □ₜ (eraReadings g).spec)
         (fun _ h => ⟨g, h⟩)
       iapply h3
 
