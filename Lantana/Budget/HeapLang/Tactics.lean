@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.Tactics
+public import Lantana.HeapLang.TacticsHeap
 public import Lantana.Budget.Core.Gas
 public import Lantana.Budget.HeapLang.Size
 
@@ -25,14 +25,15 @@ and `S.erase k` or `S \ K` by the gases of `S`.
 * `gas_fuel HF`: `HF : Obl.fuels D 1`, the fuel of a step rule applied by hand.
 * `gas_unit HB [: d'] [at L']`: `HB : Budget.unit D L d`, the unit of a call, at a lower depth
   `d'` or layer `L'` if given.
+* `gas_choose law $$ spats with %n pat`: `chooseNat()` by one of its laws, as `lwp_choose`.
 
 The steps are those of HeapLang's driver (`evalStep`, `evalPures`) with the gas as the payer
-(`findGasHyps`, `runGasStep`).
+(`findGasHyps`, `runGasStep`), and the choice is that of `lwp_choose` (`applyChoose`).
 See `docs/budget.md`, §7.
 
 ## Main statements
 `tac_gas_step`, `findGasHyps`, `runGasStep`, the tactics `size_lt_open`, `gas_step`,
-`gas_pures`, `gas_fuel`, `gas_unit` -/
+`gas_pures`, `gas_fuel`, `gas_unit`, `gas_choose` -/
 
 @[expose] public section
 
@@ -445,6 +446,37 @@ elab_rules : tactic
               of the unit (gas_unit HB : d' at L')"
           Term.exprToSyntax first.layer
       takeCover "gas_unit" (← unitRules d' L') code false c HB
+
+/-- `gas_choose law $$ spats with %n pat`: the step of the first `chooseNat()` in evaluation
+position, after the pure steps before it (`gas_pures`), by the law `law`, as `lwp_choose` takes
+it: the gases of the bill `thCarriers i D` of the token `threadExpr i C e` give the fuel of the
+step (`gas_fuel`), which makes its precondition `stepPre i D ∅` (`applyChoose`). The token and
+the bill come back under their names, the number chosen under `%n`, and what the law gives
+beside the token and the bill under `pat`, which is given exactly when the law gives
+something. -/
+syntax (name := gasChoose) "gas_choose" ppSpace colGt pmTerm " with" ppSpace colGt icasesPat
+  (ppSpace colGt icasesPat)? : tactic
+
+elab_rules : tactic
+  | `(tactic| gas_choose $pmt:pmTerm with $n:icasesPat $[$pat]?) => do
+    let tac := "gas_choose"
+    let isChoose (e : Expr) : MetaM (Option Unit) :=
+      return if e.isConstOf ``Exp.chooseNat then some () else none
+    let missing : TacticM (Option Expr) := withMainContext do
+      let some g ← lwpGoal? (← getMainTarget)
+        | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+      if ← isValExp g.e then throwError "{tac}: the expression is a value"
+      return if (← findOnPath? g.e isChoose).isSome then none else some g.e
+    if (← missing).isSome then
+      try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
+      try evalPures findGasHyps runGasStep "gas_pures" catch _ => pure ()
+      if let some e ← missing then throwError "{tac}: no chooseNat() in{indentExpr e}"
+    let (h, code) ← gasHypsOfGoal tac
+    let (HF, pre) := (mkIdent (Name.mkSimple "gas✝"), mkIdent (Name.mkSimple "pre✝"))
+    takeCover tac (← fuelRules) code false h.cover HF
+    evalTactic (← `(tactic| icases stepPre_nil _ _ $$ $(mkIdent h.bill):ident $HF:ident with
+      $pre:ident))
+    applyChoose `gas_choose (← liftMacroM <| PMTerm.parse pmt) pre h.token h.bill n pat
 
 end
 

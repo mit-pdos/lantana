@@ -12,11 +12,12 @@ public import Lantana.HeapLang.Sig.Printing
 At the general binders of HeapLang's laws: `size_lt_open`; `gas_step` and `gas_pures`, which end
 at `g g` and keep a plain goal plain; `gas_pures` with facts, and in a loop by `lwp_cofix`, where
 it stops at the coinduction hypothesis; `gas_fuel` before a heap step, and with a part of the code
-that is not known; each form of `gas_unit`; bills paid by several gases (an insertion, an
-erasure, a union, a difference, a pair); each refusal, pinned by its message. At a variable
-signature, after `lwp_start`: a function paid by a unit of its depth and a client that pays its
-two calls from the gas of its own (`incr_spec`, `incrTwice_spec`), a step at `r g`, a pure
-condition left as a goal, and refusals. See `Lantana/Budget/HeapLang/Tactics.lean`. -/
+that is not known; each form of `gas_unit`; `gas_choose` by a law with and without a fair choice;
+bills paid by several gases (an insertion, an erasure, a union, a difference, a pair); each
+refusal, pinned by its message. At a variable signature, after `lwp_start`: a function paid by a
+unit of its depth and a client that pays its two calls from the gas of its own (`incr_spec`,
+`incrTwice_spec`), a step at `r g`, a pure condition left as a goal, and refusals. See
+`Lantana/Budget/HeapLang/Tactics.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -231,6 +232,70 @@ example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
   iintro HT HD HB
   imod Budget.enter $$ HB with HGas
   gas_unit HU : δ
+
+/-! ## `gas_choose` -/
+
+/-- In a context, after the pure step before it: the gas pays both steps, the token and the bill
+come back under their names, the number chosen under `%n`. -/
+example (L : Layer) (δ : Depth) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i)
+    (Φ : Val → iProp B GF) :
+    threadExpr i C hl((if #true then chooseNat() else #0) + #1) ∗ thCarriers i D ∗
+      Budget.gas D L δ ℵ ∗
+      (∀ n : Nat, threadExpr i C hl(#(n : Int) + #1) -∗ thCarriers i D -∗
+        Budget.gas D L δ ↑2 -∗ glwp β d J g g i E hl(#(n : Int) + #1) Φ)
+      ⊢ glwp β d J r g i E hl((if #true then chooseNat() else #0) + #1) Φ := by
+  iintro ⟨HT, HD, HGas, H⟩
+  gas_choose glwp_chooseNat hi with %n
+  iapply H $$ %n HT HD HGas
+
+/-- With the count of a fair choice: what the law gives beside the token and the bill under the
+pattern. -/
+example (L : Layer) (δ : Depth) {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thread = i)
+    (hf : ∀ f', (FairChoices.choice f').thread = i → f' = f) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(chooseNat()) ∗ thCarriers i D ∗ Budget.gas D L δ ℵ ∗ Fair.count f e ∗
+      (∀ n : Nat, Fair.count f (e + 1) ∨ Fair.count f e -∗ Φ hl_val(#(n : Int)))
+      ⊢ glwp β d J r g i E hl(chooseNat()) Φ := by
+  iintro ⟨HT, HD, HGas, Hc, H⟩
+  gas_choose glwp_chooseNat_count hi hf $$ [$Hc] with %n (⟨-, Hc⟩ | ⟨-, Hc⟩)
+  · iapply H $$ %n
+    ileft
+    iexact Hc
+  · iapply H $$ %n
+    iright
+    iexact Hc
+
+/- A pattern for what the law gives is refused when it gives nothing. -/
+/-- error: gas_choose: the law gives nothing beside the token and the bill: `with %n` -/
+#guard_msgs in
+example (L : Layer) (δ : Depth) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i)
+    (Φ : Val → iProp B GF) :
+    threadExpr i C hl(chooseNat()) ⊢ thCarriers i D -∗ Budget.gas D L δ ℵ -∗
+      glwp β d J r g i E hl(chooseNat()) Φ := by
+  iintro HT HD HGas
+  gas_choose glwp_chooseNat hi with %n H
+
+/- The pattern of what the law gives is required. -/
+/-- error: gas_choose: the law gives something beside the token and the bill: name it,
+`with %n pat` -/
+#guard_msgs (whitespace := lax) in
+example (L : Layer) (δ : Depth) {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thread = i)
+    (hf : ∀ f', (FairChoices.choice f').thread = i → f' = f) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(chooseNat()) ⊢ thCarriers i D -∗ Budget.gas D L δ ℵ -∗ Fair.count f e -∗
+      glwp β d J r g i E hl(chooseNat()) Φ := by
+  iintro HT HD HGas Hc
+  gas_choose glwp_chooseNat_count hi hf $$ [$Hc] with %n
+
+/- No `chooseNat()` in evaluation position. -/
+/--
+error: gas_choose: no chooseNat() in
+  hl(!#l)
+-/
+#guard_msgs in
+example (L : Layer) (δ : Depth) (l : Loc) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(!#l) ⊢ thCarriers i D -∗ Budget.gas D L δ ℵ -∗
+      glwp β d J r g i E hl(!#l) Φ := by
+  iintro HT HD HGas
+  gas_choose glwp_chooseNat nofun with %n
 
 /-! ## Bills paid by several gases -/
 

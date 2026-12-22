@@ -161,10 +161,7 @@ theorem main_spec (FB : FlagSpec.Budgeted F) (L : Layer) (h : ℓf < L) (i : Thr
   ihave HD := Th.carriers_congr hkc $$ HD
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ hkr $$ HGas
-  gas_pures
-  gas_fuel HF1
-  ihave Hpre := stepPre_nil i _ $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  gas_choose glwp_chooseNat hi with %n
   gas_pures
   imod Budget.pay (.steps (n : Int).toNat) trivial $$ HUk with Fk
   ihave Fk := (Budget.paid_singleton k _).1 $$ Fk

@@ -159,10 +159,7 @@ theorem nondet_spec (L : Layer) (h : ω ≤ L) (i : ThreadId) (D : OblIds)
   iintro ⟨HD, HB, HK⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold nondet
-  gas_pures
-  gas_fuel HF1
-  ihave Hpre := stepPre_nil i D $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  gas_choose glwp_chooseNat hi with %n
   have hnL : ((n : Int).toNat : Layer) < L :=
     Ordinal.lt_of_lt_of_le (Ordinal.ofNat_lt_omega _) h
   have hnL' : ((n : Int).toNat : Layer) ≤ L := Ordinal.le_of_lt hnL
