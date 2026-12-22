@@ -213,7 +213,7 @@ thread, once it has terminated, has returned `42`. -/
 theorem ticketLockClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty))
     (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
-    safetyIris 0 (fun _ w => w = v42) τ :=
+    safetyIris 0 (fun _ r => r = v42) τ :=
   (Sig.plwp_adequacy_temporal_safety_main (S := clientSig) (fun v => v = v42) main_pre
     ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
 
@@ -223,7 +223,7 @@ terminated, has returned `42`. -/
 theorem ticketLockClient_liveness_safety (τ : Trace (EventCfg Exp State Empty))
     (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
-    clientSpec 0 τ ∧ safetyIris 0 (fun _ w => w = v42) τ :=
+    clientSpec 0 τ ∧ safetyIris 0 (fun _ r => r = v42) τ :=
   Sig.plwp_adequacy_temporal_safety_main (S := clientSig) (fun v => v = v42) main_pre
     ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
 
