@@ -9,10 +9,9 @@ public import Lantana.Init
 
 /-! # Lists of finite sets
 
-The union `unionList L` of a list of sets and their pairwise disjointness `DisjointList L`, under
-list operations, for the sets of Iris-Lean's `LawfulSet` interface (used with `OblIds` by the
-queue of `Lantana.HeapLang.Examples.Queue`). There are no lemmas about lists updated at an
-index: the examples only add at the end and remove at the front.
+The union `unionList L` of a list of sets and their pairwise disjointness `DisjointList L`, for
+the sets of Iris-Lean's `LawfulSet` interface, under the list operations that add at the end and
+remove at the front.
 -/
 
 @[expose] public section
