@@ -16,7 +16,7 @@ hides the measure, so a task paid by units is a task: `isTask`, `taskCode`, thei
 their laws are the original's. The runs paid by a unit are known from the first step of `f a` and
 a specification of the reduct paid by a cost below `d`, by coinduction for a family of tasks, at
 a generated knowledge that holds the runs of the family paid by units (`knownRuns_cofix`, from
-`Budget.known_cofix_map_pure_step_triple`), and run from a unit (`knownRuns_run`).
+`Sig.known_cofix_map_bupd_pure_step_triple`), and run from a unit (`knownRuns_run`).
 
 ## Main statements
 `knownRuns`, `knownRuns_cofix`, `knownRuns_intro`, `knownRuns_run` -/
@@ -73,7 +73,7 @@ theorem knownRuns_cofix {α : Type _} {R : α → S.iProp} {f a : α → Val} {K
     (x : α) : R x ⊢ knownRuns S.known ℓt d (f x) (a x) (K x) := by
   unfold knownRuns Task.knownRuns
   refine forall_intro fun D => forall_intro fun p => forall_intro fun K' => ?_
-  refine Budget.known_cofix_map_pure_step_triple (α := α × OblIds × Parent × OblIds)
+  refine Sig.known_cofix_map_bupd_pure_step_triple (α := α × OblIds × Parent × OblIds)
     (R := fun y => R y.1) (E := fun _ => ⊤) (e := fun y => hl(v(&(f y.1)) v(&(a y.1))))
     (p := fun y => runPre ℓt d.unit (K y.1) y.2.1 y.2.2.1 y.2.2.2)
     (p' := fun y => runPaid ℓt (.seq (.steps 1) κ) (K y.1) y.2.1 y.2.2.1 y.2.2.2)

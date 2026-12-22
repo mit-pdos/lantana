@@ -26,13 +26,15 @@ reduct at every generated knowledge `G`, where the claims of `G` run: the claim 
 The step replaces Iris's later: before it the claims of `G` do not run. The token of the step is
 the claim's own, and the step is paid as every step of the thread is, with one unit of fuel of the
 bill that its precondition gives and the witnesses (`stepPre i D W`); it gives back the token at
-the reduct and the bill (`stepPost i D W`). The rules take the codes by what they mean
-(`[∀ i, (p i).Means (P i)]`).
+the reduct and the bill (`stepPost i D W`). A precondition that gives the unit of fuel only
+through a basic update pays so in `Sig.known_cofix_map_bupd_pure_step_triple`. The rules take
+the codes by what they mean (`[∀ i, (p i).Means (P i)]`).
 
 ## Main statements
 `Sig.tripleClaim`, `Sig.knownTriple`, `Sig.knownTripleCode`, `Sig.known_le`,
 `Sig.known_lwp_triple`, `Sig.known_intro_pure_step_triple`, `Sig.known_cofix_pure_step_triple`,
-`Sig.known_cofix_map_pure_step_triple`, `Sig.known_consequence_triple` -/
+`Sig.known_cofix_map_pure_step_triple`, `Sig.known_cofix_map_bupd_pure_step_triple`,
+`Sig.known_consequence_triple` -/
 
 @[expose] public noncomputable section
 
@@ -247,6 +249,53 @@ theorem known_cofix_map_pure_step_triple {α : Type _} {E : α → NSet Name} {e
     R j ⊢ S.knownTriple S.known (E j) (e j) (p j) (q j) :=
   known_cofix_map_pure_step_triple_wand
     (fun G _ hself j C i => wand_of_triple (hR G hself j C i)) hstep j
+
+/-- A triple claim valid at `G` is valid at `G` with a precondition that gives the first's
+through a basic update. -/
+private theorem valid_consequence_triple {p' : ThreadId → S.Code}
+    {P' : ThreadId → S.Know → S.iProp} [∀ i, (p i).Means (P i)] [∀ i, (p' i).Means (P' i)]
+    (h : ∀ i, P' i G ⊢ |==> P i G) :
+    S.theory.valid G (S.tripleClaim C E e p q) ⊢ S.theory.valid G (S.tripleClaim C E e p' q) := by
+  rw [Theory.valid_call, Theory.valid_call]
+  refine emp_sep.2.trans (LClaims.valid_consequence (A := callsClaims S.level G) rfl
+    Iris.Std.LawfulSet.subset_refl fun i => ?_)
+  simp only [Code.eval_callPre_tripleClaim, Code.eval_callPost_tripleClaim]
+  iintro ⟨-, Hpre⟩
+  ihave ⟨HT, HP⟩ := (BiEntails.of_eq (pred_pre (p := p') (P := P') G i)).1 $$ Hpre
+  imod h i $$ HP with HP
+  imodintro
+  isplitl [HT HP]
+  · iapply (BiEntails.of_eq (pred_pre (p := p) (P := P) G i)).2
+    iframe HT HP
+  iintro %v Hv
+  imodintro
+  iexact Hv
+
+/-- `Sig.known_cofix_map_pure_step_triple` for claims whose precondition pays the first step
+only through a basic update: the precondition `P j i` of each claim gives by the update `hpay`
+the precondition `P' j i` of the proof of its pure first step, and the premise of each is at a
+`G` at which every `R j` gives the claims of the family at their own preconditions `P`. -/
+theorem known_cofix_map_bupd_pure_step_triple {α : Type _} {E : α → NSet Name}
+    {e e' : α → Exp} {p p' : α → ThreadId → S.Code} {q : α → ThreadId → Val → S.Code}
+    {P P' : α → ThreadId → S.Know → S.iProp} {Q : α → ThreadId → Val → S.Know → S.iProp}
+    [∀ j i, (p j i).Means (P j i)] [∀ j i, (p' j i).Means (P' j i)]
+    [∀ j i v, (q j i v).Means (Q j i v)] {R : α → S.iProp}
+    (hpay : ∀ (G : S.Know) [S.Generated G] (j : α) (i : ThreadId), P j i G ⊢ |==> P' j i G)
+    (hR : ∀ G [S.Generated G], (∀ j, R j ⊢ S.knownTriple G (E j) (e j) (p j) (q j)) →
+      ∀ j (C : List ECtxItem) (i : ThreadId) {r g : LConf S.Base S.GF Exp Val → S.iProp},
+        ⊢ ∀ Φ, R j ∗ P' j i G -∗ (∀ v, threadExpr i C (ofVal v) ∗ Q j i v G -∗ Φ v) -∗
+          ∃ D W, stepPre i D W ∗
+            (threadExpr i C (e' j) ∗ stepPost i D W -∗ S.glwpAt G r g i (E j) (e' j) Φ))
+    (hstep : ∀ j, e j -ᵖ-> e' j) (j : α) :
+    R j ⊢ S.knownTriple S.known (E j) (e j) (p j) (q j) := by
+  refine forall_intro fun C => S.theory.known_cofix_map (P := fun x : α × List ECtxItem => R x.1)
+    (fun x => S.tripleClaim x.2 (E x.1) (e x.1) (p x.1) (q x.1)) (fun G hG hself x => ?_) (j, C)
+  have hG : S.Generated G := ⟨hG⟩
+  have hself' : ∀ j, R j ⊢ S.knownTriple G (E j) (e j) (p j) (q j) := fun j =>
+    forall_intro fun C => hself (j, C)
+  exact (valid_tripleClaim_of_pure_step (p := p' x.1) (hstep x.1)
+    (fun i => wand_of_triple (hR G hself' x.1 x.2 i))).trans
+    (valid_consequence_triple (hpay G x.1))
 
 /-- `Sig.known_cofix_pure_step_triple` with the weakest precondition of the reduct at its
 postcondition as premise. -/

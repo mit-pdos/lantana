@@ -167,8 +167,7 @@ theorem main_spec (FB : FlagSpec.Budgeted F) (L : Layer) (h : 1 < L) (i : Thread
   ihave HGas := Budget.gas_subset _ _ hkr $$ HGas
   gas_pures
   ihave Kg0 := Par.kids_congr (K' := {k}) (fun z => by simp) $$ Kg0
-  imod Budget.pay (.steps 1) trivial $$ HUk with HSk
-  ihave HSk := (Budget.paid_steps_one).1 $$ HSk
+  imod Budget.unit_seed $$ HUk with HSk
   ihave Htask := isTask_set FB x k 1 1 Ordinal.zero_lt_one $$ [$Htk $Hkk $Hflag]
   gas_unit HB : sendDepth at 0
   lwp_apply Handoff.Budgeted.send_spec 0 S.known i (({kr} : OblIds).insert g0) b Flag.set

@@ -218,6 +218,9 @@ theorem paid_steps (n : Nat) : paid D L (.steps n) ⊢@{iProp B GF} Obl.fuels D 
 
 theorem paid_steps_one : paid D L (.steps 1) ⊣⊢@{iProp B GF} seed D L := .rfl
 
+theorem unit_seed (d : Depth) : unit D L d ⊢@{iProp B GF} |==> seed D L :=
+  pay (.steps 1) trivial
+
 theorem paid_steps_add (m n : Nat) :
     paid D L (.steps (m + n)) ⊣⊢@{iProp B GF} paid D L (.steps m) ∗ paid D L (.steps n) :=
   ⟨(BigSepS.bigSepS_mono fun {g} _ => (Obl.fuel_add_nat g L rfl).mp).trans
