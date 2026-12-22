@@ -13,7 +13,8 @@ public import Lantana.Prelude.Ordinal
 
 `GuarOfAt` and `IntoGuarAt` under any bound at any decoder, over any language. At the general
 layer: ghost and trace-visible existentials, checking mode and the inferred trace property, a big
-separating conjunction, a guarded state fact, the tokens over labels at a level above theirs
+separating conjunction, a guarded state fact, a state predicate with an argument that plays no
+role (accepted by inference, refused by a check), the tokens over labels at a level above theirs
 (the comparison of levels by instance search, and its refusal pinned), an until over a label
 given as a local instance, a done until, the parts of a whole checked at its level, and raising
 the level of an instance. At a level given as a variable, with handles and the standard
@@ -105,6 +106,35 @@ example (φ : Prop) (P Q : iProp B GF) (G H : TrProp (EventCfg Expr State Event)
     rcases TrProp.canonAt_le GuarOfAt.guar_of τ h with ⟨-, hG⟩ | ⟨hnφ, -⟩
     · exact hG
     · exact absurd hφ hnφ
+
+/-! ### A predicate with an argument that plays no role
+
+As the fraction of a points-to in its state predicate. -/
+
+/-- `φ`, with an argument `q` that plays no role. -/
+def dropped (φ : State → ThreadPool Expr → Prop) (_q : Qp) : State → ThreadPool Expr → Prop :=
+  φ
+
+/-- An inferred property is compared with the stated one by unfolding definitions, so a state
+fact at one value of the argument guarantees a stated property at another. -/
+example (A : iProp B GF) (φ : State → ThreadPool Expr → Prop) (q : Qp)
+    [StateFact A (dropped φ q)] :
+    ⊢ guarAt β d s A (TrProp.state (dropped φ 1)) :=
+  GuarOfAt.guar_of
+
+-- A check compares the parts without unfolding definitions: refused.
+/--
+error: failed to synthesize instance of type class
+  IntoGuarAt β d s A (TrProp.state (dropped φ 1))
+
+Hint: Type class instance resolution failures can be inspected with the
+`set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs (whitespace := lax) in
+example (A : iProp B GF) (φ : State → ThreadPool Expr → Prop) (q : Qp)
+    [StateFact A (dropped φ q)] :
+    ⊢ guarAt β d s A (TrProp.state (dropped φ 1)) :=
+  IntoGuarAt.into_guar
 
 /-! ### The tokens over labels -/
 
