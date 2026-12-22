@@ -192,6 +192,33 @@ theorem main_pre :
 
 end Main
 
+/-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
+ticket lock is made that is starvation free. -/
+theorem contendedClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    clientSpec 0 τ :=
+  Sig.plwp_adequacy_temporal_main (S := clientSig) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
+/-- In every fair behavior from the initial configuration, no thread is ever stuck, and the main
+thread, once it has terminated, has returned `42`. -/
+theorem contendedClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    safetyIris 0 (fun _ w => w = v42) τ :=
+  (Sig.plwp_adequacy_temporal_safety_main (S := clientSig) (fun v => v = v42) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
+
+/-- In every fair behavior from the initial configuration, the main thread returns `42`, a ticket
+lock is made that is starvation free, no thread is ever stuck, and the main thread, once it has
+terminated, has returned `42`. -/
+theorem contendedClient_liveness_safety (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    clientSpec 0 τ ∧ safetyIris 0 (fun _ w => w = v42) τ :=
+  Sig.plwp_adequacy_temporal_safety_main (S := clientSig) (fun v => v = v42) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
 end Lantana.HeapLang.Examples.TicketLock2Contended
 
 end

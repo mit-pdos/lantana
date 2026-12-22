@@ -96,6 +96,7 @@ public import LantanaTest.HeapLang.Examples.FlagFork
 public import LantanaTest.HeapLang.Examples.FlagStableClient
 public import LantanaTest.HeapLang.Examples.Nondet
 public import LantanaTest.HeapLang.Examples.TicketLock2Client
+public import LantanaTest.HeapLang.Examples.TicketLock2Contended
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.ToyMach.Resources
