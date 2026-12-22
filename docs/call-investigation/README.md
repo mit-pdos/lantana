@@ -15,6 +15,8 @@ mathematical generality and for usability, and narrows the decision below.
 without a step index into four families, proposes one that this study did not try
 (a continuation's proof parked in the weakest precondition's own pool), and
 holds the plan of the work that follows. [Results.md](Results.md) records its outcome.
+[Parked.md](Parked.md) is a second round on that proposal alone: how far parked proofs go,
+and which of their restrictions are necessary.
 
 ## Accepted interface decision
 
@@ -536,7 +538,7 @@ LEAN_NUM_THREADS=8 docs/call-investigation/check.sh
   `NoStepIndex.ProgramLogic.WeakestPre.Call`. Applications may import it through
   the package's knowledge layer.
 * After the extended investigation the same two commands pass with 471 build jobs,
-  6,042 audited package declarations, 49 study modules and 1,517 study declarations
+  6,042 audited package declarations, 57 study modules and 2,186 study declarations
   ([Results.md](Results.md#checks)). The figures in this list are those of the
   original study.
 * [The separate audit](Audit.lean) walked all 1,127 experimental declarations,

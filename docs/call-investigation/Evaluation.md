@@ -143,7 +143,9 @@ and narrowed in form:
    the change in hand. Redefining `known` itself is that lane's decision.
 5. **Do not commit the xv6 port to tickets and wrappers yet.** First test the alternative of
    [Alternatives.md](Alternatives.md) that accepts the caller's continuation as it is. That
-   test has since succeeded on two small machines ([Results.md](Results.md)).
+   test has since succeeded on two small machines ([Results.md](Results.md)), and then with
+   one generic `swtch` over saved contexts, in HeapLang, and with duplicable tokens
+   ([Parked.md](Parked.md)).
 
 The work that follows from this is planned in
 [Alternatives.md](Alternatives.md#plan-and-milestones).

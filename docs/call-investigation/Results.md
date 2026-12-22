@@ -10,6 +10,7 @@ were carried out, and the second went further than planned.
 | M2 | Parked proofs | Proved, with adequacy and two machines. A caller's continuation is stored as it is |
 | M3 | Adoption into the package | Three extension modules and three tests; the package gate passes |
 | M4 | The HeapLang loose end | Closed: the guarded rule is complete for HeapLang |
+| P1–P5 | A second round on parked proofs ([Parked.md](Parked.md)) | Parked proofs are a library of the prototype, with no second judgment; they carry data, return values and duplicable tokens; six of their restrictions are proved necessary |
 
 ## M2. Parked proofs work
 
@@ -58,6 +59,29 @@ for an update before an immediate handoff, and is not yet relative to a `CallSpe
 proved about liveness of a parked proof. The mechanism is established; a proof of xv6's
 `swtch` with it is not.
 
+The [second round](#second-round-how-far-parked-proofs-go) removes the first two of these
+limits. Liveness and a real machine remain.
+
+## Second round: how far parked proofs go
+
+[Parked.md](Parked.md) holds the plan, the statements and the limits. In short:
+
+| | Finding | Where |
+|---|---|---|
+| P1 | **No second judgment.** Parking and handing off are two operations of one call specification, `calls`, and the parked judgment is the package's `gwp` against it. Binding, masks, updates, coinduction, the HeapLang rules and tactics apply unchanged. A token is run at a subexpression and its postcondition returns to the evaluation context. `pkwp` is strictly smaller and is now only the first prototype | `ParkCalls.lean`, `ParkHeap.lean`, `ParkKnown.lean` |
+| P2 | **It carries data.** One specification of `swtch` for all saved contexts, program points and contracts, and for an arbitrary entry of the caller. A scheduling library is generic in the type of contracts; a client adds its own. Every process forks a process in every round, and keeps a private cell across unboundedly many switches | `ParkContext.lean` |
+| P3 | **Duplicable use.** Recursion through the store (the package's factorial by Landin's knot) needs only an exclusive token that is parked again at each run. Concurrent callers get a persistent token; it is sound as an operation usable at once, provided a persistent entry begins with a step or an exclusive operation | `ParkKnot.lean`, `ParkPersist.lean`, `ParkPersistHeap.lean` |
+| P3 | **No new adequacy proof either.** The judgment against the operations is included in the package's weakest precondition of a closed program at a larger state interpretation, which holds the pool (`run_le_pwp`); `pwp_adequacy` does the rest | `ParkPersist.lean` |
+| P4 | **A resource that does not mention the judgment needs nothing new.** A pool in the state interpretation holds, for instance, an update at the bound of the program, which fits in no invariant; another thread withdraws and runs it (helping, with no measure) | `ParkStore.lean` |
+| P5 | **Limits.** Six restrictions are theorems: without them a program that gets stuck has a proof, or the statement is refuted. The rest are argued or open | [Parked.md](Parked.md#limits) |
+
+**A correction.** The first round's paper remark, and my plan for P3, said that a persistent
+token cannot be run at once and can be run after a step. That is not the right line. A
+persistent token *can* be run at once if its entry begins with a step or an exclusive
+operation (`pcalls_adequacy`). If an entry may be an arbitrary proof, a program that gets
+stuck has a proof whether or not the handoff waits for a step (`loose_stuck`,
+`loose_stuck_guarded`). The condition belongs on the entry, not on the handoff.
+
 ## M3. The package has the guarded rule, the retained knowledge and the exact call rules
 
 Under `no-step-index/NoStepIndex/Extensions/`, with `HeapLang/Sig` untouched:
@@ -98,32 +122,46 @@ not ported to the package.
    the matter. Depositing a proof costs a program step; withdrawing costs none.
 2. **The invariant stores a token of rank zero.** No weakest precondition, no claim and no
    knowledge is in it, so the predicativity of storage is not in the way.
-3. **The price is linearity.** A token is exclusive. A duplicable stored specification is
-   still the business of `known`; the two mechanisms are complementary and are not yet
-   combined.
+3. **Linearity is not the price.** An exclusive token that is parked again gives sequential
+   re-entry, and a persistent token gives concurrent callers; `known` combines with both
+   (`ParkKnown.lean`). The price is that a specification of a stored proof is *nominal*: a
+   value satisfies a contract because a token for it exists, and the type of contracts is
+   fixed once for a closed program.
 4. **For HeapLang, proving a claim as a guarded weakest precondition loses nothing.**
+5. **Parked proofs are a library, not a change of the logic.** They are a call specification
+   whose implementation is an inclusion into the package's judgment at a larger state
+   interpretation. What is new against a pool of plain resources is exactly that an entry
+   mentions the judgment.
 
 ## What to do next
 
-1. Give `pkwp` the closure rules of `gwp` (binding, masks, updates) and make it relative to a
-   `CallSpec`, so that a parked proof can call library triples and run `known` claims.
-2. Let a contract be a formula of the formula layer, with a node for tokens, so that
-   `interp` is the decoder's.
-3. Try the two MachCSL pilots of the [handoff](Handoff.md#if-assigned-the-machcsl-pilot) with
-   parked proofs: `ProofSwtch` passing `HΦ` unchanged, then `ParkCap`.
-4. State what a parked proof owes for fairness.
-5. Decide D1 with `Lattice.retained` in hand; port `heap_direct_eq_valid` if the guarded form
+1. Try the two MachCSL pilots of the [handoff](Handoff.md#if-assigned-the-machcsl-pilot) with
+   parked proofs: `ProofSwtch` passing `HΦ` unchanged by `swtch_spec`'s shape, then
+   `ParkCap`. This is the test that the small machines cannot replace.
+2. Move the library into the package under `Extensions/`: `calls` and `pcalls` with their
+   rules, adequacy through `run_le_pwp`, and the pool of resources with `supd`. Derive the
+   adequacy of `calls` from that of `pcalls` and drop the proof by hand. Three general lemmas
+   belong to the model in any case: `initial_choose` next to `initial_ownBase`,
+   `not_fits_fupd` in the place of its special case for `False`, and `fresh_wsat` made public.
+3. State what a parked proof owes for fairness, and whether the total weakest precondition
+   has a parked form.
+4. Try a higher-order library in the nominal style (the package's `Twice` or `Callback`), and
+   let a contract be a formula of the formula layer, with a node for tokens, so that `interp`
+   is the decoder's and the type of contracts is the type of formulas.
+5. Restate the derived rules for `callsAt` and store a known claim that parks.
+6. Decide D1 with `Lattice.retained` in hand; port `heap_direct_eq_valid` if the guarded form
    is to stand inside `known` for HeapLang.
 
 ## Checks
 
 The package gate was run on the tree in which the package changes were merged (`85530df6`);
-the later commits change only files of this directory. The study check was run on the final
-tree.
+the later commits, the second round included, change only files of this directory. The study
+check was run on the final tree of the second round.
 
 - `no-step-index/scripts/check-all.sh`: all nine steps pass. 471 build jobs, 6,042
   declarations checked for axioms, the 13 expected lint findings, 45 naming findings all in
   the allow-list.
-- [check.sh](check.sh): the package builds with warnings fatal, then 49 study modules compile
-  with warnings fatal; [Audit.lean](Audit.lean) walks 1,517 declarations.
+- [check.sh](check.sh): the package builds with warnings fatal, then 57 study modules compile
+  with warnings fatal; [Audit.lean](Audit.lean) walks 2,186 declarations. (After the first
+  round: 49 modules and 1,517 declarations.)
 - Both audits report only `propext`, `Classical.choice` and `Quot.sound`. No `sorry`.

@@ -85,6 +85,12 @@ first-order *token* for it. Neither branch had tried this.
 and [ParkMigrate.lean](CallStudy/ParkMigrate.lean). The definitions below are the ones proved,
 up to explicit parameters.
 
+**A second round** ([Parked.md](Parked.md)) asked how far this goes. Its main result changes
+how the design below should be read: `pkwp` is a first prototype. Parking and handing off are
+two operations of a call specification of the package, the judgment is the package's `gwp`
+against it, and adequacy follows from the package's own theorem at a larger state
+interpretation. The paragraphs below that the second round corrects say so.
+
 ### Definitions
 
 Fix a type `K` of *contracts* (first-order data: which context, which saved image) and an
@@ -165,10 +171,14 @@ An ordinary weakest precondition is a parked one that never parks (`pwp_pkwp`). 
 theorem `pkwp_adequacy` has the conclusion `Adequate` of the package's `pwp_adequacy`, for
 thread pools with forks.
 
-**Duplicable tokens (paper argument).** The tokens above are exclusive. A persistent token
-for a persistent entry cannot be run at once: two entries could run each other with no step
-between. It can be run after a step, which is the first form of the handoff. The guard on the
-first step of a claim in the prototype is the same requirement.
+**Duplicable tokens.** The tokens above are exclusive. The paper argument that stood here
+said that a persistent token cannot be run at once and can be run after a step. The second
+round proved a different line ([Parked.md](Parked.md#p3-duplicable-use-two-answers-and-a-corrected-limit)).
+A persistent token can be run at once, if its entry begins with a physical step or with an
+operation of the exclusive tokens. If an entry may be an arbitrary proof, two entries do run
+each other with no step between, and then waiting for a step before the handoff does not
+help. The guard on the first step of a claim in the prototype is the same requirement, put
+where it belongs: on the proof that is stored.
 
 ### What it buys for `swtch`
 
@@ -183,17 +193,20 @@ first step of a claim in the prototype is the same requirement.
 
 ### Limits
 
-- A token is linear. Specifications that need "this value satisfies this triple" as a
-  duplicable fact still want family A, and the two should combine: `pkwp` taken relative to a
-  `CallSpec` is not yet defined.
-- `pkwp` has no rules yet for binding, for weakening a mask, or for an update before a handoff
-  that is run at once; `parkPre` absorbs a leading update (`fupd_parkPre`).
-- Stored *updates* (a view shift kept in an invariant) have no physical step to guard them,
-  so they stay with `known` and a measure.
-- Liveness: an entry that is never resumed is never run. Fairness for parked computations
-  needs an obligation on the tokens; this is open.
-- With evaluation contexts, handing off the evaluation of a subexpression needs the bind
-  closure of `gwp`; the prototype covers whole continuations, which is the case of a hart.
+The list as it stood after the first round, with what the second round made of each item.
+The current list is in [Parked.md](Parked.md#limits).
+
+- A token is linear, and `pkwp` relative to a `CallSpec` is not defined. *Lifted:* the
+  judgment is `gwp` against the call specification `calls`; `known` claims are used beside
+  tokens; a persistent token is duplicable.
+- `pkwp` has no rules for binding, for weakening a mask, or for an update before a handoff.
+  *Lifted:* the rules are those of `gwp`.
+- Stored *updates* have no physical step to guard them, so they stay with `known` and a
+  measure. *Wrong:* an update that does not mention the judgment is kept in a pool inside the
+  state interpretation, with no measure and no new theorem.
+- Liveness: an entry that is never resumed is never run. *Stands, and is the main open
+  point.*
+- Handing off the evaluation of a subexpression needs the bind closure of `gwp`. *Lifted.*
 
 ### A variant with no change to the logic
 
@@ -203,12 +216,23 @@ simulates the real one. This is thread-local reasoning in the style of CertiKOS'
 needs an erasure theorem per machine and designated switch points; family D needs neither,
 which is why D comes first.
 
+The second round found a closer variant that changes neither the logic nor the semantics. The
+pool of entries is put into a larger *state interpretation*, and the judgment against the
+parking operations is included in the package's weakest precondition of a closed program
+there (`run_le_pwp` in [ParkPersist.lean](CallStudy/ParkPersist.lean)). The package's
+adequacy theorem then applies as it is.
+
 ### Why the prototype cannot already express it
 
 A table of entries in an invariant one rank above the program, with parking and resuming as
 operations of a `CallSpec`, fails: `pwp_close` instantiates a callback at the bound of the
 closed program, which is above the table, and a table that holds entries able to park needs a
 rank above itself. The pool has to be outside the world.
+
+It does not have to be outside the prototype. The state interpretation is outside the world
+and has no rank. The second round keeps the pool there and closes the operations by an
+inclusion between two state interpretations in the place of `pwp_close`. So the prototype
+does express parked proofs, as a library; what it cannot do is keep the pool in an invariant.
 
 ## Plan and milestones
 
