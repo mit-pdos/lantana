@@ -106,14 +106,7 @@ theorem guar_monoInv (G : S.Know) (γm : GName) (next : Loc) (v : Int) :
       exact h
     · iright
       iexact F
-  unfold nextGeTrSpec
-  iapply guarAt_or
-  · iapply guarAt_exists
-    iintro %w
-    iapply guarAt_sep
-    · iapply guarAt_pure
-    · iapply guarAt_stateFact (next ↦{.own (Qp.half 1)} hl_val(#w))
-  · iapply guarAt_stateFact (pointsTo next (.own (Qp.half 1)) (none : Option Val))
+  iapply GuarOfAt.guar_of
 
 /-- The allocation of the cell, with its first registration. -/
 theorem nextGe_alloc {G : S.Know} {E : NSet Name} (γm : GName) (next : Loc) (v : Int) :
