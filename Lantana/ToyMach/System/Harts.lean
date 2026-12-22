@@ -407,11 +407,11 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
     CrashRegistry.registry (eraSpec S g) γr ⊢ (storeContent g γs γr k).handle ↑(storeN.@g) -∗
       Obl.discharged k -∗ S.fupdAt G ⊤ ⊤ iprop(storesSnap γs [0, 1] ∨ eraOver g) := by
   have hN : (↑(eraSpec S g).N : NSet Name) ⊆ ⊤ := NSet.subset_univ _
+  have hS := storeN_subset_diff_regN (S := S) g
   iintro #Hr #HI #Hd
   imod CrashRegistry.registry_acc ((eraSpec S g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
   · iinv HI with HC Hclose'
-    · exact ⟨storeN_subset_diff_regN g, trivial⟩
     icases HC with (⟨-, Hown⟩ | Hs)
     · iexfalso
       iapply CrashRegistry.own_discharged_false $$ Ho Hown Hd
