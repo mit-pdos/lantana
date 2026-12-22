@@ -326,11 +326,11 @@ end rules
 /-- The parked weakest precondition of the first round is one against `calls`, if no contract may
 be resumed at a value. The condition is needed: see `value_of_le`.
 
-The converse is not expected, and is not used. The judgment `pkwp` has a handoff only of the whole
-configuration, before the update of a step. A handoff of a subexpression, or a handoff after an
-update of the ghost state, is one layer of `pwp` against `calls` and gives neither a handoff nor a
-step of `pkwp`; its adequacy proof resolves both, since it runs under an update and binds the
-configuration that an entry returns. -/
+The converse fails (`ParkHeap.not_pwp_le_pkwp`). The judgment `pkwp` hands off the whole
+configuration or takes a step, whereas `calls` hands off a subexpression as well: then the whole
+configuration has neither a contract nor, in the proof at hand, a step. A handoff after an update
+of the ghost state is likewise one layer of `pwp` and not of `pkwp`. The adequacy proof resolves
+both, since it runs under an update and binds the configuration that an entry returns. -/
 theorem pkwp_le_pwp
     (hv : ∀ φ E e (Φ : Val → iProp B GF), interp φ (E, e, Φ) ⊢ ⌜toVal e = none⌝)
     (x : Conf B GF Expr Val) :
