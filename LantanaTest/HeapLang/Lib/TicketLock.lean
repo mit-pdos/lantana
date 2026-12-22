@@ -12,8 +12,9 @@ public import Lantana.HeapLang.Sig.Standard
 * the programs `acquire` and `delete`;
 * at a variable signature that has the library's five resources: a client that takes and
   releases the lock, from `acquire_spec` and `release_spec`, and a client that makes the lock
-  first, from `init_spec`; the codes of a handle and of a lock that protects another lock; the
-  guarantees of formulas that hold locks, inferred from the instance of the handle;
+  first, from `init_spec`; the codes of a handle, of a lock that cannot be deleted and of a
+  lock that protects another lock; the guarantees of formulas that hold locks, inferred from
+  the instance of the handle;
 * the library closed: a signature that gives the five resources, and the clients at it;
 * starvation freedom, from release progress and a monotone `next`. -/
 
@@ -127,6 +128,11 @@ example (tl : Val) (γ : TicketLockName) (R : S.Code) :
 /-- A lock that protects another lock. -/
 example (tl tl' : Val) (γ γ' : TicketLockName) (R : S.Code) :
     HasCode S.level (isFairLock tl γ code(isFairLock tl' γ' R)) :=
+  inferInstance
+
+/-- The handle of a lock that cannot be deleted, protecting a cell. -/
+example (tl : Val) (γ : TicketLockName) (l : Loc) (v : Val) :
+    HasCode S.level (isFairLockAlive tl γ code(l ↦ v)) :=
   inferInstance
 
 /-- Two locks: the guarantee of each handle, inferred through the separating conjunction. -/
