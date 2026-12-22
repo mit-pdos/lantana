@@ -200,6 +200,19 @@ example (Φ : Val → iProp Base GF) :
   lwp_pure
   iapply H $$ HT
 
+/-- A subexpression written with holes: the first in evaluation position, from the outside, that
+unifies with it. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl((if #true then #n else #2) + #3) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
+      (threadExpr i C hl(#n + #3) -∗ glwp β d J g g i E hl(#n + #3) Φ)
+      ⊢ plwp β d J g i E hl((if #true then #n else #2) + #3) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_bind hl(if _ then _ else _)
+  lwp_pure
+  iapply glwp_value
+  lwp_expr_simp
+  iapply H $$ HT
+
 /-- The bind of the whole expression changes nothing. -/
 example (Φ : Val → iProp Base GF) :
     threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
@@ -344,6 +357,18 @@ example (l : Loc) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(!#l + #1) ⊢ glwp β d J r g i E hl(!#l + #1) Φ := by
   iintro HT
   lwp_bind hl(!#l + #2)
+
+/--
+error: lwp_bind: no subexpression
+  hl(_ ← _)
+in evaluation position in
+  hl((!#l + #1))
+-/
+#guard_msgs in
+example (l : Loc) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(!#l + #1) ⊢ glwp β d J r g i E hl(!#l + #1) Φ := by
+  iintro HT
+  lwp_bind hl(_ ← _)
 
 /-- error: lwp_expr_simp: no progress -/
 #guard_msgs in

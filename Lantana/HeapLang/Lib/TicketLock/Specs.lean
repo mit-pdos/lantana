@@ -317,7 +317,7 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell S) (i : ThreadId)
   imod lockToken_exchange γ curr R κu c $$ ITK GV GMEo with ⟨PtrCurr0, GEku⟩
   lwp_load
   lwp_pures
-  lwp_bind hl(#curr ← #((c + 1 : Int)))
+  lwp_bind hl(#curr ← _)
   iinv INV with (Hdel | ⟨%n, %c', %tickets, %obls, Next, PtrCurr, GMAt, GMAo,
     %⟨Domt, Domo, hc0, hcn⟩, HMt, Hc⟩) Hclose
   · iexfalso

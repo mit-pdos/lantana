@@ -41,7 +41,7 @@ value the postcondition is left to `lwp_value`.
   the function of the call and keeps it folded in the body.
 
 ## Main statements
-`evalPath`, `findHeapRedex`, `runAtomic`, `assertRule`, `applyRule`, the tactics above -/
+`findOnPath?`, `findHeapRedex`, `runAtomic`, `assertRule`, `applyRule`, the tactics above -/
 
 @[expose] public section
 
@@ -76,28 +76,6 @@ def expLoc? (e : Expr) : MetaM (Option Expr) := do
 def valInt? (v : Expr) : MetaM (Option Expr) := do
   let some lit ← valLit? v | return none
   return if lit.isAppOfArity ``BaseLit.int 1 then some (lit.getArg! 0) else none
-
-/-- The subexpressions of `e` in evaluation position, from `e` inwards: below a node, its argument
-that the contexts of `InCtx` reach, the rightmost one that is not a value. -/
-partial def evalPath (e : Expr) : MetaM (List Expr) := do
-  let e := (← instantiateMVars e).consumeMData
-  let some c := e.getAppFn.constName? | return [e]
-  let a := e.getAppArgs
-  let order : List Expr :=
-    if c == ``Exp.app && a.size == 2 then [a[1]!, a[0]!]
-    else if c == ``Exp.unop && a.size == 2 then [a[1]!]
-    else if c == ``Exp.binop && a.size == 3 then [a[2]!, a[1]!]
-    else if (c == ``Exp.if || c == ``Exp.case) && a.size == 3 then [a[0]!]
-    else if (c == ``Exp.pair || c == ``Exp.allocN || c == ``Exp.store || c == ``Exp.xchg ||
-        c == ``Exp.faa) && a.size == 2 then [a[1]!, a[0]!]
-    else if (c == ``Exp.fst || c == ``Exp.snd || c == ``Exp.injL || c == ``Exp.injR ||
-        c == ``Exp.free || c == ``Exp.load) && a.size == 1 then [a[0]!]
-    else if c == ``Exp.cmpXchg && a.size == 3 then [a[2]!, a[1]!, a[0]!]
-    else if c == ``Exp.label && a.size == 2 then [a[1]!]
-    else []
-  match ← order.findM? fun x => return !(← isValExp x) with
-  | some x => return e :: (← evalPath x)
-  | none => return [e]
 
 /-- The first subexpression of `e` in evaluation position, from the outside, at which `pat`
 gives its data. -/
