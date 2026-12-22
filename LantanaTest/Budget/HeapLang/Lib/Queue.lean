@@ -27,7 +27,6 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Queue
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
-open Ordinals (Ordinal)
 open scoped Lantana.Sig
 
 /-! ## A client -/

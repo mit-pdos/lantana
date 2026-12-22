@@ -16,8 +16,8 @@ paid by one unit of it for each obligation of the bill of the thread, in fuel of
 The lock is taken and released by `TicketLock.Budgeted.acquire_spec` and `release_spec`: the unlock
 obligation carries a unit of the depth of the caller, whose gas pays its part of the rest of the
 body. The obligations of an enqueued element each carry a seed at the layer `ℓ.succ.succ`. The
-fresh containers that `dequeue` makes, for a dequeued element and for the worker's new inbox,
-carry the gas of their part of the rest of the body and a unit of a depth that the caller
+fresh containers that `dequeue` makes, for a dequeued element and for the worker's new inbox, are
+made with the gas of their part of the rest of the body and give the caller a unit of a depth it
 chooses (`dequeueRes`). The programs, the ghost state, the invariant and its three changes, the
 handles, the guarantees and the properties of the runs are the queue's.
 
@@ -28,11 +28,10 @@ handles, the guarantees and the properties of the runs are the queue's.
 @[expose] public noncomputable section
 
 namespace Lantana.HeapLang.Queue.Budgeted
-open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
-open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.Sig
 
 /-! ## The depths -/
 
@@ -277,6 +276,8 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       simp only [↓reduceIte]
       unfold worker
       icases HW with ⟨Gw, Aw⟩
+      -- The new inbox joins the bill: the caller's unit, and a unit of `dequeueDepth` whose gas
+      -- pays its part of the rest of the body.
       imod queueInv_renew (G := G) (E := ⊤) ℓ γ.γq γ.γd [] wg i (D.insert κu)
           (d.unit + dequeueDepth.unit) $$ I Q Gw HKi HD [] with
         ⟨%ng, %hng, HKi, HD, Kw, Gw, Ang, Fng, Q⟩
