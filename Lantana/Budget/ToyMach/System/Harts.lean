@@ -232,11 +232,9 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   imodintro
   unfold secondaryProg
   iapply wpHartAt_jump_paid $$ Hj
-  iapply spin_wait_flagStored (L := 1) (by layer_lt) $$ Hr HI Hl Hres [Hw]
-  · iapply (Budget.paid_call _).1 $$ Hw
+  iapply spin_wait_flagStored (L := 1) (by layer_lt) $$ Hr HI Hl Hres Hw
   iintro %c'
-  iapply spin_exit $$ Hres [Hex]
-  · iapply (Budget.paid_call _).1 $$ Hex
+  iapply spin_exit $$ Hres Hex
   iapply wpHartAt_halted
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)

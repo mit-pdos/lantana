@@ -92,7 +92,7 @@ example {j : ThreadId} {K : OblIds} {E : NSet Name} (ℓ : Layer) (δ : Depth) :
   imodintro
   iexists k
   iframe Hb
-  iapply (Budget.paid_call δ).1 $$ HU
+  iexact HU
 
 /-- An obligation made under a hart joins its bill with a unit of a depth of the caller's
 choice. -/
@@ -109,6 +109,6 @@ example {K : OblIds} {ℓ : Layer} {m : Prog} (δ : Depth) :
   iexists _
   iframe Hb
   iapply Hw $$ Hk
-  iapply (Budget.paid_call δ).1 $$ HU
+  iexact HU
 
 end LantanaTest.Budget.ToyMach.Rules

@@ -83,7 +83,6 @@ theorem dev_round (k : OblId) :
   iapply wpThreadAt_fupd
   imod Budget.pay (.seq (.call topDepth) .large) ⟨by depth_lt, trivial⟩ $$ HU with HU
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨HU, Hl⟩
-  ihave HU := (Budget.paid_call _).1 $$ HU
   imodintro
   iapply wpDevAt_wit_alloc (i := i) (f := .arm i) rfl
   iintro %kw #Hw
