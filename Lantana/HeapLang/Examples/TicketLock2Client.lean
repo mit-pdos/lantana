@@ -153,6 +153,7 @@ def gMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v42)) ∧ₜ ◇ₜ (∃ₜ tl : Val, fairLockTrSpec tl) ∧ₜ
     ⌜True⌝ₜ
 
+/-- The lock's guarantee gives its starvation freedom. -/
 theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ clientSpec i := by
   rintro τ ⟨hr, ⟨m, hm, ⟨tl, htl⟩, hb⟩, -⟩
   obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree tl _ htl

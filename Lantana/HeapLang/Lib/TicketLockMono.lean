@@ -65,10 +65,12 @@ def nextGeTrSpec (next : Loc) (v : Int) : TrProp (EventCfg Exp State Empty) :=
 def nextGe (γm : GName) (next : Loc) (v : Int) : S.iProp :=
   alwaysIAs 0 monoN (monoInv γm next) (nextGeTrSpec next v)
 
+/-- The registration is persistent. -/
 instance nextGe_persistent (γm : GName) (next : Loc) (v : Int) :
     Persistent (nextGe (S := S) γm next v) := by
   unfold nextGe; infer_instance
 
+/-- The registration has a code, so that the lock invariant holds it. -/
 instance nextGe_hasCode (γm : GName) (next : Loc) (v : Int) :
     HasCode S.level (nextGe (S := S) γm next v) := by
   unfold nextGe; infer_instance
@@ -215,10 +217,12 @@ variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
 def isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) : S.iProp :=
   TicketLock.isFairLockWith (monoCell γ.γm) tl γ R
 
+/-- The handle is persistent. -/
 instance isFairLock_persistent (tl : Val) (γ : TicketLockName) (R : S.Code) :
     Persistent (isFairLock tl γ R) := by
   unfold isFairLock; infer_instance
 
+/-- The handle has a code. -/
 instance isFairLock_hasCode (tl : Val) (γ : TicketLockName) (R : S.Code) :
     HasCode S.level (isFairLock tl γ R) := by
   unfold isFairLock; infer_instance
@@ -227,14 +231,17 @@ instance isFairLock_hasCode (tl : Val) (γ : TicketLockName) (R : S.Code) :
 def isFairLockAlive (tl : Val) (γ : TicketLockName) (R : S.Code) : S.iProp :=
   TicketLock.isFairLockAliveWith (monoCell γ.γm) tl γ R
 
+/-- The handle of a lock that cannot be deleted is persistent. -/
 instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : S.Code) :
     Persistent (isFairLockAlive tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
+/-- The handle of a lock that cannot be deleted has a code. -/
 instance isFairLockAlive_hasCode (tl : Val) (γ : TicketLockName) (R : S.Code) :
     HasCode S.level (isFairLockAlive tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
+/-- A lock that cannot be deleted is a lock. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) :
     isFairLockAlive tl γ R ⊢ isFairLock tl γ R :=
   TicketLock.isFairLockAliveWith_isFairLockWith _ tl γ R
@@ -354,6 +361,8 @@ variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
   [Component (GenMap MonoNat) S.Base]
 
+/-- The guarantee of the alive branch of the lock invariant at `monoCell`: the one of
+`TicketLock.guar_lockInvAlive`, with the registration's for the current `n`. -/
 theorem guar_lockInvAlive (G : S.Know) (γt γo γc γm : GName) (next curr : Loc) (R : S.Code) :
     ∀ {Q : S.Know → S.iProp} [(TicketLock.lockInvAlive (monoCell γm) γt γo γc next curr R).Means Q],
       ⊢ Q G ⊨ₜ[1][G] lockInvAliveTrSpec next curr := by
@@ -382,6 +391,7 @@ theorem guar_lockInvAlive (G : S.Know) (γt γo γc γm : GName) (next curr : Lo
   iapply guarAt_sep_drop_left
   iapply TicketLock.guar_holderSt G γt γo γc curr R c n
 
+/-- The guarantee of the lock invariant at `monoCell`. -/
 theorem guar_lockInv [Component (GenMap (GhostVarR Unit)) S.Base] (G : S.Know)
     (γt γo γc γa γm : GName) (next curr : Loc) (R : S.Code) :
     ∀ {Q : S.Know → S.iProp}
@@ -417,6 +427,7 @@ instance guarOfAt_isFairLock (G : S.Know) (tl : Val) (γ : TicketLockName) (R : 
   · iapply Level.guar_alwaysI_valid h1t fun G' =>
       TicketLock.guar_lockTokenInv G' γ.γo γ.γk curr R⟩
 
+/-- The guarantee of the handle, at the level above the lock's invariants. -/
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) :
     ⊢ isFairLock tl γ R ⊨ₜ[2] fairLockTrSpec tl :=
   GuarOfAt.guar_of
@@ -440,6 +451,7 @@ instance guarOfAt_isFairLockAlive (G : S.Know) (tl : Val) (γ : TicketLockName) 
   iapply (Level.guar_alwaysIAs h1t).trans (guarAt_weaken (TrProp.always_mono (Level.canon_le
     fun G' => guar_lockInvAlive G' γ.γt γ.γo γ.γc γ.γm next curr R)))⟩
 
+/-- The guarantee of a lock that cannot be deleted, at the level above the lock's invariants. -/
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : S.Code) :
     ⊢ isFairLockAlive tl γ R ⊨ₜ[2] aliveFairLockTrSpec tl :=
   GuarOfAt.guar_of
@@ -458,6 +470,7 @@ end Guarantee
 A lock that cannot be deleted makes release progress (`TicketLock.releaseProgress`), and here its
 `next` never decreases, hence it is starvation free. -/
 
+/-- The alive branch at every time gives release progress. -/
 theorem lockInvAliveTrSpec_releaseProgress (next curr : Loc) :
     (□ₜ lockInvAliveTrSpec next curr) ⊆ TicketLock.releaseProgress next curr := by
   intro τ h m hm n c hn hc hlt
@@ -485,12 +498,14 @@ theorem lockInvAliveTrSpec_nextMonotone (next curr : Loc) :
   · exact ⟨w, hnw, hw⟩
   · exact (not_freedTrSpec_of_pointsToTr (dq := .own (Qp.half 1)) hn₁ hfr).elim
 
+/-- A lock that cannot be deleted makes release progress. -/
 theorem aliveFairLock_releaseProgress (tl : Val) (τ : Trace (EventCfg Exp State Empty))
     (h : aliveFairLockTrSpec tl τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ TicketLock.releaseProgress next curr τ := by
   obtain ⟨-, next, curr, htl, hal⟩ := h
   exact ⟨next, curr, htl, lockInvAliveTrSpec_releaseProgress next curr τ hal⟩
 
+/-- The `next` of a lock that cannot be deleted never decreases. -/
 theorem aliveFairLock_nextMonotone (tl : Val) (τ : Trace (EventCfg Exp State Empty))
     (h : aliveFairLockTrSpec tl τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ TicketLock.nextMonotone next τ := by
