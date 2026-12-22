@@ -3,8 +3,8 @@ import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 /-! # Parked proofs: the weakest precondition
 
 A stored continuation's proof is handed to the adequacy proof at a program step ("parked");
-whoever may resume it holds a first-order ghost token. After a step, the proof of the next
-configuration may be replaced by a token and the condition of its contract ("handed off"). -/
+whoever may resume it holds a first-order ghost token. A token and the condition of its contract
+prove the weakest precondition of the configuration ("handed off"). -/
 noncomputable section
 namespace NoStepIndex.CallStudy.Park
 open Iris BI BigSepL BigSepL2 Iris.ProofMode Iris.Std.LawfulSet
@@ -97,21 +97,58 @@ theorem parkPre_monotone : Lattice.Monotone (parkPre (Expr := Expr) β d tk inte
 
 /-! ## The greatest fixed point -/
 
+/-- One layer of the parked weakest precondition: a handoff at once, or a step. -/
+abbrev parkStep (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (tk : Tokens B GF K) (interp : K → Conf B GF Expr Val → iProp B GF)
+    (W : Conf B GF Expr Val → iProp B GF) (x : Conf B GF Expr Val) : iProp B GF :=
+  iprop(handoff tk interp x ∨ parkPre β d tk interp W x)
+
+theorem parkStep_monotone : Lattice.Monotone (parkStep (Expr := Expr) β d tk interp) :=
+  fun _ _ h x => or_mono_right (parkPre_monotone h x)
+
 /-- The weakest precondition with parked proofs. -/
 def pkwp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
     (tk : Tokens B GF K) (interp : K → Conf B GF Expr Val → iProp B GF) :
     Conf B GF Expr Val → iProp B GF :=
-  Lattice.gfp (parkPre β d tk interp)
+  Lattice.gfp (parkStep β d tk interp)
 
 theorem pkwp_unfold (x : Conf B GF Expr Val) :
-    pkwp β d tk interp x ⊣⊢ parkPre β d tk interp (pkwp β d tk interp) x :=
-  .of_eq (congrFun (Lattice.gfp_unfold parkPre_monotone) x)
+    pkwp β d tk interp x ⊣⊢
+      handoff tk interp x ∨ parkPre β d tk interp (pkwp β d tk interp) x :=
+  .of_eq (congrFun (Lattice.gfp_unfold parkStep_monotone) x)
+
+theorem pkwp_fold (x : Conf B GF Expr Val) :
+    parkPre β d tk interp (pkwp β d tk interp) x ⊢ pkwp β d tk interp x :=
+  or_intro_r.trans (pkwp_unfold x).2
+
+/-- Parameterized coinduction: a handoff at once, or a step and then `X` or a finished proof. -/
+theorem pkwp_coind_handoff
+    (h : ∀ x, X x ⊢ parkStep β d tk interp (fun y => iprop(X y ∨ pkwp β d tk interp y)) x) :
+    ∀ x, X x ⊢ pkwp β d tk interp x :=
+  Lattice.gfp_coind_strong parkStep_monotone (x := X) (by rw [Lattice.pi_sup_eq]; exact h)
 
 /-- Parameterized coinduction: after a step, `X` or a finished proof. -/
 theorem pkwp_coind
     (h : ∀ x, X x ⊢ parkPre β d tk interp (fun y => iprop(X y ∨ pkwp β d tk interp y)) x) :
     ∀ x, X x ⊢ pkwp β d tk interp x :=
-  Lattice.gfp_coind_strong parkPre_monotone (x := X) (by rw [Lattice.pi_sup_eq]; exact h)
+  pkwp_coind_handoff fun x => (h x).trans or_intro_r
+
+/-- A token can be run at once. -/
+theorem pkwp_handoff {n : Nat} {φ : K} (x : Conf B GF Expr Val) :
+    tk.tok n φ ∗ interp φ x ⊢ pkwp β d tk interp x := by
+  refine Entails.trans ?_ (pkwp_unfold x).2
+  iintro H
+  ileft
+  iexists n, φ
+  iexact H
+
+/-- A token turns back into the wand that was parked. -/
+theorem tok_entry {n : Nat} {φ : K} : tk.tok n φ ⊢ entry interp (pkwp β d tk interp) φ :=
+  forall_intro fun x => wand_intro (pkwp_handoff x)
+
+theorem next_pkwp (x : Conf B GF Expr Val) :
+    next tk interp (pkwp β d tk interp) x ⊢ pkwp β d tk interp x :=
+  or_elim .rfl (or_intro_l.trans (pkwp_unfold x).2)
 
 /-! ## Rules -/
 
@@ -172,6 +209,16 @@ theorem parkPre_park (φ : K) (h : toVal e = none) :
   icases bigSepL2_cons_inv_right $$ Ht with ⟨%n, %ns', %hns, Ht, -⟩
   iapply H $$ %obs %e₂ %σ₂ %efs %s %n Ht
 
+theorem fupd_parkPre : fupd β d E E (parkPre β d tk interp W (E, e, Φ)) ⊢
+    parkPre β d tk interp W (E, e, Φ) := by
+  cases h : toVal e with
+  | some v => rw [parkPre_of_toVal_some h]; exact fupd_trans
+  | none =>
+    rw [parkPre_of_toVal_none h]
+    iintro H %σ HSI
+    imod H
+    iapply H $$ HSI
+
 /-- An ordinary step is a step that parks nothing and does not hand off. -/
 theorem wpPre_parkPre (x : Conf B GF Expr Val) : wpPre β d W x ⊢ parkPre β d tk interp W x := by
   obtain ⟨E, e, Φ⟩ := x
@@ -187,7 +234,7 @@ theorem wpPre_parkPre (x : Conf B GF Expr Val) : wpPre β d W x ⊢ parkPre β d
 
 /-- An ordinary weakest precondition is a parked one that never parks. -/
 theorem pwp_pkwp : pwp β d ∅ ⊥ E e Φ ⊢ pkwp β d tk interp (E, e, Φ) :=
-  Lattice.gfp_coind (F := parkPre β d tk interp) (x := pwpConf β d ∅ ⊥)
-    (fun x => (pwp_empty_fp x).1.trans (wpPre_parkPre x)) (E, e, Φ)
+  Lattice.gfp_coind (F := parkStep β d tk interp) (x := pwpConf β d ∅ ⊥)
+    (fun x => ((pwp_empty_fp x).1.trans (wpPre_parkPre x)).trans or_intro_r) (E, e, Φ)
 
 end NoStepIndex.CallStudy.Park
