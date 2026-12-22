@@ -33,6 +33,11 @@ example : ⊢ S.guarAt G 1 (S.alwaysI 0 N (cell l))
     (□ₜ TrProp.exists fun n : Nat => pointsToTr l hl_val(#n)) :=
   GuarOfAt.guar_of
 
+/-- A points-to at half the fraction, checked against the property at the whole fraction: the
+fraction plays no role in the state predicate, which instance search unfolds. -/
+example : ⊢ S.guarAt G 0 (l ↦{.own (Qp.half 1)} hl_val(#0)) (pointsToTr l hl_val(#0)) :=
+  IntoGuarAt.into_guar
+
 theorem cell_read (C : List ECtxItem) (i : ThreadId) (D : OblIds) (Φ : Val → S.iProp) :
     S.alwaysI 0 N (cell l) ⊢ threadExpr i C hl(!#l) -∗ thCarriers i D -∗ Obl.fuels D 1 -∗
       (∀ n : Nat, threadExpr i C hl(#n) -∗ thCarriers i D -∗ Φ hl_val(#n)) -∗

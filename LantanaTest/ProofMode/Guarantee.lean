@@ -110,7 +110,8 @@ example (φ : Prop) (P Q : iProp B GF) (G H : TrProp (EventCfg Expr State Event)
 
 /-! ### A predicate with an argument that plays no role
 
-As the fraction of a points-to in its state predicate. -/
+Behind a definition that instance search does not unfold, as the fraction of a points-to would be
+if its state predicate (`PointsToSat`) were not reducible. -/
 
 /-- `φ`, with an argument `q` that plays no role. -/
 def dropped (φ : State → ThreadPool Expr → Prop) (_q : Qp) : State → ThreadPool Expr → Prop :=
