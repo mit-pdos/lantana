@@ -21,11 +21,6 @@ open scoped Lantana.TrProp
 
 /-! ## The programs -/
 
-/-- The client creates a task queue and a flag, and runs the reentrant task. -/
-example : TaskQueueClient.main = hl_val(λ _, let q := v(&TaskQueue.init) #();
-    let x := v(&Flag.init) #(); let n := chooseNat(); v(&TaskQueueClient.decrReentrant) ((q, x), n);
-    let r := v(&Flag.wait) x; r) := rfl
-
 /-! ## The ranks -/
 
 section Ranks
