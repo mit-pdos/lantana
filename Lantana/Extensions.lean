@@ -11,5 +11,5 @@ public import Lantana.Extensions.GuaranteeRec
 public import Lantana.Extensions.GuaranteeSaved
 public import Lantana.Extensions.ProgramLogic.WeakestPre.Link
 
-/-! # Extensions, off the critical path: the crash registry, linking, and the guarantees of fixed
-points -/
+/-! # Extensions, off the critical path: the crash registry, linking, the guarantees of fixed
+points, and guarantees in ghost state -/
