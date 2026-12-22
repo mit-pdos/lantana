@@ -12,10 +12,10 @@ A client of `set`, at a variable signature:
 * from `Flag.set_spec`, applied by `lwp_apply`;
 * from a known triple of `set` under its quantifiers, a hypothesis at a named knowledge, applied by
   `lwp_apply H $$ %…`;
-* the triple claim of `set`, known from its β-step (`Sig.known_intro_pure_step_triple`): after the
-  step the store is proved again, since `Flag.set_spec` is of `set #l` and not of the reduct;
-* the triple claim of a function that calls `set`: after its β-step, `Flag.set_spec` applies;
-* the client from the known claim, at a generated knowledge. -/
+* the triple claim of a function that calls `set`, known from its β-step
+  (`Sig.known_intro_pure_step_triple`): after the step, `Flag.set_spec` applies;
+* the client from the claim of `set` itself, which the library gives (`Flag.set_known`), at a
+  generated knowledge. -/
 
 @[expose] public noncomputable section
 
@@ -88,46 +88,6 @@ theorem setClient_spec_known (G : S.Know) (μ : Measure) (i : ThreadId) (D : Obl
   iapply HΦ
   iframe HT HD HK Hd
 
-/-- The triple claim of `set` at the measure `2`, known at every context: from its β-step, and
-after it the store. -/
-theorem set_known (l : Loc) (D : OblIds) (k : OblId) (ℓ : Layer) (p : Parent) (K : OblIds) :
-    ⊢@{S.iProp} known(l{{ thCarriers j D ∗ ([∗set] g ∈ D, Obl.fuel g 0 2) ∗ Par.kids p K ∗
-        ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}
-      hl(v(&Flag.set) #l) @ j ; ⊤
-    l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers j D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }}) := by
-  unfold Flag.set
-  refine Sig.known_intro_pure_step_triple fun G _ C i {r g} => ?_
-  iintro %Φ ⟨-, HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  ihave HF := Obl.fuels_init D 2 0 $$ HF
-  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 1) rfl $$ HF with ⟨HF1, HF⟩
-  iexists D, ∅
-  isplitl [HD HF1]
-  · iapply stepPre_nil $$ HD HF1
-  iintro ⟨HT, HD, -⟩
-  lwp_expr_simp
-  unfold isFlag flagTk
-  icases Hflag with ⟨#Wk, #HA⟩
-  iinv HA with (Hinv | ⟨#Hd, -⟩)
-  rotate_left
-  · iexfalso
-    iapply Level.untilI_discharged_false $$ HU Hd
-  ihave HU := Level.untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
-  imod Level.untilI_discharge (G := G) (E := ⊤ \ ↑Flag.alwaysN) $$ HU with ⟨Hl, Hdis⟩
-  lwp_store
-  lwp_value
-  imod Hdis $$ %p %K %hk HK Hkk Hl %_ with H
-  imodintro
-  imod H with ⟨Hl, HK, #Hd⟩
-  imodintro
-  isplitl [Hl]
-  · iright
-    iframe Hl
-    iexact Hd
-  iapply HΦ
-  iframe HT HD HK Hd
-  ipureintro
-  rfl
-
 /-- A function that calls `set`, as a client stores it. -/
 def setFn : Val := hl_val(λ x, v(&Flag.set) x)
 
@@ -159,19 +119,22 @@ theorem setFn_known : ∃ μ : Measure, ∀ (l : Loc) (D : OblIds) (k : OblId) (
   ipureintro
   rfl
 
-/-- The client from the known claim of `set`, at a generated knowledge. -/
-theorem setClient_spec_generated (G : S.Know) [S.Generated G] (i : ThreadId) (D : OblIds)
-    (l : Loc) (k : OblId) (ℓ : Layer) (p : Parent) (K : OblIds) :
-    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 (4 + 2)) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
+/-- The client from the claim of `set` that the library gives (`Flag.set_known`), at a generated
+knowledge. -/
+theorem setClient_spec_generated : ∃ μ : Measure, ∀ (G : S.Know) [S.Generated G] (i : ThreadId)
+    (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer) (p : Parent) (K : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
         oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}
       hl(v(&setClient) #l) @ G ; i ; ⊤
     l{{ RET hl_val(#()); thCarriers i D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }} := by
+  obtain ⟨μ, hknown⟩ := Flag.set_known (S := S)
+  refine ⟨4 + μ, fun G _ i D l k ℓ p K => ?_⟩
   lwp_start
   iintro ⟨HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  lwp_apply setClient_spec_known G 2 i D l k ℓ p K $$ [$HD $HF $HK $Hkk $HU $Hflag]
+  lwp_apply setClient_spec_known G μ i D l k ℓ p K $$ [$HD $HF $HK $Hkk $HU $Hflag]
   · isplitl
     · iintro %l' %D' %k' %ℓ' %p' %K'
-      iapply set_known l' D' k' ℓ' p' K'
+      iapply hknown D' l' k' ℓ' p' K'
     ipureintro
     exact hk
   iexact HΦ

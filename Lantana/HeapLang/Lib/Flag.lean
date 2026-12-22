@@ -24,7 +24,7 @@ The handle guarantees a property of each state, not of the history: the run `fla
 
 ## Main statements
 `isFlag_init`, `guar_isFlag`, `guar_flagTk`, `isFlag_response`, `init_spec`, `init_thread_spec`,
-`set_spec`, `wait_spec`, `flagRun_goes_back` -/
+`set_body_spec`, `set_spec`, `set_known`, `wait_spec`, `flagRun_goes_back` -/
 
 @[expose] public noncomputable section
 
@@ -213,22 +213,22 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (�
   ipureintro
   exact hk
 
-/-- `set` discharges the flag's obligation: from the token and a child `k` of the parent `p` with
-no children of its own, it stores `1` and discharges `k`; the steps are paid by the bill `D` of
-the thread with the fuel `μ` of each of its obligations. -/
-theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer)
-    (p : Parent) (K : OblIds),
+/-- The body of `set`, the store: from the token and a child `k` of the parent `p` with no
+children of its own, it stores `1` and discharges `k`; the step is paid by the bill `D` of the
+thread with the fuel `μ` of each of its obligations. The triple of `set` and its claim follow
+from it. -/
+theorem set_body_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (l : Loc) (k : OblId)
+    (ℓ : Layer) (p : Parent) (K : OblIds),
     l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗
         flagTk l k ∗ isFlag l k ℓ }}
-      hl(v(&set) #l) @ i
+      hl(#l ← #1) @ i
     l{{ RET hl_val(#()); thCarriers i D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }} := by
-  refine ⟨2, fun i D l k ℓ p K => ?_⟩
+  refine ⟨1, fun i D l k ℓ p K => ?_⟩
   lwp_start
   iintro ⟨HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  ihave HF := Obl.fuels_init D 2 0 $$ HF
-  unfold isFlag set flagTk
+  ihave HF := Obl.fuels_init D 1 0 $$ HF
+  unfold isFlag flagTk
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_pures
   iinv HA with (Hinv | ⟨#Hd, -⟩)
   rotate_left
   · iexfalso
@@ -247,6 +247,55 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (l : Loc) (
     iexact Hd
   iapply HΦ
   iframe HT HD HK Hd
+
+/-- `set` discharges the flag's obligation: its first step, then its body. -/
+theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer)
+    (p : Parent) (K : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗
+        flagTk l k ∗ isFlag l k ℓ }}
+      hl(v(&set) #l) @ i
+    l{{ RET hl_val(#()); thCarriers i D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }} := by
+  obtain ⟨μ, hbody⟩ := set_body_spec (S := S)
+  refine ⟨1 + μ, fun i D l k ℓ p K => ?_⟩
+  lwp_start
+  iintro ⟨HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
+  icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, HFb⟩
+  ihave HF := Obl.fuels_init D 1 0 $$ HF
+  unfold set
+  lwp_pures
+  lwp_apply hbody i D l k ℓ p K $$ [$HD $HFb $HK $Hkk $HU $Hflag] with ⟨HT, HD, HK, Hd⟩
+  · ipureintro
+    exact hk
+  iapply HΦ
+  iframe HT HD HK Hd
+
+/-- `set` may be stored bare: the triple claim of `set_spec`, at every thread, is known, from its
+first step and its body. -/
+theorem set_known : ∃ μ : Measure, ∀ (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer) (p : Parent)
+    (K : OblIds),
+    ⊢@{S.iProp} known(l{{ thCarriers j D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗
+        ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}
+      hl(v(&set) #l) @ j ; ⊤
+    l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers j D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }}) := by
+  obtain ⟨μ, hbody⟩ := set_body_spec (S := S)
+  refine ⟨1 + μ, fun D l k ℓ p K => ?_⟩
+  unfold set
+  refine Sig.known_intro_pure_step_triple fun G _ C i {r g} => ?_
+  iintro %Φ ⟨-, HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
+  icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, HFb⟩
+  ihave HF := Obl.fuels_init D 1 0 $$ HF
+  iexists D, ∅
+  isplitl [HD HF]
+  · iapply stepPre_nil $$ HD HF
+  iintro ⟨HT, HD, -⟩
+  lwp_expr_simp
+  lwp_apply hbody i D l k ℓ p K $$ [$HD $HFb $HK $Hkk $HU $Hflag] with ⟨HT, HD, HK, Hd⟩
+  · ipureintro
+    exact hk
+  iapply HΦ
+  iframe HT HD HK Hd
+  ipureintro
+  rfl
 
 /-- `wait` returns `1` with `k` discharged: the fuel `μ` of each obligation of the bill `D` of the
 thread is at the layer above `ℓ`, and `wait` terminates because the setter holds `k`. -/

@@ -16,12 +16,12 @@ above the level of the handle, the allocation `isFlag_init`, and the triples of 
 `Flag.spec` and `FlagStable.spec`: a client stated over a `FlagSpec` is proved once for both.
 
 ## Main statements
-`FlagSpec`, `Flag.set_known`, `FlagStable.set_known`, `Flag.spec`, `FlagStable.spec` -/
+`FlagSpec`, `Flag.spec`, `FlagStable.spec` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.HeapLang
-open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
+open Iris Iris.BI NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
@@ -99,97 +99,6 @@ attribute [instance] FlagSpec.isFlag_persistent FlagSpec.isFlag_hasCode FlagSpec
   FlagSpec.guarOfAt_isFlag FlagSpec.guarOfAt_flagTk
 
 variable {S : Sig}
-
-/-! ## The claims of `Flag.set`
-
-The triple claim of `Flag.set`, for the flag and for the stable flag: its β-step, then the store
-as in `set_spec`, which is of the application and so does not give the claim. -/
-
-/-- The triple claim of `Flag.set` at the flag, at the measure `2`. -/
-theorem Flag.set_known : ∃ μ : Measure, ∀ (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer)
-    (p : Parent) (K : OblIds),
-    ⊢@{S.iProp} known(l{{ thCarriers j D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗
-        ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ Flag.flagTk l k ∗ Flag.isFlag l k ℓ }}
-      hl(v(&Flag.set) #l) @ j ; ⊤
-    l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers j D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }}) := by
-  refine ⟨2, fun D l k ℓ p K => ?_⟩
-  unfold Flag.set
-  refine Sig.known_intro_pure_step_triple fun G _ C i {r g} => ?_
-  iintro %Φ ⟨-, HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  ihave HF := Obl.fuels_init D 2 0 $$ HF
-  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 1) rfl $$ HF with ⟨HF1, HF⟩
-  iexists D, ∅
-  isplitl [HD HF1]
-  · iapply stepPre_nil $$ HD HF1
-  iintro ⟨HT, HD, -⟩
-  lwp_expr_simp
-  unfold Flag.isFlag Flag.flagTk
-  icases Hflag with ⟨#Wk, #HA⟩
-  iinv HA with (Hinv | ⟨#Hd, -⟩)
-  rotate_left
-  · iexfalso
-    iapply Level.untilI_discharged_false $$ HU Hd
-  ihave HU := Level.untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
-  imod Level.untilI_discharge (G := G) (E := ⊤ \ ↑Flag.alwaysN) $$ HU with ⟨Hl, Hdis⟩
-  lwp_store
-  lwp_value
-  imod Hdis $$ %p %K %hk HK Hkk Hl %_ with H
-  imodintro
-  imod H with ⟨Hl, HK, #Hd⟩
-  imodintro
-  isplitl [Hl]
-  · iright
-    iframe Hl
-    iexact Hd
-  iapply HΦ
-  iframe HT HD HK Hd
-  ipureintro
-  rfl
-
-/-- The triple claim of `Flag.set` at the stable flag, at the measure `2`. -/
-theorem FlagStable.set_known : ∃ μ : Measure, ∀ (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer)
-    (p : Parent) (K : OblIds),
-    ⊢@{S.iProp} known(l{{ thCarriers j D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗
-        ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ FlagStable.flagTk l k ∗ FlagStable.isFlag l k ℓ }}
-      hl(v(&Flag.set) #l) @ j ; ⊤
-    l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers j D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }}) := by
-  refine ⟨2, fun D l k ℓ p K => ?_⟩
-  unfold Flag.set
-  refine Sig.known_intro_pure_step_triple fun G _ C i {r g} => ?_
-  iintro %Φ ⟨-, HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  ihave HF := Obl.fuels_init D 2 0 $$ HF
-  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 1) rfl $$ HF with ⟨HF1, HF⟩
-  iexists D, ∅
-  isplitl [HD HF1]
-  · iapply stepPre_nil $$ HD HF1
-  iintro ⟨HT, HD, -⟩
-  lwp_expr_simp
-  unfold FlagStable.isFlag
-  icases Hflag with ⟨#Wk, #HA⟩
-  iinv HA with (Hinv | ⟨#Hd, -⟩)
-  rotate_left
-  · iexfalso
-    unfold FlagStable.flagTk
-    iapply Level.untilI_discharged_false $$ HU Hd
-  unfold FlagStable.flagTk
-  ihave HU := Level.untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
-  imod Level.untilI_discharge (G := G) (E := ⊤ \ ↑Flag.alwaysN) $$ HU with ⟨Hl, Hdis⟩
-  lwp_store
-  lwp_value
-  imod Level.alwaysI_alloc (G := G) (s := 0) (N := FlagStable.valueN)
-    (p := code(l ↦ hl_val(#1))) $$ Hl with #Av
-  imod Hdis $$ %p %K %hk HK Hkk Av %_ with H
-  imodintro
-  imod H with ⟨-, HK, #Hd⟩
-  imodintro
-  isplitl []
-  · iright
-    iframe Av
-    iexact Hd
-  iapply HΦ
-  iframe HT HD HK Hd
-  ipureintro
-  rfl
 
 /-- The flag of `Lantana.HeapLang.Flag`: its handle is at level `1`. -/
 abbrev Flag.spec : FlagSpec S Flag.flagTrSpec Flag.tokenTrSpec where
