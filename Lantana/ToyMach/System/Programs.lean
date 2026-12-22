@@ -11,60 +11,68 @@ public import Lantana.ToyMach.System.World
 /-! # ToyMach: the power thread and the start
 
 The power thread alternates the power-on and the cut of the eras' crash registries; at the
-power-on it runs the two harts and the device with their promises.  It is proved from
+power-on it runs the two harts and the device with their promises. It is proved from
 specifications of the three threads at the reserves of their promises (`PrimarySpec`,
-`SecondarySpec`, `DeviceSpec`; `power_spec_of_threads`), which the proofs with units in
-`Lantana.Budget.ToyMach.System` instantiate as well.  The start (`toy_start`) is the premise of
-`toy_adequacy` for the global formula's reading, always (`toyStart (□ₜ toySpec)`).
-See `docs/toymach.md`, §4.2. -/
+`SecondarySpec`, `DeviceSpec`; `power_spec_of_threads`), so that proofs of the threads at other
+reserves give it as well. The start (`toy_start`) is the premise of `toy_adequacy` for the global
+formula's reading, always (`toyStart G (□ₜ toySpec)`). Every statement is at a signature `S` and
+a knowledge `G`.
+See `docs/toymach.md`, §4.2.
+
+## Main statements
+`PrimarySpec`, `SecondarySpec`, `DeviceSpec`, `power_spec_of_threads`, `power_spec`,
+`toy_start_of_power`, `toy_start` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.ToyMach
 
-open Iris Iris.BI Iris.ProofMode
-open NoStepIndex (HasRank Rank)
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana.Model
+open Ordinals (Ordinal)
 open scoped Lantana.TrProp
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
+variable {S : Sig} {G : S.Know} {rh gh : LConf S.Base S.GF Expr Val → S.iProp}
+  [Component (GenMap (GhostVarR (List CrashRegistry.Member))) S.Base]
+  [GhostMapIn Parent OblIds ParentMap S.Base] [GhostMapIn OblId (Promise × Parent) OblMap S.Base]
+  [Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) S.Base]
+  [Component (GenMap (GhostVarR (List Nat))) S.Base]
 
 /-! ## The power thread -/
 
-variable (GF) in
+variable (G) in
 /-- The specification of the primary of each era at the reserve `μ` of its promise, as
 `primary_spec` states it at `primaryReserve`. -/
 def PrimarySpec (μ : Measure) : Prop :=
-  ∀ g γs γ γr k, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+  ∀ g γs γ γr k, CrashRegistry.registry (eraSpec S g) γr ⊢
     storeInv g γs γr k -∗ sendInv g γs γ -∗ sentVar γ [] -∗ storesQuarter γs [0] -∗
-    primaryPromise γr g k μ -∗ wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg
+    primaryPromise γr g k μ -∗ S.wpHartAt G γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg
 
-variable (GF) in
+variable (G) in
 /-- The specification of the secondary of each era at the reserve `μ` of its promise, as
 `secondary_spec` states it at `secondaryReserve`. -/
 def SecondarySpec (μ : Measure) : Prop :=
-  ∀ g γs γr k₁ k₂, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+  ∀ g γs γr k₁ k₂, CrashRegistry.registry (eraSpec S g) γr ⊢
     storeInv g γs γr k₁ -∗ resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts μ -∗
-    wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg
+    S.wpHartAt G γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg
 
-variable (GF) in
+variable (G) in
 /-- The specification of the device of each era at the reserve `μ` of its promise, as
 `dev_spec_era` states it at `deviceReserve`. -/
 def DeviceSpec (μ : Measure) : Prop :=
-  ∀ g γs γ γr k, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+  ∀ g γs γ γr k, CrashRegistry.registry (eraSpec S g) γr ⊢
     sendInv g γs γ -∗ toyAlways -∗ eraPromise γr g (3 * g + 3) k (.devPops 0) μ -∗
-    wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top
+    S.wpDevAt G γs g (3 * g + 3) (fun _ => 0) {k} .top
 
 /-- The power thread, from specifications of the harts and the device at the reserves of their
 promises: at the power-on it allocates the era's invariants and gives the three threads their
 weakest preconditions with their promises; by coinduction over the eras. -/
-theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec GF μ₁)
-    (hsec : SecondarySpec GF μ₂) (hdev : DeviceSpec GF μ₃) (i : ThreadId) (g : Nat) :
-    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh := by
+theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec G μ₁)
+    (hsec : SecondarySpec G μ₂) (hdev : DeviceSpec G μ₃) (i : ThreadId) (g : Nat) :
+    toyAlways ⊢ powerVar g false -∗ S.wpPower G i rh gh := by
   unfold PrimarySpec at hprim
   unfold SecondarySpec at hsec
   unfold DeviceSpec at hdev
-  have hN : (↑eventsN : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Ht Hp
   iunfold toyAlways at Ht
   iapply (wpPower_coind (rh := rh) (gh := gh) (i := i) (I := fun g => powerVar g false)) $$ []
@@ -91,17 +99,17 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec
   rw [eraMirror_reset]
   icases Hμ with ⟨Hl, Hv, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, Hsent'⟩
-  imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Hb Hsent] with #Hs
+  imod Code.handle_alloc (sendContent γs γ) G ↑(sendN.@g) $$ [Hq Hb Hsent] with #Hs
   · iapply sendContent_join $$ Hq Hb Hsent
     ipureintro
     exact ⟨rfl, List.nil_prefix⟩
   ihave #Hs : sendInv g γs γ $$ [Hs]
   · iunfold sendInv
     iexact Hs
-  imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
-    $$ [] [Hv] with #Hr
+  imod Level.alwaysIAs_alloc (G := G) (E := ∅) (T := resvSpec g) 0 (resvN.@g)
+    (resvContent g γs) $$ [] [Hv] with #Hr
   · iapply guar_resvContent
-  · iapply resvContent_join $$ Hera Hv
+  · iapply resvContent_join (G := G) $$ Hera Hv
     ipureintro
     exact fun h => nomatch h
   ihave #Hr : resvAlways g γs $$ [Hr]
@@ -110,7 +118,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec
   imod storeInv_alloc g γs γr k₁ μ₁ (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · iapply toyContent_on (.powerOn ho) $$ He' Hr R
+  · iapply toyContent_on (G := G) (.powerOn ho) $$ He' Hr R
   imodintro
   isplitl [Hsent' Hq Hpp]
   · iapply hprim $$ R HI Hs Hsent' Hq Hpp
@@ -135,7 +143,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec
       rw [← hg]
       exact ⟨bs, ho₁⟩
   imod Hclose₁ $$ [He₂] with -
-  · iapply toyContent_off (.powerOff ho₂) $$ He₂
+  · iapply toyContent_off (G := G) (.powerOff ho₂) $$ He₂
   imodintro
   iframe He₁
   iintro Hp -
@@ -143,27 +151,28 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec
 
 /-- The power thread, with `primary_spec`, `secondary_spec` and `dev_spec_era`. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
-    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh :=
+    toyAlways ⊢ powerVar g false -∗ S.wpPower G i rh gh :=
   power_spec_of_threads primaryReserve secondaryReserve deviceReserve primary_spec secondary_spec
     dev_spec_era i g
 
 /-! ## The start -/
 
+omit [Component (GenMap (GhostVarR (List Nat))) S.Base] in
 /-- The start from a specification of the power thread: the global formula is allocated from the
 events, none yet, and the power thread runs from its half of the power mirror. -/
-theorem toy_start_of_power (hpow : toyAlways ⊢@{IProp GF} powerVar 0 false -∗ wpPower 0) :
-    ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec) := by
-  have hG : ⊢@{IProp GF} toyAlways ⊨ₜ □ₜ toySpec := by
+theorem toy_start_of_power (hpow : toyAlways ⊢ powerVar 0 false -∗ S.wpPower G 0) :
+    ⊢ powerVar 0 false -∗ eventsVar [] -∗ toyStart G (□ₜ toySpec) := by
+  have hG : ⊢ S.guarAt G 3 toyAlways (□ₜ toySpec) := by
     unfold toyAlways
-    exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
+    exact Level.guar_alwaysIAs (Ordinal.ofNat_lt_ofNat_iff.2 (by decide))
   iintro Hp He
   iunfold toyStart
-  imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
-    with #Ht
+  imod Level.alwaysIAs_alloc (G := G) (E := ⊤) (T := toySpec) 2 eventsN toyContent
+    $$ [] [He] with #Ht
   · iapply guar_toyContent
-  · iapply toyContent_off .nil $$ He
+  · iapply toyContent_off (G := G) .nil $$ He
   imodintro
-  iexists _, ⟨toyAlways, HasRank.fits⟩
+  iexists 3, toyAlways
   isplitr
   · iapply hG
   isplitr
@@ -174,7 +183,7 @@ theorem toy_start_of_power (hpow : toyAlways ⊢@{IProp GF} powerVar 0 false -�
   iapply hpow $$ Ht' Hp
 
 /-- The start, with the power thread of `power_spec`. -/
-theorem toy_start : ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec) :=
+theorem toy_start : ⊢ powerVar 0 false -∗ eventsVar [] -∗ toyStart G (□ₜ toySpec) :=
   toy_start_of_power (power_spec 0 0)
 
 end Lantana.ToyMach

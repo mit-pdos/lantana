@@ -182,10 +182,7 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
     exact Option.some.inj hbsx
   imod Hclose₃
   imod Hclose₂ $$ [He] with -
-  · have hon := toyContent_on (S := S) (G := G) (γs := γsx) (γr := γrx)
-      (EraBytes.pop ho hsent hpre)
-    dsimp only [Code.ofHasCode] at hon
-    iapply hon $$ He Hres HRx
+  · iapply toyContent_on (G := G) (EraBytes.pop ho hsent hpre) $$ He Hres HRx
   icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
   have hobl := (eraSpec S g).oblN_ndot_subset_diff hN k
   ihave Hdis : S.mupdAt G ((⊤ \ ↑(sendN.@g)) \ ↑(eraSpec S g).regN)

@@ -233,9 +233,11 @@ abbrev toyContent : S.Code :=
     (⌜EraBytes es g none⌝ ∨ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
       CrashRegistry.registry (eraSpec S g) γr))
 
-/-- The global content while the power is off. -/
-theorem toyContent_off {es : List Event} {g : Nat} (h : EraBytes es g none) :
-    eventsVar es ⊢@{S.iProp} (toyContent (S := S)).pred G := by
+/-- The global content while the power is off: what `toyContent` means, as an opened formula
+asks it back. -/
+theorem toyContent_off {P : S.Know → S.iProp} [hP : (toyContent (S := S)).Means P]
+    {es : List Event} {g : Nat} (h : EraBytes es g none) : eventsVar es ⊢ P G := by
+  cases hP.pred_eq
   dsimp only [Code.ofHasCode]
   iintro He
   iexists es, g
@@ -246,10 +248,11 @@ theorem toyContent_off {es : List Event} {g : Nat} (h : EraBytes es g none) :
 
 /-- The global content while an era is open, from the records of its formula on the reservation
 and of its registry. -/
-theorem toyContent_on {es : List Event} {g : Nat} {bs : List Nat} {γs : EraNames}
-    {γr : CrashRegistry.Names} (h : EraBytes es g (some bs)) :
-    eventsVar es ⊢@{S.iProp} resvAlways g γs -∗ CrashRegistry.registry (eraSpec S g) γr -∗
-      (toyContent (S := S)).pred G := by
+theorem toyContent_on {P : S.Know → S.iProp} [hP : (toyContent (S := S)).Means P]
+    {es : List Event} {g : Nat} {bs : List Nat} {γs : EraNames} {γr : CrashRegistry.Names}
+    (h : EraBytes es g (some bs)) :
+    eventsVar es ⊢ resvAlways g γs -∗ CrashRegistry.registry (eraSpec S g) γr -∗ P G := by
+  cases hP.pred_eq
   dsimp only [Code.ofHasCode]
   iintro He #Hr #HR
   iexists es, g
@@ -275,7 +278,9 @@ instance toyAlways_hasCode : HasCode S.level (toyAlways (S := S)) := by
 
 /-- The global content guarantees `toySpec` at the level `2`, above the formulas on the
 reservation and the eras' registries that it holds. -/
-theorem guar_toyContent : ⊢ S.guarAt G 2 ((toyContent (S := S)).pred G) toySpec := by
+theorem guar_toyContent {P : S.Know → S.iProp} [hP : (toyContent (S := S)).Means P] :
+    ⊢ S.guarAt G 2 (P G) toySpec := by
+  cases hP.pred_eq
   dsimp only [Code.ofHasCode]
   unfold toySpec
   iapply guarAt_exists_ghost

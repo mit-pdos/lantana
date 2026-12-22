@@ -5,21 +5,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.System.World
-public import Lantana.Trace.Ranks.GuaranteeRules
+public import Lantana.ProgramLogic.GuaranteeRules
 
-/-! # Tests of the toy's trace properties and closed world
+/-! # Tests of the toy's trace properties, adequacy and closed signature
 
-The parsing of concrete events into eras, the instances of the world, and the form of
-`toy_adequacy` at the trivial specification.
+The parsing of concrete events into eras, the memberships of the closed signature, and the form
+of `toy_adequacy` at the trivial specification, at a signature `S`.
 See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section
 
 namespace LantanaTest.ToyMach
 
-open Iris Iris.BI Iris.ProofMode
-open Lantana Lantana.ToyMach
-open NoStepIndex (HasRank)
+open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
+open Lantana Lantana.ToyMach Lantana.Model
 open scoped Lantana.TrProp
 
 /-! ## The events so far -/
@@ -69,11 +68,19 @@ example {es : List Event} {g g' : Nat} {o o' : Option (List Nat)} (h : EraBytes 
     (h' : EraBytes es g' o') : g = g' ∧ o = o' :=
   h.unique h'
 
-/-! ## The world -/
+/-! ## The closed signature -/
 
-example : TemporalGpreS Idx Expr State Event ToyGF := inferInstance
-
-example : ToyGpreS ToyGF := inferInstance
+example : ToyIn systemSig.Base := inferInstance
+example : ModelIn Idx systemSig.Base := inferInstance
+example : TraceIn Expr State Event systemSig.Base := inferInstance
+example : Component (GenMap (GhostVarR (List CrashRegistry.Member))) systemSig.Base :=
+  inferInstance
+example : GhostMapIn Parent OblIds ParentMap systemSig.Base := inferInstance
+example : GhostMapIn OblId (Promise × Parent) OblMap systemSig.Base := inferInstance
+example : Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) systemSig.Base :=
+  inferInstance
+example : Component (GenMap (GhostVarR (List Nat))) systemSig.Base := inferInstance
+example : systemSig.theory.PreservesFits := inferInstance
 
 example : StateOk initState [] initPool := StateOk.init
 
@@ -81,20 +88,19 @@ example : StateOk initState [] initPool := StateOk.init
 
 /-- With the trivial specification, `toy_adequacy` asks for the power thread's weakest
 precondition only, and gives that no thread is ever stuck. -/
-example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
+example (S : Sig) (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-        ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ |={⊤}=>m wpPower 0) :
+    (hwp : ⊢@{S.iProp} powerVar 0 false -∗ eventsVar [] -∗
+      S.mupdAt S.known ⊤ ⊤ (S.wpPower S.known 0)) :
     noStuck τ := by
-  refine (toy_adequacy ⌜True⌝ₜ (fun _ => True) (fun _ _ => trivial) τ hbeh hfair hhold hpos
-    hinit fun {_ _ _} => ?_).2
+  refine (toy_adequacy S ⌜True⌝ₜ τ hbeh hfair hhold hpos hinit ?_).2
   iintro Hp He
   iunfold toyStart
   imod hwp $$ Hp He with Hwp
   imodintro
-  iexists _, ⟨iprop(True), HasRank.fits⟩
+  iexists 0, iprop(True)
   isplitr [Hwp]
   · iapply guarAt_true
   isplitr [Hwp]
@@ -102,5 +108,11 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
   iintro -
   imodintro
   iexact Hwp
+
+/--
+info: 'Lantana.ToyMach.toy_adequacy' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms toy_adequacy
 
 end LantanaTest.ToyMach

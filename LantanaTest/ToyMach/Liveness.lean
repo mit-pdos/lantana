@@ -10,7 +10,8 @@ public import Lantana.ToyMach.System.Liveness
 
 The logic's sides of items 4 and 5, read at a position from an assumed global reading; the
 theorem under strong fairness, read item by item at a position where the power is on; item 4 in
-the plain form where the power eventually stays on; and the corollary.
+the plain form where the power eventually stays on; the corollary; and the axioms of the toy's
+three theorems.
 See `docs/toymach.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -99,5 +100,24 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair :
       (h₅ g (openBytes ({ τ with pos := n } : Trace _).events).length) n hn
       ⟨hl, Nat.lt_add_of_pos_right (List.length_pos_iff.mpr hq)⟩
     exact ⟨m, hm, h⟩
+
+/--
+info: 'Lantana.ToyMach.toy_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms toy_theorem
+
+/--
+info: 'Lantana.ToyMach.toy_theorem_of_strongFair' depends on axioms: [propext, Classical.choice,
+Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms toy_theorem_of_strongFair
+
+/--
+info: 'Lantana.ToyMach.toy_corollary' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms toy_corollary
 
 end LantanaTest.ToyMach

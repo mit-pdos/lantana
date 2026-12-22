@@ -95,6 +95,9 @@ public import LantanaTest.ToyMach.Sig
 public import LantanaTest.ToyMach.Era
 public import LantanaTest.ToyMach.Harts
 public import LantanaTest.ToyMach.Device
+public import LantanaTest.ToyMach.World
+public import LantanaTest.ToyMach.Safety
+public import LantanaTest.ToyMach.Liveness
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
 public import LantanaTest.Extensions.CrashRegistry.Basic
