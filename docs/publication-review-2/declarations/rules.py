@@ -200,6 +200,40 @@ rule(r'^HeapLang\.Sig\.Basic$', r'Sig\.theoryOf_preservesFits', 'decide', 'the o
 rule(r'^HeapLang\.Sig\.Claims$', r'Sig\.storedUpdateClaim', 'decide', 'no library and no case study uses the stored update (T8)')
 rule(r'^HeapLang\.Sig\.Adequacy$', r'.*_pointsTo', 'keep', 'the form with initial points-to facts; tests only')
 
+# ---------------------------------------------------------------- Examples (chapter 6; findings E1 to E10)
+LIBCLIENT = 'a client of a ported library or of a law of the heap, nothing of this logic: `Tests/Interface/` (E1)'
+rule(r'^Examples\.(ReadOnlyCell|CounterClient|ParClient|RwLockClient|ArrayClient)$', r'ccounter_split|ccounter_join', 'move', 'a lemma about the counter: `HeapLang/Lib/Counter.lean` (E2)')
+rule(r'^Examples\.(ReadOnlyCell|CounterClient|ParClient|RwLockClient|ArrayClient)$', r'.*Sig', 'move', 'a closing signature: beside the library whose ghost state it adds (E2)', kinds=['abbrev'])
+rule(r'^Examples\.(ReadOnlyCell|CounterClient|ParClient|RwLockClient|ArrayClient)$', r'inst[A-Z].*', 'decide', 'a global anonymous instance that chooses an implementation: name it in the closing statement, or make it local (E6)', kinds=['instance'])
+rule(r'^Examples\.(ReadOnlyCell|CounterClient|ParClient|RwLockClient|ArrayClient)$', None, 'move', LIBCLIENT)
+rule(r'^Examples\.Callback$', r'keepN|keep_known|keep_run', 'drop', 'no program, not closed; `keep_run` has no user (E10)')
+rule(r'^Examples\.(Callback|LockClient|LockedCallback)$', r'runs|skip|idle|skip_known|known_idle', 'merge', '`runs`, the unit thunk and its claim are defined in three files: one home in a library (E2)')
+rule(r'^Examples\.LockedCallback$', r'counterCode', 'merge', 'defined again in `NestedLocks.lean` (E2)')
+rule(r'^Examples\.NestedLocks$', r'counterCode', 'merge', 'defined again in `LockedCallback.lean` (E2)')
+rule(r'^Examples\.LockClient$', r'known_alloc', 'rename', '`X_known` in every other file: `alloc_known` (E10)')
+rule(r'^Examples\.EvenOdd$', r'odd_known', 'drop', 'no user (E10)')
+rule(r'^Examples\.Twice$', r'tick', 'drop', 'no user; its docstring is wrong (E10)')
+rule(r'^Examples\.Twice$', r'tickClient.*|twice_known_above|aboveClient.*', 'move', 'test material beside the subject of the file: `Tests/Interface/` (E1)')
+rule(r'^Examples\.TwoLocks$', r'twoLockClient.*|twoLockSig', 'drop', 'repeats the script of `LockClient` at two locks (E1, E2)')
+rule(r'^Examples\.TwoLocks$', None, 'move', 'the second closing of `LockClient`: into `LockClient.lean` (E1)')
+rule(r'^Examples\.SentHandles$', r'sendLock.*|bitCode|lockedCell', 'move', '`LockClient` through a queue: `Tests/Interface/`; `bitCode` is `LockClient.cellBody` again (E1, E2)')
+rule(r'^Examples\.StoredTask$', r'loop.*|trueCode', 'move', 'the knot loop: `Examples/LandinsKnot.lean` (E1)')
+rule(r'^Examples\.StoredTask$', None, 'decide', '`Callback` with a fork: merge `mainPar` into `Callback.lean`, or a test (E1)')
+rule(r'^Examples\.TaskQueue\.Clients$', r'member.*|pairArg|pairMain.*', 'move', 'the pair of tasks is `Tests/Interface/ClaimFamily.lean` with a queue: `Tests/Interface/` (E1)')
+rule(r'^Examples\.TaskQueue\.Closed$', r'pairMain_adequate_.*', 'move', 'goes with the pair of tasks: `Tests/Interface/` (E1)')
+rule(r'^Examples\.RecursiveMailbox$', r'mailboxes|mailboxForm|mailboxAlgebra|mailboxes_algebraFor|mailboxCode_means', 'decide',
+     "the user's node, written against `Model/`: an interface for declaring a node, or say that nodes are model-level (E4)")
+rule(r'^Examples\.RecursiveMailbox$', r'newMailbox_spec|send_spec|take_spec', 'decide', 'repeat 48 lines of proof of `HeapLang/Lib/Mailbox.lean` at the recursive handle (E2)')
+rule(r'^Examples\.RecursiveMailbox$', r'mailN', 'rename', "the library's label is `mailboxN` (E10)")
+rule(r'^Examples\.LockedCallback$', r'ticks_adequate', 'decide', 'optional capstone: `NestedLocks` and `Callback` in one resource (E1)')
+rule(r'^Examples\.', r'.*Sig', 'move', 'a closing signature: beside the library whose ghost state it adds (E2)', kinds=['abbrev'])
+rule(r'^Examples\.', r'inst[A-Z].*', 'decide', 'a global anonymous instance that chooses an implementation: name it in the closing statement, or make it local (E6)', kinds=['instance'])
+
+# ---------------------------------------------------------------- Limits (chapter 6; findings E11, E12)
+rule(r'^Limits\.Model\.NegativeFixpoint$', None, 'move', 'holds in any consistent affine BI: propose upstream (E12, C8)')
+rule(r'^Limits\.ProgramLogic\.PlainNotKnownTask$', r'ne_valid', 'keep', 'the validity of the calls has no fixed point: a headline of the theory (E11)')
+rule(r'^Limits\.', None, 'keep', 'a result of the directory: stated for its own sake', kinds=['theorem'], reaches=['–'])
+
 AREAS = [
     ('model.md', '`Prelude/`, `Model/`, `IProp.lean`', lambda m: m.startswith(('Prelude.', 'Model.')) or m == 'IProp'),
     ('program-logic.md', '`ProgramLogic/`', lambda m: m.startswith('ProgramLogic.')),

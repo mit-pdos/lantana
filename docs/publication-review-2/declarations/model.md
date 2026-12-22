@@ -7,7 +7,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 19 | `iProp` | abbrev | 984 (path 337, pm 6, ext 38, lib 110, hl 106, sig 15, hllib 59, examples 52, tests 233, limits 28) | C | D | keep· |  |
+| 19 | `iProp` | abbrev | 1004 (path 337, pm 6, ext 38, lib 110, hl 106, sig 15, hllib 59, examples 52, tests 253, limits 28) | C | D | keep· |  |
 
 ## `Model/Combined/KnownFits.lean` — 98 lines, 9 declarations
 
@@ -28,13 +28,13 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 22 | `Formula.TyOps` | structure | 27 (path 16, tests 11) | C | D | keep· |  |
-| 31 | `Formula.TyOps.none` | def | 229 (sig 6, hllib 51, examples 74, tests 85, limits 13) | C |  | keep· |  |
-| 34 | `Formula.Ty` | inductive | 254 (path 13, sig 6, hllib 50, examples 74, tests 98, limits 13) | C | D | keep· |  |
+| 31 | `Formula.TyOps.none` | def | 237 (sig 6, hllib 51, examples 74, tests 93, limits 13) | C |  | keep· |  |
+| 34 | `Formula.Ty` | inductive | 262 (path 13, sig 6, hllib 50, examples 74, tests 106, limits 13) | C | D | keep· |  |
 | 49 | `Formula.Ty.El` | def | 23 (path 6, sig 1, examples 4, tests 12) | C | D | keep· |  |
 | 69 | `Formula.exists_uLift` | private theorem | 1 (path 1) | C |  | keep· |  |
 | 75 | `Formula.forall_uLift` | private theorem | 1 (path 1) | C |  | keep· |  |
 | 84 | `Formula.Code.existsData` | abbrev | 64 (path 2, hllib 29, examples 19, tests 14) | C | D | keep· |  |
-| 92 | `Formula.Code.forallData` | abbrev | 24 (path 2, hllib 5, examples 5, tests 12) | C | D | keep· |  |
+| 92 | `Formula.Code.forallData` | abbrev | 25 (path 2, hllib 5, examples 5, tests 13) | C | D | keep· |  |
 
 ## `Model/Formula/Code.lean` — 83 lines, 7 declarations
 
@@ -43,7 +43,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 24 | `Formula.Code` | structure | 280 (path 123, pm 2, ext 6, sig 19, hllib 3, examples 7, tests 88, limits 32) | C | D | keep· |  |
 | 38 | `Formula.Code.ofForm` | abbrev | 2 (sig 1, examples 1) | C | D | keep· |  |
 | 44 | `Formula.Code.native` | abbrev | 43 (path 24, ext 4, examples 1, tests 9, limits 5) | C | D | keep· |  |
-| 50 | `Formula.Code.ofClaim` | abbrev | 44 (path 6, hllib 10, examples 20, tests 7, limits 1) | C | D | keep· |  |
+| 50 | `Formula.Code.ofClaim` | abbrev | 46 (path 6, hllib 10, examples 20, tests 9, limits 1) | C | D | keep· |  |
 | 56 | `Formula.Code.ask` | abbrev | 2 (tests 2) | T | D | keep· | tests only |
 | 62 | `Formula.Code.node` | abbrev | 14 (path 8, examples 4, tests 2) | C | D | keep· |  |
 | 71 | `Formula.Code.stated` | abbrev | 15 (path 12, examples 2, tests 1) | C | D | keep· |  |
@@ -59,11 +59,11 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 68 | `Formula.connectivesAlgebra` | def | 37 (path 10, sig 2, examples 4, tests 20, limits 1) | C | D | keep· |  |
 | 88 | `Formula.Connectives` | class | 58 (path 30, sig 1, examples 4, tests 17, limits 6) | C | D | keep· |  |
 | 100 | `Formula.connectives_algebraFor` | instance | 1 (tests 1) | T |  | move | goes with the declared families (T8) |
-| 110 | `Formula.Code.pure` | abbrev | 123 (path 2, hllib 17, examples 55, tests 37, limits 12) | C | D | keep· |  |
-| 114 | `Formula.Code.sep` | abbrev | 123 (path 4, hllib 42, examples 47, tests 30) | C | D | keep· |  |
+| 110 | `Formula.Code.pure` | abbrev | 126 (path 2, hllib 17, examples 55, tests 40, limits 12) | C | D | keep· |  |
+| 114 | `Formula.Code.sep` | abbrev | 128 (path 4, hllib 42, examples 47, tests 35) | C | D | keep· |  |
 | 119 | `Formula.Code.wand` | abbrev | 6 (path 2, tests 3, limits 1) | L | D | keep· | limits only |
-| 124 | `Formula.Code.or` | abbrev | 24 (path 2, hllib 17, tests 5) | C | D | keep· |  |
-| 129 | `Formula.Code.box` | abbrev | 43 (path 2, hllib 5, examples 18, tests 16, limits 2) | C | D | keep· |  |
+| 124 | `Formula.Code.or` | abbrev | 25 (path 2, hllib 17, tests 6) | C | D | keep· |  |
+| 129 | `Formula.Code.box` | abbrev | 45 (path 2, hllib 5, examples 18, tests 18, limits 2) | C | D | keep· |  |
 | 133 | `Formula.Code.forall` | abbrev | 4 (path 2, tests 2) | C | D | keep· |  |
 | 137 | `Formula.Code.exists` | abbrev | 5 (path 2, tests 3) | C | D | keep· |  |
 | 143 | `Formula.Code.bigSepL` | abbrev | 8 (path 2, hllib 4, tests 2) | C | D | keep· |  |
@@ -77,15 +77,15 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 46 | `Formula.Level.inv_alloc` | theorem | 1 (path 1) | C | D | keep· |  |
 | 57 | `Formula.Code.handle` | def | 48 (path 10, pm 2, sig 2, hllib 1, tests 23, limits 10) | C | D | keep· |  |
 | 63 | `Formula.Code.handle_eq` | theorem | 13 (path 7, sig 2, tests 1, limits 3) | C |  | keep· |  |
-| 67 | `Formula.Code.handle_persistent` | instance | 75 (pm 1, hllib 34, examples 18, tests 17, limits 5) | C |  | keep· |  |
+| 67 | `Formula.Code.handle_persistent` | instance | 82 (pm 1, hllib 34, examples 18, tests 24, limits 5) | C |  | keep· |  |
 | 70 | `HasRank.handle` | instance | 0 | – | D | test | instance that nothing selects |
 | 74 | `Formula.Code.handle_acc` | theorem | 11 (pm 1, sig 1, tests 6, limits 3) | C | D | keep· |  |
 | 78 | `Formula.Code.handle_alloc` | theorem | 12 (sig 1, tests 6, limits 5) | C | D | keep· |  |
 | 82 | `Formula.Code.handle_alloc_self` | theorem | 1 (sig 1) | C | D | keep· |  |
 | 86 | `Formula.Code.native_handle` | theorem | 0 | – | D | drop | no user |
-| 94 | `Formula.handles` | abbrev | 43 (path 6, sig 5, tests 31, limits 1) | C | D | keep· |  |
+| 94 | `Formula.handles` | abbrev | 44 (path 6, sig 5, tests 32, limits 1) | C | D | keep· |  |
 | 99 | `Formula.handlesAlgebra` | def | 26 (path 3, sig 2, tests 21) | C | D | keep· |  |
-| 104 | `Formula.Handles` | abbrev | 25 (path 3, sig 1, hllib 5, tests 15, limits 1) | C | D | keep· |  |
+| 104 | `Formula.Handles` | abbrev | 26 (path 3, sig 1, hllib 5, tests 16, limits 1) | C | D | keep· |  |
 | 109 | `Formula.handles_algebraFor` | instance | 1 (tests 1) | T |  | move | goes with the declared families (T8) |
 | 114 | `Formula.Code.inv` | abbrev | 15 (path 2, tests 12, limits 1) | C | D | keep· |  |
 
@@ -93,26 +93,26 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 31 | `Formula.Code.ofProp` | abbrev | 125 (path 3, hllib 38, examples 45, tests 39) | C | D | keep· |  |
+| 31 | `Formula.Code.ofProp` | abbrev | 134 (path 3, hllib 38, examples 45, tests 48) | C | D | keep· |  |
 | 36 | `Formula.Code.coeDep_ofProp` | instance | 0 | – |  | keep | a coercion: its use is unfolded and leaves no kernel reference |
-| 42 | `Formula.Code.Means` | class | 90 (path 19, pm 1, sig 27, hllib 36, examples 2, tests 5) | C | D | keep· |  |
+| 42 | `Formula.Code.Means` | class | 98 (path 19, pm 1, sig 27, hllib 36, examples 2, tests 13) | C | D | keep· |  |
 | 48 | `Formula.Code.Means.pred` | instance | 6 (hllib 2, examples 2, tests 2) | C | D | keep· |  |
 | 52 | `Formula.Code.Means.native` | instance | 0 | – | D | test | instance that no elaboration in the package selects |
-| 55 | `Formula.Code.Means.ofProp` | instance | 71 (hllib 29, examples 27, tests 15) | C | D | keep· |  |
-| 61 | `Formula.Code.Means.ofClaim` | instance | 24 (hllib 7, examples 14, tests 3) | C | D | keep· |  |
+| 55 | `Formula.Code.Means.ofProp` | instance | 77 (hllib 29, examples 27, tests 21) | C | D | keep· |  |
+| 61 | `Formula.Code.Means.ofClaim` | instance | 26 (hllib 7, examples 14, tests 5) | C | D | keep· |  |
 | 66 | `Formula.Code.Means.inv` | instance | 3 (tests 3) | T | D | keep· | tests only |
 | 70 | `Formula.Code.Means.ite` | instance | 0 | – |  | test | instance that no elaboration in the package selects |
 | 74 | `Formula.Code.Means.dite` | instance | 0 | – |  | test | instance that no elaboration in the package selects |
-| 84 | `Formula.Code.Means.pure` | instance | 58 (hllib 13, examples 44, tests 1) | C | D | keep· |  |
-| 87 | `Formula.Code.Means.sep` | instance | 67 (hllib 32, examples 29, tests 6) | C | D | keep· |  |
+| 84 | `Formula.Code.Means.pure` | instance | 61 (hllib 13, examples 44, tests 4) | C | D | keep· |  |
+| 87 | `Formula.Code.Means.sep` | instance | 72 (hllib 32, examples 29, tests 11) | C | D | keep· |  |
 | 90 | `Formula.Code.Means.wand` | instance | 0 | – | D | test | instance that no elaboration in the package selects |
-| 94 | `Formula.Code.Means.or` | instance | 20 (hllib 18, tests 2) | C | D | keep· |  |
-| 97 | `Formula.Code.Means.box` | instance | 17 (hllib 3, examples 13, tests 1) | C | D | keep· |  |
+| 94 | `Formula.Code.Means.or` | instance | 23 (hllib 18, tests 5) | C | D | keep· |  |
+| 97 | `Formula.Code.Means.box` | instance | 19 (hllib 3, examples 13, tests 3) | C | D | keep· |  |
 | 102 | `Formula.Code.Means.forall` | instance | 0 | – | D | test | instance that no elaboration in the package selects |
 | 106 | `Formula.Code.Means.exists` | instance | 0 | – | D | test | instance that no elaboration in the package selects |
 | 110 | `Formula.Code.Means.bigSepL` | instance | 3 (hllib 3) | C | D | keep· |  |
-| 129 | `Formula.Code.Means.existsData` | instance | 54 (hllib 30, examples 21, tests 3) | C | D | keep· |  |
-| 133 | `Formula.Code.Means.forallData` | instance | 6 (hllib 3, examples 3) | C | D | keep· |  |
+| 129 | `Formula.Code.Means.existsData` | instance | 56 (hllib 30, examples 21, tests 5) | C | D | keep· |  |
+| 133 | `Formula.Code.Means.forallData` | instance | 7 (hllib 3, examples 3, tests 1) | C | D | keep· |  |
 | 150 | `Formula.HasCode` | class | 36 (path 15, hllib 12, tests 9) | C | D | keep· |  |
 | 161 | `Formula.Code.ofHasCode` | def | 24 (path 10, examples 12, tests 2) | C | D | keep· |  |
 | 166 | `Formula.Code.Means.ofHasCode` | instance | 10 (examples 8, tests 2) | C | D | keep· |  |
@@ -200,11 +200,11 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 26 | `Formula.Fragment` | structure | 211 (path 100, ext 14, sig 9, examples 23, tests 64, limits 1) | C | D | keep· |  |
-| 33 | `Formula.Signature` | structure | 545 (path 328, pm 2, ext 51, sig 33, examples 11, tests 104, limits 16) | C | D | keep· |  |
-| 40 | `Formula.Form` | inductive | 571 (path 166, pm 2, ext 42, sig 34, hllib 68, examples 76, tests 162, limits 21) | C | D | keep· |  |
+| 33 | `Formula.Signature` | structure | 546 (path 328, pm 2, ext 51, sig 33, examples 11, tests 105, limits 16) | C | D | keep· |  |
+| 40 | `Formula.Form` | inductive | 585 (path 166, pm 2, ext 42, sig 34, hllib 68, examples 76, tests 176, limits 21) | C | D | keep· |  |
 | 49 | `Formula.Args` | structure | 117 (path 50, ext 26, sig 1, examples 8, tests 31, limits 1) | C | D | keep· |  |
 | 56 | `Formula.Claim` | abbrev | 45 (path 14, ext 19, tests 12) | C | D | keep· |  |
-| 60 | `Formula.FragmentIn` | class | 260 (path 132, ext 35, sig 14, examples 10, tests 59, limits 10) | C | D | keep· |  |
+| 60 | `Formula.FragmentIn` | class | 261 (path 132, ext 35, sig 14, examples 10, tests 60, limits 10) | C | D | keep· |  |
 | 70 | `Formula.Form.put` | def | 14 (path 5, examples 6, tests 2, limits 1) | C | D | keep· |  |
 | 76 | `Formula.Form.native_ne_put` | theorem | 1 (limits 1) | L |  | keep· | limits only |
 | 82 | `Formula.Claim.inject` | def | 225 (path 80, ext 30, sig 13, tests 75, limits 27) | C | D | keep· |  |
@@ -219,7 +219,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 143 | `Formula.Level` | structure | 411 (path 268, pm 2, ext 38, sig 3, tests 81, limits 19) | C | D | keep· |  |
 | 163 | `Formula.Level.Fm` | abbrev | 90 (path 53, ext 7, sig 1, tests 19, limits 10) | C |  | keep· |  |
 | 167 | `Formula.Level.Claim` | abbrev | 74 (path 36, ext 20, sig 1, tests 11, limits 6) | C | D | keep· |  |
-| 171 | `Formula.Level.Know` | abbrev | 335 (path 141, pm 1, ext 23, sig 13, hllib 34, examples 51, tests 57, limits 15) | C | D | keep· |  |
+| 171 | `Formula.Level.Know` | abbrev | 344 (path 141, pm 1, ext 23, sig 13, hllib 34, examples 51, tests 66, limits 15) | C | D | keep· |  |
 | 175 | `Formula.Level.PredK` | abbrev | 64 (path 44, pm 1, ext 10, sig 7, hllib 1, tests 1) | C |  | keep· |  |
 | 179 | `Formula.Level.Local` | abbrev | 99 (path 63, ext 9, sig 1, tests 21, limits 5) | C | D | keep· |  |
 | 185 | `Formula.Level.eval` | def | 89 (path 50, ext 8, sig 2, examples 5, tests 13, limits 11) | C | D | keep· |  |
@@ -233,9 +233,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 235 | `Formula.Level.stratified` | theorem | 4 (path 3, ext 1) | I | D | decide | reached by the user's side only through the `PreservesFits` obligation (T2) |
 | 242 | `Formula.Level.interp_native` | theorem | 5 (path 1, ext 1, tests 3) | E | D | keep· | Lib/Extensions only |
 | 249 | `Formula.Level.interp_readsNative` | instance | 5 (tests 5) | T | D | keep· | tests only |
-| 252 | `Formula.Level.dec` | abbrev | 260 (path 18, pm 1, ext 4, sig 19, hllib 68, examples 64, tests 67, limits 19) | C | D | keep· |  |
-| 257 | `Formula.Level.bound` | abbrev | 269 (path 35, pm 1, ext 4, sig 20, hllib 68, examples 64, tests 57, limits 20) | C | D | keep· |  |
-| 262 | `Formula.Level.fupdAt` | abbrev | 100 (path 14, pm 1, sig 3, hllib 19, examples 14, tests 30, limits 19) | C | D | keep· |  |
+| 252 | `Formula.Level.dec` | abbrev | 274 (path 18, pm 1, ext 4, sig 19, hllib 68, examples 64, tests 81, limits 19) | C | D | keep· |  |
+| 257 | `Formula.Level.bound` | abbrev | 283 (path 35, pm 1, ext 4, sig 20, hllib 68, examples 64, tests 71, limits 20) | C | D | keep· |  |
+| 262 | `Formula.Level.fupdAt` | abbrev | 108 (path 14, pm 1, sig 3, hllib 19, examples 14, tests 38, limits 19) | C | D | keep· |  |
 | 269 | `Formula.defaultRest` | def | 5 (path 2, ext 3) | C | D | keep· |  |
 | 275 | `Formula.fits_defaultRest` | theorem | 2 (path 1, ext 1) | C |  | keep· |  |
 | 284 | `Formula.Level.ground` | abbrev | 12 (path 2, sig 1, tests 9) | C | D | keep· |  |
@@ -297,7 +297,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 22 | `Component.base` | def | 86 (path 8, lib 52, hllib 15, tests 11) | C | D | keep· |  |
-| 25 | `ownBase` | abbrev | 111 (path 11, lib 54, hl 3, hllib 15, tests 24, limits 4) | C | D | keep | one of nine ownership predicates (T9) |
+| 25 | `ownBase` | abbrev | 114 (path 11, lib 54, hl 3, hllib 15, tests 27, limits 4) | C | D | keep | one of nine ownership predicates (T9) |
 | 28 | `fits_ownBase` | theorem | 2 (tests 2) | T | D | keep | law of an ownership predicate that only tests or extensions use (T9) |
 | 31 | `HasRank.ownBase` | instance | 2 (tests 2) | T | D | keep | law of an ownership predicate that only tests or extensions use (T9) |
 | 36 | `ownBaseIn` | abbrev | 13 (path 4, lib 8, hl 1) | C | D | keep | one of nine ownership predicates (T9) |
@@ -310,7 +310,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 25 | `Component.point` | def | 31 (path 28, tests 3) | C | D | keep· |  |
-| 49 | `GProd` | abbrev | 18 (path 2, sig 5, tests 11) | C | D | keep· |  |
+| 49 | `GProd` | abbrev | 19 (path 2, sig 5, tests 12) | C | D | keep· |  |
 | 52 | `GhostIn` | abbrev | 113 (path 84, sig 2, tests 27) | C | D | keep· |  |
 | 62 | `ownIn` | abbrev | 16 (path 16) | C | D | keep | one of nine ownership predicates (T9) |
 | 68 | `fits_ownIn` | theorem | 4 (path 4) | C | D | keep | one of nine ownership predicates (T9) |
@@ -334,10 +334,10 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 24 | `Over` | abbrev | 251 (path 93, sig 5, tests 146, limits 7) | C | D | keep· |  |
-| 31 | `LabelAt` | abbrev | 241 (path 155, pm 3, ext 1, sig 1, tests 72, limits 9) | C | D | keep· |  |
-| 35 | `Label` | abbrev | 480 (path 267, pm 6, ext 5, hl 90, tests 106, limits 6) | C |  | keep· |  |
-| 44 | `dec` | def | 97 (path 18, pm 2, sig 1, tests 73, limits 3) | C | D | keep· |  |
+| 24 | `Over` | abbrev | 254 (path 93, sig 5, tests 149, limits 7) | C | D | keep· |  |
+| 31 | `LabelAt` | abbrev | 242 (path 155, pm 3, ext 1, sig 1, tests 73, limits 9) | C | D | keep· |  |
+| 35 | `Label` | abbrev | 495 (path 267, pm 6, ext 5, hl 90, tests 121, limits 6) | C |  | keep· |  |
+| 44 | `dec` | def | 100 (path 18, pm 2, sig 1, tests 76, limits 3) | C | D | keep· |  |
 | 48 | `Stratified` | class | 33 (path 8, ext 1, tests 24) | I | D | decide | reached by the user's side only through the `PreservesFits` obligation (T2) |
 | 55 | `dec_mk` | theorem | 0 | – |  | drop | no user |
 | 57 | `fits_dec` | theorem | 2 (path 2) | I | D | decide | reached by the user's side only through the `PreservesFits` obligation (T2) |
@@ -347,22 +347,22 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 73 | `Storable` | def | 31 (path 21, sig 1, tests 9) | I | D | keep· | no case study or library reaches it |
 | 78 | `storable_label` | theorem | 0 | – | D | drop | no user |
 | 80 | `fits_of_storable` | theorem | 0 | – | D | drop | no user |
-| 88 | `NativeLabel` | class | 62 (path 14, pm 1, tests 46, limits 1) | I | D | keep· | no case study or library reaches it |
-| 99 | `ReadsNative` | class | 36 (path 9, pm 1, tests 25, limits 1) | I | D | keep· | no case study or library reaches it |
+| 88 | `NativeLabel` | class | 68 (path 14, pm 1, tests 52, limits 1) | I | D | keep· | no case study or library reaches it |
+| 99 | `ReadsNative` | class | 40 (path 9, pm 1, tests 29, limits 1) | I | D | keep· | no case study or library reaches it |
 | 107 | `ReadsNative.read_repr` | theorem | 5 (path 3, tests 1, limits 1) | I | D | keep· | no case study or library reaches it |
-| 110 | `storable_of_fits` | theorem | 7 (path 3, tests 4) | T | D | keep· | tests only |
-| 116 | `NativeOnly` | abbrev | 58 (path 6, tests 45, limits 7) | L | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 119 | `NativeOnly.nativeLabel` | instance | 17 (path 2, tests 15) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 125 | `nativeOnlyInterp` | def | 20 (path 4, tests 14, limits 2) | L |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 128 | `nativeOnlyInterp_readsNative` | instance | 10 (path 1, tests 9) | T |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 110 | `storable_of_fits` | theorem | 8 (path 3, tests 5) | T | D | keep· | tests only |
+| 116 | `NativeOnly` | abbrev | 59 (path 6, tests 46, limits 7) | L | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 119 | `NativeOnly.nativeLabel` | instance | 18 (path 2, tests 16) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 125 | `nativeOnlyInterp` | def | 21 (path 4, tests 15, limits 2) | L |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 128 | `nativeOnlyInterp_readsNative` | instance | 11 (path 1, tests 10) | T |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 132 | `nativeOnlyInterp_stratified` | instance | 0 | – |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 136 | `storable_nativeOnlyInterp_iff` | theorem | 2 (tests 2) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 143 | `WithNative` | abbrev | 47 (path 7, tests 40) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 146 | `WithNative.nativeLabel` | instance | 7 (path 2, tests 5) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 153 | `WithNative.extend` | def | 13 (path 6, tests 7) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 143 | `WithNative` | abbrev | 49 (path 7, tests 42) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 146 | `WithNative.nativeLabel` | instance | 9 (path 2, tests 7) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 153 | `WithNative.extend` | def | 15 (path 6, tests 9) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 161 | `WithNative.extend_inl` | theorem | 0 | – |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 164 | `WithNative.extend_inr` | theorem | 0 | – | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 167 | `WithNative.extend_readsNative` | instance | 5 (path 1, tests 4) | T |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 167 | `WithNative.extend_readsNative` | instance | 7 (path 1, tests 6) | T |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 169 | `WithNative.extend_stratified` | instance | 1 (tests 1) | T |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 174 | `DecBelow.extend_of_fits` | theorem | 2 (tests 2) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 180 | `WithNative.storable_extend_iff` | theorem | 0 | – | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
@@ -371,7 +371,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 21 | `GNamed` | abbrev | 168 (path 65, sig 5, tests 98) | C | D | keep· |  |
+| 21 | `GNamed` | abbrev | 171 (path 65, sig 5, tests 101) | C | D | keep· |  |
 | 29 | `own` | abbrev | 22 (path 15, tests 7) | I | D | keep | one of nine ownership predicates (T9) |
 | 35 | `fits_own` | theorem | 1 (path 1) | T | D | keep | law of an ownership predicate that only tests or extensions use (T9) |
 | 39 | `not_fits_own` | theorem | 1 (path 1) | T | D | move | a negative result: `Limits/Model/` (M2) |
@@ -387,7 +387,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 26 | `SavedF` | abbrev | 150 (path 62, sig 5, tests 83) | C |  | keep· |  |
+| 26 | `SavedF` | abbrev | 153 (path 62, sig 5, tests 86) | C |  | keep· |  |
 | 36 | `saved` | def | 50 (path 47, tests 3) | I |  | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
 | 44 | `saved_persistent` | instance | 2 (path 2) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 47 | `saved_op` | theorem | 4 (path 4) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
@@ -409,74 +409,74 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 124 | `saved_update_halves` | theorem | 0 | – |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 129 | `fits_saved` | theorem | 4 (path 2, tests 2) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 133 | `not_fits_saved` | theorem | 2 (tests 2) | T |  | move | a negative result: `Limits/Model/` (M2) |
-| 141 | `savedProp` | def | 37 (path 20, sig 1, tests 16) | I | D | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
+| 141 | `savedProp` | def | 39 (path 20, sig 1, tests 18) | I | D | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
 | 147 | `savedProp_intro` | private theorem | 6 (path 6) | I |  | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
-| 150 | `savedProp_persistent` | instance | 4 (tests 4) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
+| 150 | `savedProp_persistent` | instance | 6 (tests 6) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 153 | `savedProp_op` | theorem | 1 (path 1) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 171 | `savedProp_fractional` | instance | 1 (path 1) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 176 | `asFractional_savedProp` | instance | 1 (tests 1) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 182 | `savedProp_alloc_strong` | theorem | 1 (path 1) | – |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 188 | `savedProp_alloc_cofinite` | theorem | 0 | – |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 192 | `savedProp_alloc` | theorem | 4 (path 1, sig 1, tests 2) | I | D | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
-| 197 | `savedProp_alloc_native` | theorem | 3 (tests 3) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
+| 197 | `savedProp_alloc_native` | theorem | 5 (tests 5) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 201 | `savedProp_valid` | theorem | 0 | – |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 204 | `savedProp_valid_2` | theorem | 1 (path 1) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
-| 213 | `savedProp_agree` | theorem | 5 (tests 5) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
+| 213 | `savedProp_agree` | theorem | 6 (tests 6) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 216 | `savedProp_persist` | theorem | 1 (tests 1) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 219 | `savedProp_unpersist` | theorem | 0 | – |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 223 | `savedProp_update` | theorem | 2 (sig 1, tests 1) | I | D | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
 | 229 | `savedProp_update_2` | theorem | 1 (path 1) | I |  | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
 | 252 | `savedProp_update_halves` | theorem | 1 (sig 1) | I |  | move | reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3) |
 | 257 | `fits_savedProp` | theorem | 2 (path 1, tests 1) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
-| 260 | `HasRank.savedProp` | instance | 3 (tests 3) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
+| 260 | `HasRank.savedProp` | instance | 4 (tests 4) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 264 | `not_fits_savedProp` | theorem | 0 | – | D | move | a negative result: `Limits/Model/` (M2) |
-| 280 | `FunLabels` | abbrev | 26 (path 20, tests 6) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 291 | `savedPred` | def | 18 (path 18) | – | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 297 | `savedPred_intro` | private theorem | 6 (path 6) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 302 | `exists_funLabel` | private theorem | 4 (path 4) | – |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
-| 306 | `savedPred_persistent` | instance | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 280 | `FunLabels` | abbrev | 27 (path 20, tests 7) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 291 | `savedPred` | def | 19 (path 18, tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 297 | `savedPred_intro` | private theorem | 6 (path 6) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 302 | `exists_funLabel` | private theorem | 4 (path 4) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
+| 306 | `savedPred_persistent` | instance | 1 (tests 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 309 | `savedPred_op` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 327 | `savedPred_fractional` | instance | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 332 | `asFractional_savedPred` | instance | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 338 | `savedPred_alloc_strong` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 344 | `savedPred_alloc_cofinite` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 348 | `savedPred_alloc` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 348 | `savedPred_alloc` | theorem | 1 (tests 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 353 | `savedPred_valid` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 356 | `savedPred_valid_2` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 365 | `savedPred_agree` | theorem | 0 | – | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 356 | `savedPred_valid_2` | theorem | 1 (path 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 365 | `savedPred_agree` | theorem | 1 (tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 368 | `savedPred_persist` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 371 | `savedPred_unpersist` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 375 | `savedPred_update` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 381 | `savedPred_update_2` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 404 | `savedPred_update_halves` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 409 | `fits_savedPred` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 412 | `HasRank.savedPred` | instance | 0 | – | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 409 | `fits_savedPred` | theorem | 1 (path 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 412 | `HasRank.savedPred` | instance | 1 (tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 
 ## `Model/Inv/Bound.lean` — 186 lines, 30 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 23 | `NSet` | def | 1192 (path 472, pm 14, ext 23, hl 91, sig 54, hllib 80, examples 79, tests 329, limits 50) | C | D | keep· |  |
-| 31 | `NSet.instLawfulSet` | instance | 356 (path 188, pm 10, ext 15, hl 1, sig 5, hllib 19, examples 14, tests 85, limits 19) | C |  | keep· |  |
+| 23 | `NSet` | def | 1228 (path 472, pm 14, ext 23, hl 91, sig 54, hllib 80, examples 79, tests 365, limits 50) | C | D | keep· |  |
+| 31 | `NSet.instLawfulSet` | instance | 367 (path 188, pm 10, ext 15, hl 1, sig 5, hllib 19, examples 14, tests 96, limits 19) | C |  | keep· |  |
 | 45 | `NSet.univ` | def | 1 (path 1) | C | D | keep· |  |
-| 48 | `NSet.instTop` | instance | 402 (path 60, pm 1, ext 1, hl 20, sig 8, hllib 67, examples 65, tests 145, limits 35) | C |  | keep· |  |
+| 48 | `NSet.instTop` | instance | 421 (path 60, pm 1, ext 1, hl 20, sig 8, hllib 67, examples 65, tests 164, limits 35) | C |  | keep· |  |
 | 51 | `NSet.mem_univ` | theorem | 5 (path 3, pm 1, tests 1) | C |  | keep· |  |
-| 54 | `NSet.subset_univ` | theorem | 85 (path 2, ext 1, hllib 20, examples 25, tests 32, limits 5) | C |  | keep· |  |
+| 54 | `NSet.subset_univ` | theorem | 99 (path 2, ext 1, hllib 20, examples 25, tests 46, limits 5) | C |  | keep· |  |
 | 57 | `NSet.singleton_subset` | theorem | 4 (path 3, tests 1) | C |  | keep· |  |
 | 60 | `NSet.subset_diff_of_disjoint` | theorem | 6 (tests 6) | T |  | keep· | tests only |
-| 67 | `Name` | abbrev | 1262 (path 471, pm 14, ext 23, hl 91, sig 58, hllib 80, examples 79, tests 391, limits 55) | C | D | keep· |  |
+| 67 | `Name` | abbrev | 1295 (path 471, pm 14, ext 23, hl 91, sig 58, hllib 80, examples 79, tests 424, limits 55) | C | D | keep· |  |
 | 70 | `InfiniteNames` | class | 32 (path 12, pm 1, tests 18, limits 1) | C | D | keep· |  |
-| 75 | `InfiniteNames.univ` | instance | 16 (tests 11, limits 5) | L | D | keep· | limits only |
-| 78 | `IName` | abbrev | 63 (path 62, tests 1) | C | D | keep· |  |
-| 81 | `Bound` | inductive | 676 (path 333, pm 8, ext 15, hl 90, sig 1, hllib 8, examples 8, tests 204, limits 9) | C | D | keep· |  |
-| 88 | `instTopBound` | instance | 21 (path 4, tests 12, limits 5) | E |  | keep· | Lib/Extensions only |
+| 75 | `InfiniteNames.univ` | instance | 17 (tests 12, limits 5) | L | D | keep· | limits only |
+| 78 | `IName` | abbrev | 66 (path 62, tests 4) | C | D | keep· |  |
+| 81 | `Bound` | inductive | 693 (path 333, pm 8, ext 15, hl 90, sig 1, hllib 8, examples 8, tests 221, limits 9) | C | D | keep· |  |
+| 88 | `instTopBound` | instance | 24 (path 4, tests 15, limits 5) | E |  | keep· | Lib/Extensions only |
 | 93 | `below` | def | 38 (path 38) | C | D | keep· |  |
 | 101 | `mem_below_rank` | theorem | 7 (path 7) | C |  | keep· |  |
 | 104 | `below_top` | theorem | 0 | – |  | drop | no user |
 | 107 | `below_mono` | theorem | 3 (path 3) | E |  | keep | support of `fupd_mono_bound`, whose clients are in `Extensions/` and tests (M5) |
 | 117 | `RankIn` | class | 107 (path 27, pm 2, hllib 8, examples 8, tests 61, limits 1) | C | D | keep· |  |
-| 124 | `RankIn.top` | instance | 11 (path 3, tests 8) | E | D | keep· | Lib/Extensions only |
-| 126 | `RankIn.rank` | instance | 118 (path 3, sig 1, hllib 34, examples 31, tests 48, limits 1) | C | D | keep· |  |
+| 124 | `RankIn.top` | instance | 14 (path 3, tests 11) | E | D | keep· | Lib/Extensions only |
+| 126 | `RankIn.rank` | instance | 124 (path 3, sig 1, hllib 34, examples 31, tests 54, limits 1) | C | D | keep· |  |
 | 129 | `RankIn.lt` | theorem | 8 (path 5, tests 3) | C | D | keep· |  |
 | 132 | `RankIn.of_le` | theorem | 1 (path 1) | T | D | keep· | tests only |
 | 137 | `RankIn.of_mem` | theorem | 1 (path 1) | E |  | keep· | Lib/Extensions only |
@@ -491,7 +491,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 26 | `Cell` | abbrev | 158 (path 46, sig 4, tests 98, limits 10) | C | D | keep | the enabled token is stored at every rank and used at rank zero (T10) |
+| 26 | `Cell` | abbrev | 161 (path 46, sig 4, tests 101, limits 10) | C | D | keep | the enabled token is stored at every rank and used at rank zero (T10) |
 | 34 | `Cell.fresh` | def | 17 (path 17) | C |  | keep· |  |
 | 37 | `Cell.tag` | def | 22 (path 22) | C |  | keep· |  |
 | 40 | `Cell.dis` | def | 6 (path 6) | C |  | keep· |  |
@@ -509,7 +509,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 73 | `Cell.fresh_op_en_valid` | theorem | 2 (path 2) | C |  | keep· |  |
 | 75 | `Cell.fresh_update_tag` | theorem | 1 (path 1) | C |  | keep· |  |
 | 84 | `Cells` | abbrev | 19 (path 19) | C | D | keep· |  |
-| 87 | `Cells.instUCMRA` | instance | 414 (path 33, sig 2, tests 331, limits 48) | C |  | keep· |  |
+| 87 | `Cells.instUCMRA` | instance | 417 (path 33, sig 2, tests 334, limits 48) | C |  | keep· |  |
 | 96 | `Cells.single` | abbrev | 20 (path 20) | C | D | keep· |  |
 | 101 | `Cells.en` | def | 10 (path 10) | C | D | keep· |  |
 | 105 | `Cells.pend` | def | 8 (path 8) | C | D | keep· |  |
@@ -526,7 +526,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 26 | `fupd` | def | 428 (path 167, pm 3, ext 3, hl 16, sig 1, hllib 50, examples 39, tests 138, limits 11) | C | D | keep· |  |
+| 26 | `fupd` | def | 445 (path 167, pm 3, ext 3, hl 16, sig 1, hllib 50, examples 39, tests 155, limits 11) | C | D | keep· |  |
 | 31 | `fupd_eq` | theorem | 0 | – |  | drop | `rfl`; no user |
 | 42 | `bupd_fupd` | theorem | 5 (path 5) | C |  | keep· |  |
 | 49 | `fupd_intro` | theorem | 17 (path 15, hl 2) | C | D | keep· |  |
@@ -546,12 +546,12 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 127 | `fupd_pure_keep` | theorem | 0 | – | D | drop | Iris's plain lemmas restricted to pure; no user |
 | 134 | `fupd_pure_forall_keep` | theorem | 0 | – |  | drop | Iris's plain lemmas restricted to pure; no user |
 | 151 | `fupd_mono_bound` | theorem | 2 (path 2) | E | D | keep | support of `fupd_mono_bound`, whose clients are in `Extensions/` and tests (M5) |
-| 171 | `elimModal_fupd_fupd` | instance | 122 (path 28, pm 3, hl 2, hllib 18, examples 15, tests 48, limits 8) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 171 | `elimModal_fupd_fupd` | instance | 133 (path 28, pm 3, hl 2, hllib 18, examples 15, tests 59, limits 8) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 178 | `elimModal_fupd_bound` | instance | 1 (tests 1) | T | D | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 186 | `elimModal_bupd_fupd` | instance | 25 (hl 7, hllib 7, tests 11) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 192 | `fromModal_fupd` | instance | 132 (path 26, pm 3, hl 12, hllib 24, examples 15, tests 46, limits 6) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 186 | `elimModal_bupd_fupd` | instance | 26 (hl 7, hllib 7, tests 12) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 192 | `fromModal_fupd` | instance | 143 (path 26, pm 3, hl 12, hllib 24, examples 15, tests 57, limits 6) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 197 | `addModal_fupd` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
-| 202 | `fromAssumption_fupd` | instance | 51 (hllib 16, examples 1, tests 34) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 202 | `fromAssumption_fupd` | instance | 55 (hllib 16, examples 1, tests 38) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 207 | `fromPure_fupd` | instance | 73 (path 2, hllib 15, examples 26, tests 30) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 212 | `fromSep_fupd` | instance | 1 (path 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 217 | `fromOr_fupd` | instance | 1 (hllib 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
@@ -598,22 +598,22 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 28 | `invAt` | def | 55 (path 29, pm 2, sig 2, examples 2, tests 13, limits 7) | C | D | keep· |  |
-| 37 | `invAt_persistent` | instance | 44 (path 1, pm 2, tests 39, limits 2) | C |  | keep· |  |
+| 28 | `invAt` | def | 58 (path 29, pm 2, sig 2, examples 2, tests 16, limits 7) | C | D | keep· |  |
+| 37 | `invAt_persistent` | instance | 47 (path 1, pm 2, tests 42, limits 2) | C |  | keep· |  |
 | 40 | `fits_invAt` | theorem | 2 (path 1, tests 1) | C |  | keep· |  |
 | 43 | `HasRank.invAt` | instance | 12 (path 2, examples 1, tests 9) | C | D | keep· |  |
 | 47 | `invAt_of_tagAt` | theorem | 4 (path 3, tests 1) | C |  | keep· |  |
-| 55 | `invAt_name` | theorem | 1 (tests 1) | T | D | keep· | tests only |
+| 55 | `invAt_name` | theorem | 4 (tests 4) | T | D | keep· | tests only |
 | 64 | `tagAt_acc` | private theorem | 1 (path 1) | C |  | keep· |  |
 | 89 | `invAt_alloc_dep` | theorem | 2 (path 1, tests 1) | C | D | keep· |  |
 | 106 | `invAt_alloc_self` | theorem | 4 (path 2, tests 2) | C | D | keep· |  |
-| 115 | `invAt_alloc` | theorem | 4 (path 2, tests 2) | C | D | keep· |  |
-| 119 | `invAt_acc` | theorem | 11 (path 3, pm 1, tests 7) | C | D | keep· |  |
+| 115 | `invAt_alloc` | theorem | 6 (path 2, tests 4) | C | D | keep· |  |
+| 119 | `invAt_acc` | theorem | 13 (path 3, pm 1, tests 9) | C | D | keep· |  |
 | 134 | `invAt_alloc_open_dep` | theorem | 1 (path 1) | I | D | keep· | no case study or library reaches it |
 | 162 | `invAt_alloc_open` | theorem | 1 (sig 1) | I | D | keep· | no case study or library reaches it |
-| 176 | `invP` | abbrev | 41 (path 3, pm 1, tests 37) | I | D | keep | the invariant of a native proposition: the rule of the first foundation; tests and one instance use it |
-| 183 | `invP_alloc` | theorem | 12 (tests 12) | T | D | keep | the invariant of a native proposition: the rule of the first foundation; tests and one instance use it |
-| 188 | `invP_acc` | theorem | 15 (pm 1, tests 14) | I | D | keep | the invariant of a native proposition: the rule of the first foundation; tests and one instance use it |
+| 176 | `invP` | abbrev | 43 (path 3, pm 1, tests 39) | I | D | keep | the invariant of a native proposition: the rule of the first foundation; tests and one instance use it |
+| 183 | `invP_alloc` | theorem | 14 (tests 14) | T | D | keep | the invariant of a native proposition: the rule of the first foundation; tests and one instance use it |
+| 188 | `invP_acc` | theorem | 17 (pm 1, tests 16) | I | D | keep | the invariant of a native proposition: the rule of the first foundation; tests and one instance use it |
 
 ## `Model/Inv/Limits.lean` — 137 lines, 10 declarations
 
@@ -634,7 +634,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 26 | `instRankOrdinal` | instance | 1633 (path 384, pm 6, ext 48, lib 123, hl 107, sig 84, hllib 132, examples 131, tests 557, limits 61) | C |  | move | the rank instance of the ordinals and numeral reading: `Model/Tower/` (M8) |
+| 26 | `instRankOrdinal` | instance | 1666 (path 384, pm 6, ext 48, lib 123, hl 107, sig 84, hllib 132, examples 131, tests 590, limits 61) | C |  | move | the rank instance of the ordinals and numeral reading: `Model/Tower/` (M8) |
 | 36 | `NatLe` | class | 4 (path 4) | T | D | move | the rank instance of the ordinals and numeral reading: `Model/Tower/` (M8) |
 | 43 | `NatLe.zero` | instance | 7 (tests 7) | T | D | move | the rank instance of the ordinals and numeral reading: `Model/Tower/` (M8) |
 | 45 | `NatLe.succ` | instance | 7 (tests 7) | T | D | move | the rank instance of the ordinals and numeral reading: `Model/Tower/` (M8) |
@@ -654,21 +654,21 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|:-:|:-:|---|---|
 | 24 | `Pred.bupd_pure` | theorem | 1 (path 1) | C |  | move | a law of the basic update: `Model/Logic/BI.lean` (M9) |
 | 33 | `Initial` | def | 7 (path 7) | C | D | keep· |  |
-| 40 | `fupd_soundness_of_holds` | theorem | 4 (path 4) | C | D | keep· |  |
+| 40 | `fupd_soundness_of_holds` | theorem | 5 (path 4, tests 1) | C | D | keep· |  |
 | 58 | `initW` | private def | 2 (path 2) | C |  | keep· |  |
 | 65 | `initW_valid` | private theorem | 1 (path 1) | C |  | keep· |  |
-| 95 | `initial_ownBase` | theorem | 3 (path 1, hl 2) | C | D | keep· |  |
+| 95 | `initial_ownBase` | theorem | 4 (path 1, hl 2, tests 1) | C | D | keep· |  |
 | 99 | `fupd_soundness_mask` | theorem | 3 (path 2, limits 1) | L |  | keep | the soundness statement of the first foundation; the program logic uses `fupd_soundness_of_holds` |
-| 103 | `fupd_soundness` | theorem | 5 (tests 4, limits 1) | L | D | keep | the soundness statement of the first foundation; the program logic uses `fupd_soundness_of_holds` |
+| 103 | `fupd_soundness` | theorem | 7 (tests 6, limits 1) | L | D | keep | the soundness statement of the first foundation; the program logic uses `fupd_soundness_of_holds` |
 
 ## `Model/Inv/WSat.lean` — 381 lines, 40 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 28 | `RegF` | abbrev | 181 (path 36, sig 5, tests 133, limits 7) | C |  | merge | a second name for `Cells` |
-| 31 | `InvIn` | class | 778 (path 457, pm 11, ext 37, hl 90, sig 3, examples 2, tests 160, limits 18) | C | D | keep· |  |
-| 43 | `InvIn.refl` | instance | 220 (sig 1, tests 186, limits 33) | C |  | keep· |  |
-| 45 | `InvIn.left` | instance | 20 (path 1, sig 1, tests 18) | C | D | keep· |  |
+| 28 | `RegF` | abbrev | 184 (path 36, sig 5, tests 136, limits 7) | C |  | merge | a second name for `Cells` |
+| 31 | `InvIn` | class | 793 (path 457, pm 11, ext 37, hl 90, sig 3, examples 2, tests 175, limits 18) | C | D | keep· |  |
+| 43 | `InvIn.refl` | instance | 223 (sig 1, tests 189, limits 33) | C |  | keep· |  |
+| 45 | `InvIn.left` | instance | 23 (path 1, sig 1, tests 21) | C | D | keep· |  |
 | 47 | `InvIn.right` | instance | 1 (tests 1) | T | D | keep· | tests only |
 | 55 | `namesAt` | def | 12 (path 12) | C |  | keep· |  |
 | 58 | `mem_namesAt` | theorem | 3 (path 3) | C |  | keep· |  |
@@ -773,13 +773,13 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|:-:|:-:|---|---|
 | 21 | `Pred.instCOFE` | instance | 2 (path 2) | C |  | keep· |  |
 | 23 | `Pred.emp_holds_core` | theorem | 1 (path 1) | C |  | keep· |  |
-| 26 | `Pred.instBI` | instance | 1106 (path 432, pm 9, ext 48, lib 82, hl 63, sig 23, hllib 96, examples 65, tests 244, limits 44) | C | D | keep· |  |
+| 26 | `Pred.instBI` | instance | 1145 (path 432, pm 9, ext 48, lib 82, hl 63, sig 23, hllib 96, examples 65, tests 283, limits 44) | C | D | keep· |  |
 | 118 | `Pred.instAffineOfIncOrd` | instance | 1 (path 1) | C |  | keep· |  |
-| 121 | `Pred.instBIAffineOfIncOrd` | instance | 323 (path 110, pm 7, ext 12, lib 7, hl 29, sig 1, hllib 1, tests 141, limits 15) | C |  | keep· |  |
+| 121 | `Pred.instBIAffineOfIncOrd` | instance | 334 (path 110, pm 7, ext 12, lib 7, hl 29, sig 1, hllib 1, tests 152, limits 15) | C |  | keep· |  |
 | 123 | `Pred.instBIPersistentlyForall` | instance | 0 | – |  | test | instance that nothing selects |
-| 127 | `Pred.instBIPersistentlyExist` | instance | 179 (path 45, pm 1, ext 5, lib 1, hl 4, hllib 44, examples 28, tests 47, limits 4) | C |  | keep· |  |
+| 127 | `Pred.instBIPersistentlyExist` | instance | 186 (path 45, pm 1, ext 5, lib 1, hl 4, hllib 44, examples 28, tests 54, limits 4) | C |  | keep· |  |
 | 133 | `Pred.instNonExpansiveBupd` | instance | 1 (path 1) | C |  | keep· |  |
-| 136 | `Pred.instBIUpdate` | instance | 141 (path 45, lib 21, hl 2, hllib 21, examples 1, tests 50, limits 1) | C |  | keep· |  |
+| 136 | `Pred.instBIUpdate` | instance | 146 (path 45, lib 21, hl 2, hllib 21, examples 1, tests 55, limits 1) | C |  | keep· |  |
 | 155 | `Pred.emp_entails_iff` | theorem | 6 (path 3, limits 3) | L |  | keep· | limits only |
 | 158 | `Pred.exists_holds_of_bupd` | theorem | 1 (path 1) | – |  | merge | no user; `Pred.bupd_pure` of `Model/Inv/Soundness.lean` is the form that is used: one of the two, here (M9) |
 | 163 | `Pred.pure_soundness` | theorem | 1 (path 1) | L |  | keep· | limits only |
@@ -801,10 +801,10 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 58 | `Pred.persistently_ownM_core` | theorem | 1 (path 1) | C |  | keep· |  |
 | 61 | `Pred.ownM_persistent` | instance | 1 (path 1) | C |  | keep | one of nine ownership predicates (T9) |
 | 68 | `Pred.bupd_ownM_updateV` | theorem | 2 (path 1, limits 1) | C |  | keep· |  |
-| 82 | `Component` | class | 301 (path 94, lib 90, sig 1, hllib 75, examples 8, tests 33) | C | D | keep | seven semantic fields; every instance is a product injection (T10) |
-| 106 | `Component.refl` | instance | 58 (path 5, lib 5, hl 1, sig 1, examples 12, tests 34) | C |  | keep· |  |
-| 115 | `Component.left` | instance | 26 (path 4, lib 3, sig 1, examples 5, tests 13) | C | D | keep· |  |
-| 126 | `Component.right` | instance | 44 (path 2, lib 5, hl 1, sig 3, examples 5, tests 28) | C | D | keep· |  |
+| 82 | `Component` | class | 309 (path 94, lib 90, sig 1, hllib 75, examples 8, tests 41) | C | D | keep | seven semantic fields; every instance is a product injection (T10) |
+| 106 | `Component.refl` | instance | 60 (path 5, lib 5, hl 1, sig 1, examples 12, tests 36) | C |  | keep· |  |
+| 115 | `Component.left` | instance | 27 (path 4, lib 3, sig 1, examples 5, tests 14) | C | D | keep· |  |
+| 126 | `Component.right` | instance | 46 (path 2, lib 5, hl 1, sig 3, examples 5, tests 30) | C | D | keep· |  |
 | 137 | `Component.comp` | def | 106 (path 32, lib 52, hllib 15, tests 7) | C | D | keep· |  |
 | 150 | `Component.inj_ord_mono` | theorem | 1 (path 1) | C |  | keep· |  |
 | 161 | `ownOf` | def | 41 (path 28, lib 9, tests 4) | C | D | keep | one of nine ownership predicates (T9) |
@@ -847,9 +847,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 17 | `Pred` | structure | 436 (path 205, pm 3, ext 3, lib 31, hl 12, sig 1, hllib 45, examples 24, tests 90, limits 22) | C | D | keep· |  |
-| 30 | `Pred.ext_iff` | theorem | 0 | – |  | keep | generated by `@[ext]` |
+| 17 | `Pred` | structure | 451 (path 205, pm 3, ext 3, lib 31, hl 12, sig 1, hllib 45, examples 24, tests 105, limits 22) | C | D | keep· |  |
 | 30 | `Pred.ext` | theorem | 7 (path 6, limits 1) | C |  | keep· |  |
+| 30 | `Pred.ext_iff` | theorem | 0 | – |  | keep | generated by `@[ext]` |
 | 39 | `Pred.Entails` | def | 1 (path 1) | C |  | keep· |  |
 | 42 | `Pred.pure` | def | 2 (path 2) | C | D | keep· |  |
 | 48 | `Pred.and` | def | 1 (path 1) | C | D | keep· |  |
@@ -864,8 +864,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 104 | `Pred.ownM` | def | 51 (path 33, tests 14, limits 4) | C |  | keep· |  |
 | 110 | `Pred.emp` | def | 1 (path 1) | C | D | keep· |  |
 | 113 | `Pred.bupd` | def | 1 (path 1) | C | D | keep· |  |
-| 121 | `Pred.instBIBase` | instance | 1545 (path 589, pm 9, ext 52, lib 87, hl 102, sig 47, hllib 111, examples 74, tests 410, limits 64) | C |  | keep· |  |
-| 135 | `Pred.instBUpd` | instance | 191 (path 79, lib 40, hl 7, sig 3, hllib 16, examples 1, tests 39, limits 6) | C |  | keep· |  |
+| 121 | `Pred.instBIBase` | instance | 1581 (path 589, pm 9, ext 52, lib 87, hl 102, sig 47, hllib 111, examples 74, tests 446, limits 64) | C |  | keep· |  |
+| 135 | `Pred.instBUpd` | instance | 193 (path 79, lib 40, hl 7, sig 3, hllib 16, examples 1, tests 41, limits 6) | C |  | keep· |  |
 | 139 | `Pred.entails_iff` | theorem | 0 | – |  | drop | no user |
 | 141 | `Pred.bientails_iff` | theorem | 0 | – |  | drop | no user |
 | 144 | `Pred.pure_holds` | theorem | 6 (path 5, limits 1) | C |  | keep· |  |
@@ -1012,10 +1012,10 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 24 | `IProp` | abbrev | 1098 (path 571, pm 5, ext 47, lib 11, hl 15, sig 17, hllib 46, examples 69, tests 279, limits 38) | C | D | keep· |  |
+| 24 | `IProp` | abbrev | 1115 (path 571, pm 5, ext 47, lib 11, hl 15, sig 17, hllib 46, examples 69, tests 296, limits 38) | C | D | keep· |  |
 | 32 | `LivesBelow` | def | 5 (path 5) | C |  | keep· |  |
 | 38 | `Fits` | def | 176 (path 130, ext 7, lib 2, examples 1, tests 35, limits 1) | C | D | keep | the hypothesis `✓ w` is redundant (T10) |
-| 42 | `repr` | def | 67 (path 12, pm 1, ext 4, examples 8, tests 40, limits 2) | C | D | rename | generic name in the root namespace; `lift` shadows `repr`-style names of Lean (M7) |
+| 42 | `repr` | def | 69 (path 12, pm 1, ext 4, examples 8, tests 42, limits 2) | C | D | rename | generic name in the root namespace; `lift` shadows `repr`-style names of Lean (M7) |
 | 48 | `lift` | def | 40 (path 20, ext 3, examples 4, tests 13) | C | D | rename | generic name in the root namespace; `lift` shadows `repr`-style names of Lean (M7) |
 | 56 | `lift_holds` | theorem | 3 (path 2, ext 1) | C |  | keep· |  |
 | 59 | `toPred_repr` | theorem | 3 (path 2, ext 1) | C |  | keep· |  |
@@ -1027,7 +1027,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 90 | `lift_inj` | theorem | 0 | – | D | keep | the characterization of `Fits`; no user: a statement of the theory, to be listed as one |
 | 93 | `fits_iff_exists_lift` | theorem | 0 | – | D | keep | the characterization of `Fits`; no user: a statement of the theory, to be listed as one |
 | 96 | `Fits.mono` | theorem | 13 (path 11, ext 1, tests 1) | C | D | keep· |  |
-| 101 | `fits_pure` | theorem | 20 (path 11, examples 1, tests 8) | C |  | keep· |  |
+| 101 | `fits_pure` | theorem | 21 (path 11, examples 1, tests 9) | C |  | keep· |  |
 | 104 | `fits_true` | theorem | 38 (path 20, ext 3, hl 1, examples 1, tests 9, limits 4) | C |  | keep· |  |
 | 106 | `fits_false` | theorem | 3 (path 2, limits 1) | C |  | keep· |  |
 | 108 | `fits_emp` | theorem | 5 (path 3, tests 1, limits 1) | C |  | keep· |  |
@@ -1081,23 +1081,23 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 24 | `HasRank` | class | 195 (path 52, pm 1, lib 8, hl 1, hllib 20, examples 12, tests 101) | C | D | keep· |  |
 | 31 | `RankLe` | class | 48 (path 28, sig 3, tests 17) | C | D | keep· |  |
 | 39 | `RankLe.refl` | instance | 62 (path 3, sig 1, hllib 1, examples 25, tests 31, limits 1) | C |  | keep· |  |
-| 41 | `RankLe.zero` | instance | 138 (path 2, sig 1, hllib 34, examples 31, tests 70) | C | D | keep· |  |
+| 41 | `RankLe.zero` | instance | 144 (path 2, sig 1, hllib 34, examples 31, tests 76) | C | D | keep· |  |
 | 43 | `RankLe.succ_right` | instance | 12 (tests 12) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
-| 46 | `RankLe.succ_succ` | instance | 126 (path 5, sig 1, hllib 34, examples 31, tests 54, limits 1) | C |  | keep· |  |
+| 46 | `RankLe.succ_succ` | instance | 132 (path 5, sig 1, hllib 34, examples 31, tests 60, limits 1) | C |  | keep· |  |
 | 49 | `RankLe.max_left` | instance | 4 (tests 4) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 52 | `RankLe.le_max_left` | instance | 1 (tests 1) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 56 | `RankLe.le_max_right` | instance | 2 (tests 2) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 64 | `RankEq` | class | 27 (path 25, tests 2) | C | D | keep· |  |
-| 74 | `RankEq.refl` | instance | 27 (path 1, examples 1, tests 25) | C |  | keep· |  |
+| 74 | `RankEq.refl` | instance | 28 (path 1, examples 1, tests 26) | C |  | keep· |  |
 | 76 | `RankEq.max_eq_right` | instance | 20 (tests 20) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
-| 79 | `RankEq.max_eq_left` | instance | 38 (tests 38) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
-| 84 | `RankEq.max_succ_succ` | instance | 2 (tests 2) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
+| 79 | `RankEq.max_eq_left` | instance | 40 (tests 40) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
+| 84 | `RankEq.max_succ_succ` | instance | 3 (tests 3) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 94 | `HasRank.fits_of_le` | theorem | 8 (path 6, tests 2) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 96 | `HasRank.mono` | theorem | 3 (tests 3) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 98 | `HasRank.of_eq` | theorem | 1 (tests 1) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 100 | `HasRank.lift_repr_of_le` | theorem | 2 (tests 2) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 103 | `HasRank.fits_max` | theorem | 7 (path 7) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
-| 109 | `HasRank.pure` | instance | 11 (examples 1, tests 10) | C | D | keep· |  |
+| 109 | `HasRank.pure` | instance | 15 (examples 1, tests 14) | C | D | keep· |  |
 | 111 | `HasRank.emp` | instance | 5 (tests 5) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 113 | `HasRank.later` | instance | 2 (tests 2) | T |  | keep | `▷ P` has rank zero for every `P`, as the later is `True` (T7) |
 | 115 | `HasRank.ownM_base` | instance | 8 (path 2, tests 6) | C |  | keep· |  |
@@ -1105,11 +1105,11 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 124 | `HasRank.or` | instance | 10 (tests 10) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 128 | `HasRank.imp` | instance | 3 (tests 3) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 132 | `HasRank.iff` | instance | 1 (tests 1) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
-| 136 | `HasRank.sep` | instance | 29 (tests 29) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
+| 136 | `HasRank.sep` | instance | 31 (tests 31) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 140 | `HasRank.wand` | instance | 6 (tests 6) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 144 | `HasRank.wandIff` | instance | 1 (tests 1) | T |  | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 150 | `HasRank.forall` | instance | 7 (tests 7) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
-| 154 | `HasRank.exists` | instance | 14 (tests 14) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
+| 154 | `HasRank.exists` | instance | 15 (tests 15) | T | D | keep | rank inference for a native leaf built with connectives; exercised by `Tests/Model/Ranks` only |
 | 158 | `HasRank.bigSepL` | instance | 2 (hl 1, tests 1) | C | D | keep· |  |
 | 162 | `HasRank.bigSepM` | instance | 0 | – |  | test | instance that nothing selects |
 | 167 | `HasRank.bigSepS` | instance | 0 | – |  | test | instance that nothing selects |
@@ -1125,7 +1125,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 15 | `Rank` | class | 1155 (path 681, pm 5, ext 25, lib 8, hl 2, sig 2, hllib 49, examples 52, tests 319, limits 12) | C | D | keep· |  |
+| 15 | `Rank` | class | 1167 (path 681, pm 5, ext 25, lib 8, hl 2, sig 2, hllib 49, examples 52, tests 331, limits 12) | C | D | keep· |  |
 | 33 | `Rank.le_succ` | theorem | 5 (path 5) | C |  | keep· |  |
 | 35 | `Rank.lt_succ_iff` | theorem | 3 (path 2, ext 1) | C |  | keep· |  |
 | 39 | `Rank.succ_le_iff` | theorem | 9 (path 8, ext 1) | C |  | keep· |  |
@@ -1141,14 +1141,14 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|:-:|:-:|---|---|
 | 28 | `core_unit` | theorem | 2 (path 2) | C |  | move | a fact about any algebra: Prelude / upstream (M7, M10) |
 | 36 | `PiBelow` | abbrev | 51 (path 50, ext 1) | C |  | keep· |  |
-| 42 | `Carrier` | def | 1859 (path 800, pm 11, ext 65, lib 105, hl 106, sig 55, hllib 111, examples 87, tests 459, limits 60) | C | D | keep· |  |
+| 42 | `Carrier` | def | 1895 (path 800, pm 11, ext 65, lib 105, hl 106, sig 55, hllib 111, examples 87, tests 495, limits 60) | C | D | keep· |  |
 | 47 | `WorldBelow` | abbrev | 69 (path 67, ext 2) | C | D | keep· |  |
 | 50 | `carrier_eq` | theorem | 4 (path 4) | C | D | keep· |  |
 | 55 | `toPred` | def | 9 (path 8, ext 1) | C |  | keep· |  |
 | 58 | `ofPred` | def | 5 (path 5) | C |  | keep· |  |
 | 62 | `toPred_ofPred` | theorem | 1 (path 1) | C |  | keep· |  |
 | 65 | `ofPred_toPred` | theorem | 1 (path 1) | – |  | drop | no user |
-| 69 | `World` | abbrev | 1678 (path 691, pm 11, ext 56, lib 105, hl 106, sig 49, hllib 111, examples 72, tests 418, limits 59) | C | D | keep· |  |
+| 69 | `World` | abbrev | 1714 (path 691, pm 11, ext 56, lib 105, hl 106, sig 49, hllib 111, examples 72, tests 454, limits 59) | C | D | keep· |  |
 | 81 | `proj` | def | 49 (path 45, ext 3, limits 1) | C |  | rename | generic name in the root namespace of the package: `World.proj` … (M7) |
 | 85 | `glue` | def | 22 (path 22) | C |  | rename | generic name in the root namespace of the package: `World.proj` … (M7) |
 | 92 | `proj_snd` | theorem | 1 (path 1) | C |  | keep· |  |

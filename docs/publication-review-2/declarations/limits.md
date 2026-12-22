@@ -22,8 +22,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 21 | `Limits.Model.NegativeFixpoint.curry` | theorem | 1 (limits 1) |  | keep· |  |
-| 31 | `Limits.Model.NegativeFixpoint.no_negative_fixpoint` | theorem | 0 | D | keep· |  |
+| 21 | `Limits.Model.NegativeFixpoint.curry` | theorem | 1 (limits 1) |  | move | holds in any consistent affine BI: propose upstream (E12, C8) |
+| 31 | `Limits.Model.NegativeFixpoint.no_negative_fixpoint` | theorem | 0 | D | move | holds in any consistent affine BI: propose upstream (E12, C8) |
 
 ## `Limits/Model/NoRewriteUnderHandle.lean` — 88 lines, 6 declarations
 
@@ -40,14 +40,14 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 29 | `Limits.Model.UpdateLimit.falseCode` | abbrev | 4 (tests 2, limits 2) |  | keep· |  |
-| 32 | `Limits.Model.UpdateLimit.not_storedUpdate_elim_generated` | theorem | 2 (tests 1, limits 1) | D | keep· |  |
-| 41 | `Limits.Model.UpdateLimit.up` | def | 5 (limits 5) |  | keep· |  |
-| 45 | `Limits.Model.UpdateLimit.down` | def | 2 (limits 2) |  | keep· |  |
-| 50 | `Limits.Model.UpdateLimit.ownE_known_up` | theorem | 2 (limits 2) |  | keep· |  |
-| 54 | `Limits.Model.UpdateLimit.known_down` | theorem | 1 (limits 1) |  | keep· |  |
-| 59 | `Limits.Model.UpdateLimit.known_down_run` | theorem | 1 (limits 1) | D | keep· |  |
-| 78 | `Limits.Model.UpdateLimit.outside` | abbrev | 2 (limits 2) |  | keep· |  |
+| 28 | `Limits.Model.UpdateLimit.falseCode` | abbrev | 4 (tests 2, limits 2) |  | keep· |  |
+| 31 | `Limits.Model.UpdateLimit.not_storedUpdate_elim_generated` | theorem | 2 (tests 1, limits 1) | D | keep· |  |
+| 40 | `Limits.Model.UpdateLimit.up` | def | 5 (limits 5) |  | keep· |  |
+| 44 | `Limits.Model.UpdateLimit.down` | def | 2 (limits 2) |  | keep· |  |
+| 49 | `Limits.Model.UpdateLimit.ownE_known_up` | theorem | 2 (limits 2) |  | keep· |  |
+| 53 | `Limits.Model.UpdateLimit.known_down` | theorem | 1 (limits 1) |  | keep· |  |
+| 58 | `Limits.Model.UpdateLimit.known_down_run` | theorem | 1 (limits 1) | D | keep· |  |
+| 77 | `Limits.Model.UpdateLimit.outside` | abbrev | 2 (limits 2) |  | keep· |  |
 
 ## `Limits/Model/WorldUpdate.lean` — 103 lines, 12 declarations
 
@@ -143,7 +143,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 166 | `Limits.ProgramLogic.PlainNotKnownTask.boxInv_alloc` | theorem | 1 (limits 1) |  | keep· |  |
 | 174 | `Limits.ProgramLogic.PlainNotKnownTask.boxInv_inhabited` | theorem | 0 |  | keep· |  |
 | 184 | `Limits.ProgramLogic.PlainNotKnownTask.ne_plain` | theorem | 0 | D | keep· |  |
-| 189 | `Limits.ProgramLogic.PlainNotKnownTask.ne_valid` | theorem | 0 | D | keep· |  |
+| 189 | `Limits.ProgramLogic.PlainNotKnownTask.ne_valid` | theorem | 0 | D | keep | the validity of the calls has no fixed point: a headline of the theory (E11) |
 
 ## `Limits/ProgramLogic/UnguardedImport.lean` — 102 lines, 6 declarations
 

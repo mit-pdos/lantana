@@ -1327,8 +1327,8 @@ ownOf_bigOpM	Model.Logic.Own	345	theorem	yes
 ownNamed_bigOpM	Model.Logic.Own	354	theorem	no
 bigSepM_ownNamed	Model.Logic.Own	362	theorem	no
 Pred	Model.Logic.Pred	17	structure	yes
-Pred.ext_iff	Model.Logic.Pred	30	theorem	no
 Pred.ext	Model.Logic.Pred	30	theorem	yes
+Pred.ext_iff	Model.Logic.Pred	30	theorem	no
 Pred.Entails	Model.Logic.Pred	39	def	yes
 Pred.pure	Model.Logic.Pred	42	def	yes
 Pred.and	Model.Logic.Pred	48	def	yes

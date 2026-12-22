@@ -12,7 +12,7 @@ How the 989 declarations of `Model/` (syntax declarations excluded) are used —
 | `Model/Logic` | 106 | 75 | 2 | 7 | 9 | 3 | 10 |
 | `Model/Order` | 107 | 71 | 9 | 10 | 1 | 4 | 12 |
 | `Model/Tower` | 169 | 101 | 8 | 2 | 1 | 39 | 18 |
-| `Model/Ghost` | 135 | 27 | 21 | 3 | 3 | 37 | 44 |
+| `Model/Ghost` | 135 | 27 | 21 | 3 | 3 | 46 | 35 |
 | `Model/Inv` | 204 | 119 | 12 | 21 | 14 | 27 | 11 |
 | `Model/Knowledge` | 41 | 14 | 0 | 9 | 3 | 8 | 7 |
 | `Model/Combined` | 9 | 1 | 1 | 2 | 0 | 5 | 0 |
@@ -53,9 +53,9 @@ The same holds for single statements in theory files: `not_fits_ownIn` (`Ghost/I
 interface's words (`Sig.savedProp`, `Sig.savedProp_alloc`, …) are used by tests only. Inside the
 file, `saved`, `savedProp` and `savedPred` each carry about 17 laws; the proofs for the last two
 are copies (`_update_2` is twenty identical lines). `savedPred` is used by one `example` of one
-test; 9 of its laws are used by nothing. One definition `∃ x, ⌜read x = t⌝ ∧ saved …` would give
-both. **Recommendation:** move the file to `Extensions/`, keep `saved` and one derived notion, drop
-`savedPred` or obtain it as an instance.
+test (`Tests/Model/Ghost/Worlds.lean` l. 91); 11 of its 17 laws are reached by nothing. One
+definition `∃ x, ⌜read x = t⌝ ∧ saved …` would give both. **Recommendation:** move the file to
+`Extensions/`, keep `saved` and one derived notion, drop `savedPred` or obtain it as an instance.
 
 ### M4 (medium). The two toy label types are fixtures
 

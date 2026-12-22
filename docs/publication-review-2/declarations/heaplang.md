@@ -40,8 +40,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 23 | `HeapLangIn` | abbrev | 240 (hl 103, sig 2, examples 2, tests 131, limits 2) | C | D | keep· |  |
-| 31 | `heapLangProgramG` | instance | 488 (hl 94, sig 30, hllib 67, examples 59, tests 210, limits 28) | C | D | keep· |  |
+| 23 | `HeapLangIn` | abbrev | 258 (hl 103, sig 2, examples 2, tests 149, limits 2) | C | D | keep· |  |
+| 31 | `heapLangProgramG` | instance | 510 (hl 94, sig 30, hllib 67, examples 59, tests 232, limits 28) | C | D | keep· |  |
 | 37 | `stateInterp_eq` | theorem | 7 (hl 7) | C |  | keep· |  |
 | 40 | `heapLangProgramRank` | instance | 11 (sig 1, tests 10) | I | D | keep· | no case study or library reaches it |
 | 48 | `purePrimStep_beta` | theorem | 16 (tests 13, limits 3) | L |  | keep· | limits only |
@@ -66,13 +66,13 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 208 | `wpPre_fold_cmpXchg_fail` | theorem | 3 (hl 3) | C |  | keep· |  |
 | 232 | `wpPre_fold_cmpXchg_suc` | theorem | 3 (hl 3) | C |  | keep· |  |
 | 268 | `gwp_alloc` | theorem | 8 (hl 1, tests 7) | C |  | keep· |  |
-| 273 | `gwp_load` | theorem | 70 (hllib 17, examples 21, tests 29, limits 3) | C | D | keep· |  |
-| 278 | `gwp_store` | theorem | 39 (hllib 12, examples 15, tests 12) | C |  | keep· |  |
+| 273 | `gwp_load` | theorem | 72 (hllib 17, examples 21, tests 31, limits 3) | C | D | keep· |  |
+| 278 | `gwp_store` | theorem | 40 (hllib 12, examples 15, tests 13) | C |  | keep· |  |
 | 283 | `gwp_free` | theorem | 2 (hllib 1, tests 1) | C |  | keep· |  |
 | 288 | `gwp_xchg` | theorem | 6 (hllib 1, examples 2, tests 3) | C |  | keep· |  |
 | 293 | `gwp_faa` | theorem | 3 (hllib 1, examples 1, tests 1) | C |  | keep· |  |
-| 298 | `gwp_cmpXchg_fail` | theorem | 4 (hl 1, hllib 1, tests 2) | C |  | keep· |  |
-| 303 | `gwp_cmpXchg_suc` | theorem | 3 (hl 1, hllib 1, tests 1) | C |  | keep· |  |
+| 298 | `gwp_cmpXchg_fail` | theorem | 5 (hl 1, hllib 1, tests 3) | C |  | keep· |  |
+| 303 | `gwp_cmpXchg_suc` | theorem | 4 (hl 1, hllib 1, tests 2) | C |  | keep· |  |
 | 308 | `gwp_fork` | theorem | 1 (tests 1) | T |  | keep | one of three statements of a law (`wpPre_fold_X`, `gwp_X`, `twp_X`): generate them (H2) |
 | 313 | `gwp_fork_ctx` | theorem | 1 (hl 1) | C |  | keep· |  |
 | 353 | `wpPre_fold_allocN` | theorem | 2 (hl 2) | C |  | keep· |  |
@@ -174,8 +174,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 29 | `HeapLang.LandinsKnot.landinsKnot` | def | 8 (hllib 3, examples 5) | C |  | keep· |  |
-| 33 | `HeapLang.LandinsKnot.landinN` | abbrev | 3 (hllib 3) | C |  | keep· |  |
-| 41 | `HeapLang.LandinsKnot.knotInv` | abbrev | 5 (hllib 4, tests 1) | C |  | keep· |  |
+| 33 | `HeapLang.LandinsKnot.landinN` | abbrev | 4 (hllib 3, tests 1) | C |  | keep· |  |
+| 41 | `HeapLang.LandinsKnot.knotInv` | abbrev | 6 (hllib 4, tests 2) | C |  | keep· |  |
 | 45 | `HeapLang.LandinsKnot.landinsKnot_spec` | theorem | 2 (examples 2) | C | D | keep· |  |
 | 79 | `HeapLang.LandinsKnot.wp_landinsKnot` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
 | 121 | `HeapLang.LandinsKnot.knotTotalInv` | abbrev | 1 (hllib 1) | C |  | keep· |  |
@@ -331,20 +331,20 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 26 | `HeapLang.SpinLock.newlock` | def | 2 (hllib 2) | C |  | keep· |  |
-| 29 | `HeapLang.SpinLock.tryAcquire` | def | 3 (hllib 3) | C |  | keep· |  |
-| 32 | `HeapLang.SpinLock.acquire` | def | 2 (hllib 2) | C | D | keep· |  |
+| 29 | `HeapLang.SpinLock.tryAcquire` | def | 5 (hllib 3, tests 2) | C |  | keep· |  |
+| 32 | `HeapLang.SpinLock.acquire` | def | 4 (hllib 2, tests 2) | C | D | keep· |  |
 | 35 | `HeapLang.SpinLock.release` | def | 2 (hllib 2) | C |  | keep· |  |
-| 38 | `HeapLang.SpinLock.spinLockN` | abbrev | 11 (hllib 6, tests 5) | C |  | keep· |  |
-| 45 | `HeapLang.SpinLock.locked` | abbrev | 14 (hllib 10, tests 4) | C | D | keep· |  |
-| 48 | `HeapLang.SpinLock.locked_hasRank` | instance | 9 (hllib 5, tests 4) | C | D | keep· |  |
-| 51 | `HeapLang.SpinLock.lockInv` | abbrev | 9 (hllib 6, tests 3) | C | D | keep· |  |
-| 56 | `HeapLang.SpinLock.isLock` | def | 9 (hllib 7, tests 2) | C | D | keep· |  |
-| 60 | `HeapLang.SpinLock.isLock_persistent` | instance | 4 (hllib 4) | C |  | keep· |  |
+| 38 | `HeapLang.SpinLock.spinLockN` | abbrev | 14 (hllib 6, tests 8) | C |  | keep· |  |
+| 45 | `HeapLang.SpinLock.locked` | abbrev | 19 (hllib 10, tests 9) | C | D | keep· |  |
+| 48 | `HeapLang.SpinLock.locked_hasRank` | instance | 12 (hllib 5, tests 7) | C | D | keep· |  |
+| 51 | `HeapLang.SpinLock.lockInv` | abbrev | 11 (hllib 6, tests 5) | C | D | keep· |  |
+| 56 | `HeapLang.SpinLock.isLock` | def | 12 (hllib 7, tests 5) | C | D | keep· |  |
+| 60 | `HeapLang.SpinLock.isLock_persistent` | instance | 7 (hllib 4, tests 3) | C |  | keep· |  |
 | 64 | `HeapLang.SpinLock.isLock_hasCode` | instance | 3 (hllib 1, tests 2) | C | D | keep· |  |
 | 68 | `HeapLang.SpinLock.locked_exclusive` | theorem | 1 (hllib 1) | C |  | keep· |  |
 | 78 | `HeapLang.SpinLock.newlock_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 100 | `HeapLang.SpinLock.tryAcquire_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 125 | `HeapLang.SpinLock.acquire_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
+| 100 | `HeapLang.SpinLock.tryAcquire_spec` | theorem | 2 (hllib 1, tests 1) | C | D | keep· |  |
+| 125 | `HeapLang.SpinLock.acquire_spec` | theorem | 2 (hllib 1, tests 1) | C | D | keep· |  |
 | 139 | `HeapLang.SpinLock.release_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
 | 158 | `HeapLang.SpinLock.instLock` | def | 5 (examples 5) | C | D | keep· |  |
 
@@ -415,25 +415,25 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 43 | `Sig.El` | abbrev | 150 (sig 5, hllib 50, examples 70, tests 25) | C | D | keep· |  |
+| 43 | `Sig.El` | abbrev | 158 (sig 5, hllib 50, examples 70, tests 33) | C | D | keep· |  |
 | 47 | `Sig.stdNodes` | abbrev | 6 (sig 6) | C |  | keep· |  |
 | 50 | `Sig.stdAsks` | abbrev | 8 (sig 8) | C |  | keep· |  |
 | 54 | `Sig.StdGF` | abbrev | 5 (sig 5) | C |  | keep· |  |
-| 61 | `Sig.BaseOf` | def | 74 (sig 24, hllib 7, examples 34, tests 9) | C | D | keep· |  |
-| 67 | `Sig.BaseOf.instUCMRA` | instance | 465 (sig 89, hllib 143, examples 143, tests 90) | C |  | keep· |  |
-| 72 | `Sig.BaseOf.heapIn` | instance | 245 (sig 33, hllib 80, examples 85, tests 47) | C |  | keep· |  |
+| 61 | `Sig.BaseOf` | def | 75 (sig 24, hllib 7, examples 34, tests 10) | C | D | keep· |  |
+| 67 | `Sig.BaseOf.instUCMRA` | instance | 484 (sig 89, hllib 143, examples 143, tests 109) | C |  | keep· |  |
+| 72 | `Sig.BaseOf.heapIn` | instance | 261 (sig 33, hllib 80, examples 85, tests 63) | C |  | keep· |  |
 | 75 | `Sig.BaseOf.component` | instance | 15 (examples 12, tests 3) | C | D | keep· |  |
-| 80 | `Sig.nodesOf` | def | 242 (sig 41, hllib 74, examples 98, tests 29) | C |  | keep· |  |
-| 83 | `Sig.asksOf` | def | 243 (sig 42, hllib 74, examples 98, tests 29) | C |  | keep· |  |
-| 86 | `Sig.GFOf` | def | 75 (sig 25, hllib 7, examples 34, tests 9) | C |  | keep· |  |
-| 94 | `Sig.GFOf.instUCMRA` | instance | 459 (sig 90, hllib 135, examples 143, tests 91) | C |  | keep· |  |
-| 98 | `Sig.GFOf.invIn` | instance | 221 (sig 45, hllib 78, examples 67, tests 31) | C |  | keep· |  |
+| 80 | `Sig.nodesOf` | def | 256 (sig 41, hllib 74, examples 98, tests 43) | C |  | keep· |  |
+| 83 | `Sig.asksOf` | def | 257 (sig 42, hllib 74, examples 98, tests 43) | C |  | keep· |  |
+| 86 | `Sig.GFOf` | def | 76 (sig 25, hllib 7, examples 34, tests 10) | C |  | keep· |  |
+| 94 | `Sig.GFOf.instUCMRA` | instance | 478 (sig 90, hllib 135, examples 143, tests 110) | C |  | keep· |  |
+| 98 | `Sig.GFOf.invIn` | instance | 236 (sig 45, hllib 78, examples 67, tests 46) | C |  | keep· |  |
 | 101 | `Sig.GFOf.ghostIn_saved` | instance | 7 (sig 4, tests 3) | I |  | keep· | no case study or library reaches it |
 | 105 | `Sig.GFOf.ghostIn` | instance | 3 (tests 3) | T | D | keep· | part of an interface; tests only |
 | 109 | `Sig.handles_fragmentIn` | instance | 14 (sig 1, hllib 5, tests 8) | C |  | keep· |  |
 | 112 | `Sig.connectives_fragmentIn` | instance | 1 (sig 1) | C |  | keep· |  |
 | 115 | `Sig.nodesOf_fragmentIn` | instance | 6 (sig 1, examples 2, tests 3) | C | D | keep· |  |
-| 119 | `Sig.calls_fragmentIn` | instance | 15 (sig 13, tests 2) | C |  | keep· |  |
+| 119 | `Sig.calls_fragmentIn` | instance | 16 (sig 13, tests 3) | C |  | keep· |  |
 | 122 | `Sig.totalCalls_fragmentIn` | instance | 9 (sig 7, tests 2) | C |  | keep· |  |
 | 125 | `Sig.updates_fragmentIn` | instance | 6 (sig 4, tests 2) | I |  | keep· | no case study or library reaches it |
 | 128 | `Sig.asksOf_fragmentIn` | instance | 4 (sig 1, tests 3) | I | D | keep· | no case study or library reaches it |
@@ -442,35 +442,35 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 147 | `Sig.levelOf` | def | 60 (sig 13, hllib 6, examples 33, tests 8) | C |  | keep· |  |
 | 155 | `Sig.theoryOf` | def | 6 (sig 6) | C |  | keep· |  |
 | 166 | `Sig.levelOf_handles` | instance | 12 (hllib 5, tests 7) | C |  | keep· |  |
-| 169 | `Sig.levelOf_connectives` | instance | 152 (hllib 51, examples 74, tests 27) | C |  | keep· |  |
+| 169 | `Sig.levelOf_connectives` | instance | 160 (hllib 51, examples 74, tests 35) | C |  | keep· |  |
 | 172 | `Sig.levelOf_algebraIn` | instance | 2 (examples 1, tests 1) | C | D | keep· |  |
-| 179 | `Sig.theoryOf_calls` | instance | 9 (sig 7, tests 2) | C |  | keep· |  |
+| 179 | `Sig.theoryOf_calls` | instance | 10 (sig 7, tests 3) | C |  | keep· |  |
 | 183 | `Sig.theoryOf_totalCalls` | instance | 6 (sig 4, tests 2) | C |  | keep· |  |
 | 186 | `Sig.theoryOf_updates` | instance | 4 (sig 2, tests 2) | I |  | keep· | no case study or library reaches it |
 | 189 | `Sig.theoryOf_validityIn` | instance | 2 (tests 2) | T | D | keep· | part of an interface; tests only |
 | 194 | `Sig.theoryOf_preservesFits` | instance | 2 (tests 2) | T |  | decide | the one consumer of the `PreservesFitsAll` obligation; two test examples use it (T2) |
-| 205 | `Sig` | structure | 495 (sig 83, hllib 149, examples 165, tests 98) | C | D | keep· |  |
-| 241 | `Sig.nodes` | abbrev | 331 (sig 65, hllib 99, examples 91, tests 76) | C | D | keep· |  |
-| 244 | `Sig.asks` | abbrev | 330 (sig 65, hllib 99, examples 90, tests 76) | C | D | keep· |  |
-| 247 | `Sig.Base` | abbrev | 427 (sig 74, hllib 143, examples 123, tests 87) | C | D | keep· |  |
-| 250 | `Sig.GF` | abbrev | 420 (sig 74, hllib 135, examples 123, tests 88) | C | D | keep· |  |
-| 253 | `Sig.level` | abbrev | 324 (sig 64, hllib 99, examples 89, tests 72) | C | D | keep· |  |
-| 257 | `Sig.theory` | abbrev | 24 (sig 18, tests 6) | C | D | keep· |  |
-| 263 | `Sig.iProp` | abbrev | 334 (sig 58, hllib 124, examples 101, tests 51) | C | D | keep· |  |
-| 266 | `Sig.instBIAffine` | instance | 163 (sig 10, hllib 70, examples 65, tests 18) | C |  | keep· |  |
+| 205 | `Sig` | structure | 514 (sig 83, hllib 149, examples 165, tests 117) | C | D | keep· |  |
+| 241 | `Sig.nodes` | abbrev | 349 (sig 65, hllib 99, examples 91, tests 94) | C | D | keep· |  |
+| 244 | `Sig.asks` | abbrev | 348 (sig 65, hllib 99, examples 90, tests 94) | C | D | keep· |  |
+| 247 | `Sig.Base` | abbrev | 446 (sig 74, hllib 143, examples 123, tests 106) | C | D | keep· |  |
+| 250 | `Sig.GF` | abbrev | 439 (sig 74, hllib 135, examples 123, tests 107) | C | D | keep· |  |
+| 253 | `Sig.level` | abbrev | 342 (sig 64, hllib 99, examples 89, tests 90) | C | D | keep· |  |
+| 257 | `Sig.theory` | abbrev | 25 (sig 18, tests 7) | C | D | keep· |  |
+| 263 | `Sig.iProp` | abbrev | 350 (sig 58, hllib 124, examples 101, tests 67) | C | D | keep· |  |
+| 266 | `Sig.instBIAffine` | instance | 178 (sig 10, hllib 70, examples 65, tests 33) | C |  | keep· |  |
 | 271 | `Sig.Claim` | abbrev | 16 (sig 7, hllib 1, examples 4, tests 4) | C | D | keep· |  |
-| 274 | `Sig.Know` | abbrev | 214 (sig 51, hllib 84, examples 63, tests 16) | C | D | keep· |  |
-| 277 | `Sig.Code` | abbrev | 159 (sig 33, hllib 64, examples 23, tests 39) | C | D | keep· |  |
+| 274 | `Sig.Know` | abbrev | 228 (sig 51, hllib 84, examples 63, tests 30) | C | D | keep· |  |
+| 277 | `Sig.Code` | abbrev | 168 (sig 33, hllib 64, examples 23, tests 48) | C | D | keep· |  |
 | 280 | `Sig.bound` | abbrev | 6 (sig 1, tests 5) | I | D | keep· | no case study or library reaches it |
-| 284 | `Sig.known` | abbrev | 119 (sig 27, hllib 4, examples 63, tests 25) | C | D | keep· |  |
-| 287 | `Sig.Generated` | class | 55 (sig 18, hllib 3, examples 32, tests 2) | C | D | keep· |  |
+| 284 | `Sig.known` | abbrev | 126 (sig 27, hllib 4, examples 63, tests 32) | C | D | keep· |  |
+| 287 | `Sig.Generated` | class | 57 (sig 18, hllib 3, examples 32, tests 4) | C | D | keep· |  |
 | 295 | `Sig.generated_known` | instance | 15 (examples 15) | C | D | keep· |  |
-| 300 | `Sig.fupdAt` | abbrev | 40 (sig 11, hllib 14, examples 9, tests 6) | C | D | keep· |  |
-| 304 | `Sig.fupd` | abbrev | 9 (sig 1, tests 8) | I | D | keep· | no case study or library reaches it |
-| 308 | `Sig.callsAt` | abbrev | 144 (sig 10, hllib 65, examples 58, tests 11) | C |  | keep· |  |
-| 313 | `Sig.gwpAt` | abbrev | 143 (sig 14, hllib 74, examples 50, tests 5) | C | D | keep· |  |
-| 319 | `Sig.wpAt` | abbrev | 140 (sig 10, hllib 66, examples 58, tests 6) | C | D | keep· |  |
-| 323 | `Sig.wp` | abbrev | 13 (sig 4, hllib 1, tests 8) | C | D | keep· |  |
+| 300 | `Sig.fupdAt` | abbrev | 43 (sig 11, hllib 14, examples 9, tests 9) | C | D | keep· |  |
+| 304 | `Sig.fupd` | abbrev | 16 (sig 1, tests 15) | I | D | keep· | no case study or library reaches it |
+| 308 | `Sig.callsAt` | abbrev | 152 (sig 10, hllib 65, examples 58, tests 19) | C |  | keep· |  |
+| 313 | `Sig.gwpAt` | abbrev | 150 (sig 14, hllib 74, examples 50, tests 12) | C | D | keep· |  |
+| 319 | `Sig.wpAt` | abbrev | 147 (sig 10, hllib 66, examples 58, tests 13) | C | D | keep· |  |
+| 323 | `Sig.wp` | abbrev | 15 (sig 4, hllib 1, tests 10) | C | D | keep· |  |
 | 327 | `Sig.twpAt` | abbrev | 21 (sig 11, hllib 2, examples 4, tests 4) | C | D | keep· |  |
 | 331 | `Sig.twp` | abbrev | 8 (sig 5, hllib 1, examples 1, tests 1) | C | D | keep· |  |
 
@@ -478,15 +478,15 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 38 | `Sig.tripleClaim` | abbrev | 20 (sig 8, hllib 3, examples 7, tests 2) | C | D | keep· |  |
-| 43 | `Sig.callClaim` | abbrev | 31 (sig 4, hllib 2, examples 23, tests 2) | C | D | keep· |  |
+| 38 | `Sig.tripleClaim` | abbrev | 23 (sig 8, hllib 3, examples 7, tests 5) | C | D | keep· |  |
+| 43 | `Sig.callClaim` | abbrev | 33 (sig 4, hllib 2, examples 23, tests 4) | C | D | keep· |  |
 | 48 | `Sig.totalTripleClaim` | abbrev | 5 (sig 3, hllib 2) | C | D | keep· |  |
 | 54 | `Sig.totalCallClaim` | abbrev | 4 (sig 2, examples 2) | C | D | keep· |  |
 | 58 | `Sig.storedUpdateClaim` | abbrev | 1 (tests 1) | T | D | decide | no library and no case study uses the stored update (T8) |
 | 68 | `Sig.known_le` | theorem | 3 (sig 1, examples 2) | C | D | keep· |  |
-| 71 | `Sig.fromAssumption_known` | instance | 14 (hllib 2, examples 12) | C |  | keep· |  |
+| 71 | `Sig.fromAssumption_known` | instance | 15 (hllib 2, examples 12, tests 1) | C |  | keep· |  |
 | 76 | `Sig.asEmpValid_emp_entails` | instance | 3 (hllib 1, examples 1, tests 1) | C |  | move | a general proof-mode fact stated at `S.iProp`: `ProofMode/` / upstream (H7) |
-| 87 | `Sig.known_wp_triple` | theorem | 7 (hllib 2, examples 4, tests 1) | C | D | keep· |  |
+| 87 | `Sig.known_wp_triple` | theorem | 8 (hllib 2, examples 4, tests 2) | C | D | keep· |  |
 | 100 | `Sig.wand_of_triple` | private theorem | 3 (sig 3) | C |  | keep· |  |
 | 110 | `Sig.known_intro_pure_step_triple_wand` | theorem | 3 (sig 1, examples 2) | C | D | keep· |  |
 | 120 | `Sig.known_intro_pure_step_triple` | theorem | 2 (hllib 2) | C | D | keep· |  |
@@ -495,8 +495,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 158 | `Sig.known_cofix_pure_step_triple_wand` | theorem | 1 (sig 1) | I |  | merge | one of nine instances of `known_cofix_map_pure_step_triple_wand`; no example uses it (H6, T6) |
 | 168 | `Sig.known_cofix_pure_step_triple` | theorem | 0 | – | D | merge | one of nine instances of `known_cofix_map_pure_step_triple_wand`; no example uses it (H6, T6) |
 | 179 | `Sig.known_consequence_triple` | theorem | 1 (examples 1) | C | D | keep· |  |
-| 201 | `Sig.known_wp` | theorem | 14 (hllib 1, examples 13) | C | D | keep· |  |
-| 213 | `Sig.known_intro_pure_step` | theorem | 7 (examples 7) | C | D | keep· |  |
+| 201 | `Sig.known_wp` | theorem | 16 (hllib 1, examples 13, tests 2) | C | D | keep· |  |
+| 213 | `Sig.known_intro_pure_step` | theorem | 8 (examples 7, tests 1) | C | D | keep· |  |
 | 224 | `Sig.known_cofix_map_pure_step` | theorem | 4 (sig 1, examples 3) | C | D | keep· |  |
 | 239 | `Sig.known_cofix_pure_step` | theorem | 4 (examples 4) | C | D | keep· |  |
 | 256 | `Sig.known_twp_triple` | theorem | 1 (hllib 1) | C | D | keep· |  |
@@ -509,8 +509,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 32 | `Sig.inv` | abbrev | 87 (sig 5, hllib 47, examples 21, tests 14) | C | D | keep· |  |
-| 39 | `Sig.inv_alloc` | theorem | 22 (hllib 8, examples 6, tests 8) | C | D | keep· |  |
+| 32 | `Sig.inv` | abbrev | 98 (sig 5, hllib 47, examples 21, tests 25) | C | D | keep· |  |
+| 39 | `Sig.inv_alloc` | theorem | 23 (hllib 8, examples 6, tests 9) | C | D | keep· |  |
 | 43 | `Sig.inv_alloc_self` | theorem | 3 (hllib 3) | C | D | keep· |  |
 | 47 | `Sig.inv_alloc_open` | theorem | 1 (tests 1) | T | D | keep· | part of an interface; tests only |
 | 54 | `Sig.inv_acc` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
@@ -638,7 +638,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 35 | `Sig.triple_intro` | theorem | 105 (hllib 62, examples 39, tests 4) | C | D | keep· |  |
+| 35 | `Sig.triple_intro` | theorem | 108 (hllib 62, examples 39, tests 7) | C | D | keep· |  |
 | 41 | `Sig.triple_adequacy` | theorem | 31 (examples 30, tests 1) | C | D | keep· |  |
 | 51 | `Sig.total_triple_adequacy` | theorem | 2 (examples 2) | C | D | keep· |  |
 | 71 | `Sig.gwp_of_wp` | theorem | 1 (hllib 1) | C | D | merge | a one-line restatement under Iris-Lean's name; `Sig.twp_wand` and `NoStepIndex.twp_wand` are two statements (H5) |
@@ -667,10 +667,10 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|:-:|:-:|---|---|
 | 39 | `HeapLangSimp.subst_anon` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
 | 40 | `HeapLangSimp.subst_ofVal` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
-| 41 | `HeapLangSimp.subst_var_eq` | theorem | 139 (hllib 45, examples 49, tests 45) | C |  | keep· |  |
-| 43 | `HeapLangSimp.subst_var_neq` | theorem | 78 (hllib 34, examples 30, tests 14) | C |  | keep· |  |
+| 41 | `HeapLangSimp.subst_var_eq` | theorem | 145 (hllib 45, examples 49, tests 51) | C |  | keep· |  |
+| 43 | `HeapLangSimp.subst_var_neq` | theorem | 80 (hllib 34, examples 30, tests 16) | C |  | keep· |  |
 | 46 | `HeapLangSimp.subst_rec_eq` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
-| 50 | `HeapLangSimp.subst_rec_neq` | theorem | 95 (hllib 33, examples 37, tests 25) | C |  | keep· |  |
+| 50 | `HeapLangSimp.subst_rec_neq` | theorem | 97 (hllib 33, examples 37, tests 27) | C |  | keep· |  |
 | 56 | `HeapLangSimp.subst_app` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
 | 58 | `HeapLangSimp.subst_unop` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
 | 60 | `HeapLangSimp.subst_binop` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
@@ -693,7 +693,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 93 | `HeapLangSimp.subst_resolve` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
 | 98 | `HeapLangSimp.subst_assert` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
 | 100 | `HeapLangSimp.subst_stuck` | theorem | 0 | – |  | keep | a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference |
-| 102 | `HeapLangSimp.getD_eval_int` | theorem | 69 (hllib 12, examples 17, tests 40) | C |  | keep· |  |
+| 102 | `HeapLangSimp.getD_eval_int` | theorem | 74 (hllib 12, examples 17, tests 45) | C |  | keep· |  |
 | 119 | `wpReduceAdd` | def | 0 | – |  | keep | a metaprogram: its use leaves no kernel reference (chapters 4 and 5) |
 | 121 | `wpReduceSub` | def | 0 | – |  | keep | a metaprogram: its use leaves no kernel reference (chapters 4 and 5) |
 | 123 | `wpReduceMul` | def | 0 | – |  | keep | a metaprogram: its use leaves no kernel reference (chapters 4 and 5) |
@@ -704,23 +704,23 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 133 | `wpReduceStringEq` | def | 0 | – |  | keep | a metaprogram: its use leaves no kernel reference (chapters 4 and 5) |
 | 135 | `wpReduceCtorEq` | def | 0 | – |  | keep | a metaprogram: its use leaves no kernel reference (chapters 4 and 5) |
 | 141 | `wpDecideOmega` | def | 0 | – |  | keep | a metaprogram: its use leaves no kernel reference (chapters 4 and 5) |
-| 162 | `tac_wp_expr_eq` | theorem | 179 (hllib 55, examples 48, tests 76) | C |  | keep· |  |
+| 162 | `tac_wp_expr_eq` | theorem | 187 (hllib 55, examples 48, tests 84) | C |  | keep· |  |
 | 166 | `entails_wand_sep_of_split` | theorem | 2 (hl 2) | C |  | keep· |  |
-| 182 | `pureExec_binop` | instance | 72 (hllib 12, examples 17, tests 43) | C |  | keep· |  |
-| 192 | `tac_pure_step` | theorem | 21 (hllib 2, examples 16, tests 3) | C |  | keep· |  |
+| 182 | `pureExec_binop` | instance | 77 (hllib 12, examples 17, tests 48) | C |  | keep· |  |
+| 192 | `tac_pure_step` | theorem | 23 (hllib 2, examples 16, tests 5) | C |  | keep· |  |
 | 199 | `pure_step_app2` | theorem | 1 (tests 1) | T |  | keep· | tests only |
-| 213 | `tac_gwp_bind` | theorem | 27 (hllib 14, examples 1, tests 12) | C |  | keep· |  |
-| 219 | `tac_gwp_bind_guarded` | theorem | 81 (hllib 19, examples 35, tests 27) | C | D | keep· |  |
-| 233 | `tac_gwp_pure` | theorem | 155 (hllib 53, examples 45, tests 57) | C |  | keep· |  |
+| 213 | `tac_gwp_bind` | theorem | 31 (hllib 14, examples 1, tests 16) | C |  | keep· |  |
+| 219 | `tac_gwp_bind_guarded` | theorem | 84 (hllib 19, examples 35, tests 30) | C | D | keep· |  |
+| 233 | `tac_gwp_pure` | theorem | 163 (hllib 53, examples 45, tests 65) | C |  | keep· |  |
 | 239 | `tac_gwp_of_pwp` | theorem | 1 (tests 1) | T |  | keep· | tests only |
-| 243 | `tac_gwp_of_pwp_bot` | theorem | 1 (tests 1) | T |  | keep· | tests only |
-| 247 | `tac_gwp_value` | theorem | 103 (hllib 37, examples 24, tests 42) | C |  | keep· |  |
-| 251 | `tac_gwp_value_nofupd` | theorem | 38 (hllib 18, examples 11, tests 9) | C |  | keep· |  |
-| 256 | `tac_gwp_atomic` | theorem | 46 (hl 2, hllib 16, examples 18, tests 10) | C |  | keep· |  |
-| 278 | `tac_gwp_read` | theorem | 57 (hllib 18, examples 21, tests 18) | C | D | keep· |  |
-| 287 | `tac_gwp_alloc` | theorem | 36 (hllib 12, examples 18, tests 6) | C |  | keep· |  |
+| 243 | `tac_gwp_of_pwp_bot` | theorem | 2 (tests 2) | T |  | keep· | tests only |
+| 247 | `tac_gwp_value` | theorem | 109 (hllib 37, examples 24, tests 48) | C |  | keep· |  |
+| 251 | `tac_gwp_value_nofupd` | theorem | 40 (hllib 18, examples 11, tests 11) | C |  | keep· |  |
+| 256 | `tac_gwp_atomic` | theorem | 48 (hl 2, hllib 16, examples 18, tests 12) | C |  | keep· |  |
+| 278 | `tac_gwp_read` | theorem | 60 (hllib 18, examples 21, tests 21) | C | D | keep· |  |
+| 287 | `tac_gwp_alloc` | theorem | 37 (hllib 12, examples 18, tests 7) | C |  | keep· |  |
 | 307 | `tac_gwp_cmpXchg` | theorem | 5 (hllib 4, tests 1) | C |  | keep· |  |
-| 319 | `gwp_fork_guarded` | theorem | 17 (hllib 3, examples 11, tests 3) | C |  | keep· |  |
+| 319 | `gwp_fork_guarded` | theorem | 18 (hllib 3, examples 11, tests 4) | C |  | keep· |  |
 | 335 | `tac_twp_bind` | theorem | 15 (hl 3, hllib 2, examples 3, tests 7) | C |  | keep· |  |
 | 341 | `tac_twp_pure` | theorem | 23 (hllib 2, examples 3, tests 18) | C |  | keep· |  |
 | 346 | `tac_twp_value` | theorem | 21 (hllib 1, examples 2, tests 18) | C |  | keep· |  |
@@ -731,7 +731,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 381 | `tac_twp_cmpXchg` | theorem | 1 (tests 1) | T |  | keep· | tests only |
 | 401 | `HeapLangSimp.getD_eval_offset` | theorem | 6 (hllib 3, examples 1, tests 2) | C |  | keep· |  |
 | 412 | `tac_gwp_allocN` | theorem | 5 (hllib 2, tests 3) | C | D | keep· |  |
-| 433 | `tac_twp_allocN` | theorem | 0 | – |  | drop· | no user |
+| 433 | `tac_twp_allocN` | theorem | 0 | – |  | test | named by the tactic `wp_alloc` (`Tactics.lean` l. 1198); no proof of the package runs that arm, not even a test (H13) |
 
 ## `HeapLang/Tactics.lean` — 1245 lines, 97 declarations
 

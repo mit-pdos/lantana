@@ -76,8 +76,8 @@ declarations of the path:
 | the interface, the HeapLang instance or the proof mode only | 91 |
 | `Lib/` or `Extensions/` only | 87 |
 | `Limits/` only | 62 |
-| tests only | 197 |
-| nothing | 166 |
+| tests only | 206 |
+| nothing | 157 |
 
 So 512 declarations of the path (37 %) are not reached from the user's side at all. Four files of
 the path hold no declaration that a case study or a library reaches (chapter 3); 65 more

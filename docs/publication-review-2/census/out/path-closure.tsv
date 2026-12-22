@@ -342,26 +342,26 @@ fits_savedProp	Model.Ghost.Saved	257	theorem	+tests
 HasRank.savedProp	Model.Ghost.Saved	260	instance	+tests
 not_fits_savedProp	Model.Ghost.Saved	264	theorem	never
 FunLabels	Model.Ghost.Saved	280	abbrev	+tests
-savedPred	Model.Ghost.Saved	291	def	never
-savedPred_intro	Model.Ghost.Saved	297	private theorem	never
-exists_funLabel	Model.Ghost.Saved	302	private theorem	never
-savedPred_persistent	Model.Ghost.Saved	306	instance	never
+savedPred	Model.Ghost.Saved	291	def	+tests
+savedPred_intro	Model.Ghost.Saved	297	private theorem	+tests
+exists_funLabel	Model.Ghost.Saved	302	private theorem	+tests
+savedPred_persistent	Model.Ghost.Saved	306	instance	+tests
 savedPred_op	Model.Ghost.Saved	309	theorem	never
 savedPred_fractional	Model.Ghost.Saved	327	instance	never
 asFractional_savedPred	Model.Ghost.Saved	332	instance	never
 savedPred_alloc_strong	Model.Ghost.Saved	338	theorem	never
 savedPred_alloc_cofinite	Model.Ghost.Saved	344	theorem	never
-savedPred_alloc	Model.Ghost.Saved	348	theorem	never
+savedPred_alloc	Model.Ghost.Saved	348	theorem	+tests
 savedPred_valid	Model.Ghost.Saved	353	theorem	never
-savedPred_valid_2	Model.Ghost.Saved	356	theorem	never
-savedPred_agree	Model.Ghost.Saved	365	theorem	never
+savedPred_valid_2	Model.Ghost.Saved	356	theorem	+tests
+savedPred_agree	Model.Ghost.Saved	365	theorem	+tests
 savedPred_persist	Model.Ghost.Saved	368	theorem	never
 savedPred_unpersist	Model.Ghost.Saved	371	theorem	never
 savedPred_update	Model.Ghost.Saved	375	theorem	never
 savedPred_update_2	Model.Ghost.Saved	381	theorem	never
 savedPred_update_halves	Model.Ghost.Saved	404	theorem	never
-fits_savedPred	Model.Ghost.Saved	409	theorem	never
-HasRank.savedPred	Model.Ghost.Saved	412	instance	never
+fits_savedPred	Model.Ghost.Saved	409	theorem	+tests
+HasRank.savedPred	Model.Ghost.Saved	412	instance	+tests
 NSet	Model.Inv.Bound	23	def	sig
 NSet.instLawfulSet	Model.Inv.Bound	31	instance	sig
 NSet.univ	Model.Inv.Bound	45	def	sig
@@ -674,8 +674,8 @@ ownOf_bigOpM	Model.Logic.Own	345	theorem	+hl,hllib,pm
 ownNamed_bigOpM	Model.Logic.Own	354	theorem	+lib,ext
 bigSepM_ownNamed	Model.Logic.Own	362	theorem	+lib,ext
 Pred	Model.Logic.Pred	17	structure	sig
-Pred.ext_iff	Model.Logic.Pred	30	theorem	never
 Pred.ext	Model.Logic.Pred	30	theorem	sig
+Pred.ext_iff	Model.Logic.Pred	30	theorem	never
 Pred.Entails	Model.Logic.Pred	39	def	sig
 Pred.pure	Model.Logic.Pred	42	def	sig
 Pred.and	Model.Logic.Pred	48	def	sig

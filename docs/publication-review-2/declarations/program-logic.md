@@ -30,7 +30,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 193 | `Formula.Calls` | class | 81 (path 45, ext 21, sig 1, tests 11, limits 3) | C | D | keep· |  |
 | 211 | `Formula.callsValidity_preservesFits` | theorem | 2 (path 1, tests 1) | I | D | decide | reached by the user's side only through the `PreservesFits` obligation (T2) |
 | 217 | `Formula.callsValidity_preservesFitsAll` | instance | 9 (sig 1, tests 8) | I | D | decide | reached by the user's side only through the `PreservesFits` obligation (T2) |
-| 231 | `Formula.Theory.wpAt` | abbrev | 16 (path 8, ext 1, tests 3, limits 4) | C | D | keep· |  |
+| 231 | `Formula.Theory.wpAt` | abbrev | 17 (path 8, ext 1, tests 4, limits 4) | C | D | keep· |  |
 | 237 | `Formula.Theory.wp` | abbrev | 29 (path 9, ext 4, tests 13, limits 3) | C | D | keep· |  |
 | 242 | `Formula.Theory.plainAt` | abbrev | 10 (path 3, limits 7) | E | D | keep· | Lib/Extensions only |
 | 248 | `Formula.Theory.plain` | abbrev | 24 (path 4, ext 15, tests 4, limits 1) | E | D | keep· | Lib/Extensions only |
@@ -253,8 +253,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 22 | `CallSpec` | structure | 582 (path 232, pm 6, ext 41, hl 39, sig 13, hllib 18, examples 11, tests 192, limits 30) | C | D | keep· |  |
-| 44 | `CallSpec.instEmptyCollection` | instance | 200 (path 20, ext 1, hl 2, sig 13, hllib 18, examples 11, tests 110, limits 25) | C |  | keep· |  |
+| 22 | `CallSpec` | structure | 596 (path 232, pm 6, ext 41, hl 39, sig 13, hllib 18, examples 11, tests 206, limits 30) | C | D | keep· |  |
+| 44 | `CallSpec.instEmptyCollection` | instance | 203 (path 20, ext 1, hl 2, sig 13, hllib 18, examples 11, tests 113, limits 25) | C |  | keep· |  |
 | 52 | `CallSpec.instUnion` | instance | 45 (path 22, ext 5, tests 16, limits 2) | C |  | keep· |  |
 | 66 | `CallSpec.empty_spec` | theorem | 1 (limits 1) | L |  | keep· | limits only |
 | 69 | `CallSpec.union_spec` | theorem | 2 (tests 1, limits 1) | L |  | keep· | limits only |
@@ -284,7 +284,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 23 | `ProgramG` | class | 375 (path 299, pm 6, ext 35, hl 18, tests 11, limits 6) | C | D | keep· |  |
-| 33 | `Conf` | abbrev | 526 (path 200, pm 6, ext 15, hl 72, sig 14, hllib 73, examples 69, tests 75, limits 2) | C | D | keep· |  |
+| 33 | `Conf` | abbrev | 540 (path 200, pm 6, ext 15, hl 72, sig 14, hllib 73, examples 69, tests 89, limits 2) | C | D | keep· |  |
 | 45 | `wpPre` | def | 104 (path 62, ext 2, hl 35, tests 4, limits 1) | C | D | keep· |  |
 | 65 | `wpPre_of_toVal_some` | theorem | 13 (path 13) | C |  | keep· |  |
 | 69 | `wpPre_of_toVal_none` | theorem | 12 (path 10, hl 1, limits 1) | C |  | keep· |  |
@@ -415,7 +415,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 28 | `twp` | def | 100 (path 30, hl 34, sig 4, hllib 2, examples 4, tests 26) | C | D | decide | no call specification (T4) |
+| 28 | `twp` | def | 102 (path 30, hl 34, sig 4, hllib 2, examples 4, tests 28) | C | D | decide | no call specification (T4) |
 | 35 | `twpConf` | abbrev | 26 (path 9, hl 17) | C |  | keep· |  |
 | 44 | `twp_unfold` | theorem | 24 (path 7, hl 17) | C | D | keep· |  |
 | 48 | `twp_ind` | theorem | 4 (path 3, tests 1) | C | D | keep· |  |
@@ -442,11 +442,11 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 36 | `noHyp` | abbrev | 333 (path 76, ext 6, hl 9, sig 9, hllib 67, examples 58, tests 90, limits 18) | C |  | keep | a second `⊥` beside `Lattice.bot` (P4) |
+| 36 | `noHyp` | abbrev | 343 (path 76, ext 6, hl 9, sig 9, hllib 67, examples 58, tests 100, limits 18) | C |  | keep | a second `⊥` beside `Lattice.bot` (P4) |
 | 40 | `noHyp_eq_bot` | theorem | 4 (path 3, ext 1) | C |  | keep· |  |
 | 43 | `«term⊥»` | def | 0 |  |  | keep | a second `⊥` beside `Lattice.bot` (P4) |
-| 51 | `gwp` | def | 329 (path 53, pm 2, ext 3, hl 37, sig 1, hllib 65, examples 55, tests 105, limits 8) | C | D | keep· |  |
-| 60 | `pwp` | abbrev | 154 (path 49, ext 3, hl 4, sig 3, hllib 18, examples 11, tests 56, limits 10) | C | D | keep· |  |
+| 51 | `gwp` | def | 348 (path 53, pm 2, ext 3, hl 37, sig 1, hllib 65, examples 55, tests 124, limits 8) | C | D | keep· |  |
+| 60 | `pwp` | abbrev | 157 (path 49, ext 3, hl 4, sig 3, hllib 18, examples 11, tests 59, limits 10) | C | D | keep· |  |
 | 68 | `gwpConf` | abbrev | 57 (path 28, pm 6, ext 1, hl 17, tests 4, limits 1) | C |  | keep· |  |
 | 74 | `pwpConf` | abbrev | 43 (path 26, ext 3, tests 11, limits 3) | C |  | keep· |  |
 | 87 | `gwp_base` | theorem | 7 (path 3, pm 1, ext 1, tests 2) | C |  | keep· |  |
@@ -465,7 +465,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 152 | `gwp_mask_mono` | theorem | 6 (path 1, ext 2, tests 2, limits 1) | E |  | keep· | Lib/Extensions only |
 | 160 | `gwp_fupd` | theorem | 2 (path 1, sig 1) | C |  | keep· |  |
 | 167 | `gwp_wand` | theorem | 8 (path 2, sig 1, tests 5) | C |  | keep· |  |
-| 175 | `elimModal_fupd_gwp` | instance | 21 (hllib 4, examples 5, tests 11, limits 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 175 | `elimModal_fupd_gwp` | instance | 22 (hllib 4, examples 5, tests 12, limits 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 182 | `elimModal_bupd_gwp` | instance | 7 (hllib 4, examples 1, tests 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 188 | `addModal_fupd_gwp` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
 | 195 | `gwp_hyp_mono` | theorem | 4 (path 4) | C |  | keep· |  |
@@ -490,6 +490,6 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 326 | `gwp_bind_guarded` | theorem | 5 (hl 4, tests 1) | C | D | keep· |  |
 | 359 | `pwp_empty_fp` | theorem | 4 (path 4) | C | D | keep· |  |
 | 366 | `gwp_atomic` | theorem | 2 (path 2) | C | D | keep· |  |
-| 374 | `elimModal_fupd_gwp_atomic` | instance | 41 (hllib 11, examples 11, tests 17, limits 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 374 | `elimModal_fupd_gwp_atomic` | instance | 43 (hllib 11, examples 11, tests 19, limits 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 382 | `elimAcc_gwp_atomic` | instance | 7 (hllib 7) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
 | 391 | `elimAcc_gwp_nonatomic` | instance | 1 (tests 1) | T |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |

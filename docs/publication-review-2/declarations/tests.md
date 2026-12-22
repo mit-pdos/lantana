@@ -7,23 +7,23 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 29 | `Tests.HeapLang.ProofMode.succ` | def | 2 (tests 2) | D | keep· |  |
-| 375 | `Tests.HeapLang.ProofMode.incr` | def | 9 (tests 9) |  | keep· |  |
-| 378 | `Tests.HeapLang.ProofMode.incr_spec` | theorem | 3 (tests 3) |  | keep· |  |
-| 441 | `Tests.HeapLang.ProofMode.add` | def | 1 (tests 1) |  | keep· |  |
-| 451 | `Tests.HeapLang.ProofMode.incr_twp` | theorem | 2 (tests 2) |  | keep· |  |
-| 487 | `Tests.HeapLang.ProofMode.incr_pwp` | theorem | 1 (tests 1) |  | keep· |  |
-| 509 | `Tests.HeapLang.ProofMode.masked_spec` | theorem | 2 (tests 2) |  | keep· |  |
-| 531 | `Tests.HeapLang.ProofMode.split_spec` | theorem | 1 (tests 1) |  | keep· |  |
-| 548 | `Tests.HeapLang.ProofMode.gwp_mask_mono_pure` | theorem | 2 (tests 2) |  | keep· |  |
-| 580 | `Tests.HeapLang.ProofMode.exchange_spec` | theorem | 1 (tests 1) |  | keep· |  |
-| 621 | `Tests.HeapLang.ProofMode.true_spec` | theorem | 1 (tests 1) |  | keep· |  |
-| 638 | `Tests.HeapLang.ProofMode.emp_spec` | theorem | 0 |  | keep· |  |
-| 655 | `Tests.HeapLang.ProofMode.trueByDef` | abbrev | 1 (tests 1) |  | keep· |  |
-| 658 | `Tests.HeapLang.ProofMode.trueByDef_spec` | theorem | 0 |  | keep· |  |
-| 678 | `Tests.HeapLang.ProofMode.gwp_pure_step_reduct` | theorem | 2 (tests 2) |  | keep· |  |
-| 700 | `Tests.HeapLang.ProofMode.count` | def | 3 (tests 3) |  | keep· |  |
-| 809 | `Tests.HeapLang.ProofMode.cellN` | abbrev | 1 (tests 1) |  | keep· |  |
+| 28 | `Tests.HeapLang.ProofMode.succ` | def | 2 (tests 2) | D | keep· |  |
+| 374 | `Tests.HeapLang.ProofMode.incr` | def | 9 (tests 9) |  | keep· |  |
+| 377 | `Tests.HeapLang.ProofMode.incr_spec` | theorem | 3 (tests 3) |  | keep· |  |
+| 440 | `Tests.HeapLang.ProofMode.add` | def | 1 (tests 1) |  | keep· |  |
+| 450 | `Tests.HeapLang.ProofMode.incr_twp` | theorem | 2 (tests 2) |  | keep· |  |
+| 486 | `Tests.HeapLang.ProofMode.incr_pwp` | theorem | 2 (tests 2) |  | keep· |  |
+| 508 | `Tests.HeapLang.ProofMode.masked_spec` | theorem | 2 (tests 2) |  | keep· |  |
+| 530 | `Tests.HeapLang.ProofMode.split_spec` | theorem | 1 (tests 1) |  | keep· |  |
+| 547 | `Tests.HeapLang.ProofMode.gwp_mask_mono_pure` | theorem | 2 (tests 2) |  | keep· |  |
+| 579 | `Tests.HeapLang.ProofMode.exchange_spec` | theorem | 2 (tests 2) |  | keep· |  |
+| 620 | `Tests.HeapLang.ProofMode.true_spec` | theorem | 1 (tests 1) |  | keep· |  |
+| 637 | `Tests.HeapLang.ProofMode.emp_spec` | theorem | 1 (tests 1) |  | keep· |  |
+| 654 | `Tests.HeapLang.ProofMode.trueByDef` | abbrev | 2 (tests 2) |  | keep· |  |
+| 657 | `Tests.HeapLang.ProofMode.trueByDef_spec` | theorem | 1 (tests 1) |  | keep· |  |
+| 677 | `Tests.HeapLang.ProofMode.gwp_pure_step_reduct` | theorem | 2 (tests 2) |  | keep· |  |
+| 699 | `Tests.HeapLang.ProofMode.count` | def | 4 (tests 4) |  | keep· |  |
+| 808 | `Tests.HeapLang.ProofMode.cellN` | abbrev | 1 (tests 1) |  | keep· |  |
 
 ## `Tests/Interface/Adequacy.lean` — 95 lines, 11 declarations
 
@@ -55,8 +55,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 238 | `Tests.Interface.Codes.pointsToZero` | abbrev | 17 (tests 17) |  | keep· |  |
-| 260 | `Tests.Interface.Codes.isLock` | def | 3 (tests 3) | D | keep· |  |
+| 238 | `Tests.Interface.Codes.pointsToZero` | abbrev | 18 (tests 18) |  | keep· |  |
+| 260 | `Tests.Interface.Codes.isLock` | def | 4 (tests 4) | D | keep· |  |
 | 585 | `Tests.Interface.Codes.again` | abbrev | 0 |  | keep· |  |
 | 588 | `Tests.Interface.Codes.nativeCode` | abbrev | 0 |  | keep· |  |
 | 591 | `Tests.Interface.Codes.pureCode` | abbrev | 0 |  | keep· |  |
@@ -121,26 +121,26 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 23 | `Tests.Interface.Par.par` | def | 1 (tests 1) |  | keep· |  |
-| 26 | `Tests.Interface.Par.parN` | abbrev | 2 (tests 2) |  | keep· |  |
-| 31 | `Tests.Interface.Par.parBody` | abbrev | 2 (tests 2) |  | keep· |  |
-| 35 | `Tests.Interface.Par.par_wp` | theorem | 0 | D | keep· |  |
+| 22 | `Tests.Interface.Par.par` | def | 2 (tests 2) |  | keep· |  |
+| 25 | `Tests.Interface.Par.parN` | abbrev | 3 (tests 3) |  | keep· |  |
+| 30 | `Tests.Interface.Par.parBody` | abbrev | 3 (tests 3) |  | keep· |  |
+| 34 | `Tests.Interface.Par.par_wp` | theorem | 0 | D | keep· |  |
 
 ## `Tests/Interface/Saved.lean` — 102 lines, 11 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 28 | `Tests.Interface.Saved.saved_pointsTo` | theorem | 0 | D | keep· |  |
-| 32 | `Tests.Interface.Saved.runs` | abbrev | 5 (tests 5) | D | keep· |  |
-| 36 | `Tests.Interface.Saved.saved_runs` | theorem | 0 | D | keep· |  |
-| 45 | `Tests.Interface.Saved.saved_write` | theorem | 0 | D | keep· |  |
-| 56 | `Tests.Interface.Saved.saved_halves` | theorem | 0 | D | keep· |  |
-| 65 | `Tests.Interface.Saved.cellN` | abbrev | 4 (tests 4) |  | keep· |  |
-| 68 | `Tests.Interface.Saved.storedInv` | abbrev | 3 (tests 3) |  | keep· |  |
-| 72 | `Tests.Interface.Saved.storedInv_known` | theorem | 0 |  | keep· |  |
-| 75 | `Tests.Interface.Saved.storedInv_run` | theorem | 1 (tests 1) |  | keep· |  |
-| 79 | `Tests.Interface.Saved.load_wp` | theorem | 0 |  | keep· |  |
-| 91 | `Tests.Interface.Saved.stored_handle` | theorem | 0 |  | keep· |  |
+| 27 | `Tests.Interface.Saved.saved_pointsTo` | theorem | 0 | D | keep· |  |
+| 31 | `Tests.Interface.Saved.runs` | abbrev | 5 (tests 5) | D | keep· |  |
+| 35 | `Tests.Interface.Saved.saved_runs` | theorem | 0 | D | keep· |  |
+| 44 | `Tests.Interface.Saved.saved_write` | theorem | 0 | D | keep· |  |
+| 55 | `Tests.Interface.Saved.saved_halves` | theorem | 0 | D | keep· |  |
+| 64 | `Tests.Interface.Saved.cellN` | abbrev | 4 (tests 4) |  | keep· |  |
+| 67 | `Tests.Interface.Saved.storedInv` | abbrev | 3 (tests 3) |  | keep· |  |
+| 71 | `Tests.Interface.Saved.storedInv_known` | theorem | 0 |  | keep· |  |
+| 74 | `Tests.Interface.Saved.storedInv_run` | theorem | 1 (tests 1) |  | keep· |  |
+| 78 | `Tests.Interface.Saved.load_wp` | theorem | 0 |  | keep· |  |
+| 90 | `Tests.Interface.Saved.stored_handle` | theorem | 0 |  | keep· |  |
 
 ## `Tests/Interface/Total.lean` — 54 lines, 2 declarations
 
@@ -177,9 +177,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 35 | `Tests.Model.Formula.SmallWorlds.bigFrag` | abbrev | 1 (tests 1) |  | keep· |  |
 | 39 | `Tests.Model.Formula.SmallWorlds.bigAsks` | abbrev | 4 (tests 4) |  | keep· |  |
 | 42 | `Tests.Model.Formula.SmallWorlds.BigGF` | abbrev | 2 (tests 2) |  | keep· |  |
-| 55 | `Tests.Model.Formula.SmallWorlds.flag` | abbrev | 6 (tests 6) |  | keep· |  |
-| 58 | `Tests.Model.Formula.SmallWorlds.twice` | abbrev | 5 (tests 5) | D | keep· |  |
-| 61 | `Tests.Model.Formula.SmallWorlds.flagAt` | abbrev | 4 (tests 4) |  | keep· |  |
+| 55 | `Tests.Model.Formula.SmallWorlds.flag` | abbrev | 7 (tests 7) |  | keep· |  |
+| 58 | `Tests.Model.Formula.SmallWorlds.twice` | abbrev | 6 (tests 6) | D | keep· |  |
+| 61 | `Tests.Model.Formula.SmallWorlds.flagAt` | abbrev | 5 (tests 5) |  | keep· |  |
 | 90 | `Tests.Model.Formula.SmallWorlds.factFrag` | abbrev | 8 (tests 8) |  | keep· |  |
 | 93 | `Tests.Model.Formula.SmallWorlds.ToySlot` | inductive | 8 (tests 8) |  | keep· |  |
 | 100 | `Tests.Model.Formula.SmallWorlds.toyAsks` | abbrev | 16 (tests 16) |  | keep· |  |
@@ -196,53 +196,53 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 27 | `Tests.Model.Formula.Sums.GuardOp` | structure | 6 (tests 6) |  | keep· |  |
-| 32 | `Tests.Model.Formula.Sums.FactOp` | structure | 11 (tests 11) |  | keep· |  |
-| 37 | `Tests.Model.Formula.Sums.RefutationOp` | structure | 5 (tests 5) |  | keep· |  |
-| 42 | `Tests.Model.Formula.Sums.guard` | abbrev | 23 (tests 23) |  | keep· |  |
-| 45 | `Tests.Model.Formula.Sums.facts` | abbrev | 34 (tests 34) | D | keep· |  |
-| 48 | `Tests.Model.Formula.Sums.refutations` | abbrev | 21 (tests 21) |  | keep· |  |
-| 55 | `Tests.Model.Formula.Sums.guardAlgebra` | def | 17 (tests 17) |  | keep· |  |
-| 60 | `Tests.Model.Formula.Sums.factsValidity` | def | 25 (tests 25) |  | keep· |  |
-| 64 | `Tests.Model.Formula.Sums.refutationsValidity` | def | 16 (tests 16) |  | keep· |  |
-| 70 | `Tests.Model.Formula.Sums.guard_algebraFor` | instance | 2 (tests 2) |  | keep· |  |
-| 73 | `Tests.Model.Formula.Sums.facts_validityFor` | instance | 2 (tests 2) |  | keep· |  |
-| 76 | `Tests.Model.Formula.Sums.refutations_validityFor` | instance | 1 (tests 1) |  | keep· |  |
-| 80 | `Tests.Model.Formula.Sums.factsValidity_preservesFitsAll` | instance | 9 (tests 9) |  | keep· |  |
-| 84 | `Tests.Model.Formula.Sums.refutationsValidity_preservesFitsAll` | instance | 7 (tests 7) |  | keep· |  |
-| 92 | `Tests.Model.Formula.Sums.guardCode` | abbrev | 2 (tests 2) |  | keep· |  |
-| 97 | `Tests.Model.Formula.Sums.factCode` | abbrev | 3 (tests 3) |  | keep· |  |
-| 103 | `Tests.Model.Formula.Sums.guard_fact` | theorem | 1 (tests 1) | D | keep· |  |
-| 115 | `Tests.Model.Formula.Sums.El` | abbrev | 18 (tests 18) | D | keep· |  |
-| 118 | `Tests.Model.Formula.Sums.nodes` | abbrev | 37 (tests 37) | D | keep· |  |
-| 122 | `Tests.Model.Formula.Sums.asks` | abbrev | 35 (tests 35) | D | keep· |  |
-| 125 | `Tests.Model.Formula.Sums.GF` | abbrev | 33 (tests 33) | D | keep· |  |
-| 128 | `Tests.Model.Formula.Sums.algebras` | abbrev | 9 (tests 9) |  | keep· |  |
-| 133 | `Tests.Model.Formula.Sums.level` | abbrev | 20 (tests 20) | D | keep· |  |
-| 137 | `Tests.Model.Formula.Sums.theory` | abbrev | 11 (tests 11) | D | keep· |  |
-| 155 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFLevelTyNoneEl` | instance | 1 (tests 1) |  | keep· |  |
-| 200 | `Tests.Model.Formula.Sums.declaredLevel` | abbrev | 8 (tests 8) |  | keep· |  |
-| 204 | `Tests.Model.Formula.Sums.declaredTheory` | abbrev | 3 (tests 3) |  | keep· |  |
-| 212 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFDeclaredLevelTyNoneEl` | instance | 0 |  | keep· |  |
-| 237 | `Tests.Model.Formula.Sums.flag` | abbrev | 1 (tests 1) |  | keep· |  |
+| 26 | `Tests.Model.Formula.Sums.GuardOp` | structure | 6 (tests 6) |  | keep· |  |
+| 31 | `Tests.Model.Formula.Sums.FactOp` | structure | 11 (tests 11) |  | keep· |  |
+| 36 | `Tests.Model.Formula.Sums.RefutationOp` | structure | 5 (tests 5) |  | keep· |  |
+| 41 | `Tests.Model.Formula.Sums.guard` | abbrev | 23 (tests 23) |  | keep· |  |
+| 44 | `Tests.Model.Formula.Sums.facts` | abbrev | 34 (tests 34) | D | keep· |  |
+| 47 | `Tests.Model.Formula.Sums.refutations` | abbrev | 21 (tests 21) |  | keep· |  |
+| 54 | `Tests.Model.Formula.Sums.guardAlgebra` | def | 17 (tests 17) |  | keep· |  |
+| 59 | `Tests.Model.Formula.Sums.factsValidity` | def | 25 (tests 25) |  | keep· |  |
+| 63 | `Tests.Model.Formula.Sums.refutationsValidity` | def | 16 (tests 16) |  | keep· |  |
+| 69 | `Tests.Model.Formula.Sums.guard_algebraFor` | instance | 2 (tests 2) |  | keep· |  |
+| 72 | `Tests.Model.Formula.Sums.facts_validityFor` | instance | 2 (tests 2) |  | keep· |  |
+| 75 | `Tests.Model.Formula.Sums.refutations_validityFor` | instance | 1 (tests 1) |  | keep· |  |
+| 79 | `Tests.Model.Formula.Sums.factsValidity_preservesFitsAll` | instance | 9 (tests 9) |  | keep· |  |
+| 83 | `Tests.Model.Formula.Sums.refutationsValidity_preservesFitsAll` | instance | 7 (tests 7) |  | keep· |  |
+| 91 | `Tests.Model.Formula.Sums.guardCode` | abbrev | 2 (tests 2) |  | keep· |  |
+| 96 | `Tests.Model.Formula.Sums.factCode` | abbrev | 3 (tests 3) |  | keep· |  |
+| 102 | `Tests.Model.Formula.Sums.guard_fact` | theorem | 1 (tests 1) | D | keep· |  |
+| 114 | `Tests.Model.Formula.Sums.El` | abbrev | 18 (tests 18) | D | keep· |  |
+| 117 | `Tests.Model.Formula.Sums.nodes` | abbrev | 37 (tests 37) | D | keep· |  |
+| 121 | `Tests.Model.Formula.Sums.asks` | abbrev | 35 (tests 35) | D | keep· |  |
+| 124 | `Tests.Model.Formula.Sums.GF` | abbrev | 33 (tests 33) | D | keep· |  |
+| 127 | `Tests.Model.Formula.Sums.algebras` | abbrev | 9 (tests 9) |  | keep· |  |
+| 132 | `Tests.Model.Formula.Sums.level` | abbrev | 20 (tests 20) | D | keep· |  |
+| 136 | `Tests.Model.Formula.Sums.theory` | abbrev | 11 (tests 11) | D | keep· |  |
+| 154 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFLevelTyNoneEl` | instance | 1 (tests 1) |  | keep· |  |
+| 199 | `Tests.Model.Formula.Sums.declaredLevel` | abbrev | 8 (tests 8) |  | keep· |  |
+| 203 | `Tests.Model.Formula.Sums.declaredTheory` | abbrev | 3 (tests 3) |  | keep· |  |
+| 211 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFDeclaredLevelTyNoneEl` | instance | 0 |  | keep· |  |
+| 236 | `Tests.Model.Formula.Sums.flag` | abbrev | 1 (tests 1) |  | keep· |  |
 
 ## `Tests/Model/Formula/ThirdParty.lean` — 127 lines, 13 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 28 | `Tests.Model.Formula.ThirdParty.storedUpdate_seq` | theorem | 2 (tests 2) | D | keep· |  |
-| 52 | `Tests.Model.Formula.ThirdParty.AskSlot` | inductive | 9 (tests 9) |  | keep· |  |
-| 59 | `Tests.Model.Formula.ThirdParty.askParts` | def | 2 (tests 2) |  | keep· |  |
-| 64 | `Tests.Model.Formula.ThirdParty.asks` | abbrev | 14 (tests 14) | D | keep· |  |
-| 67 | `Tests.Model.Formula.ThirdParty.nodes` | abbrev | 11 (tests 11) | D | keep· |  |
-| 70 | `Tests.Model.Formula.ThirdParty.GF` | abbrev | 10 (tests 10) | D | keep· |  |
-| 73 | `Tests.Model.Formula.ThirdParty.instFragmentInUpdatesAsks` | instance | 5 (tests 5) |  | keep· |  |
-| 75 | `Tests.Model.Formula.ThirdParty.instFragmentInTruthAsks` | instance | 5 (tests 5) |  | keep· |  |
-| 79 | `Tests.Model.Formula.ThirdParty.validity` | def | 1 (tests 1) |  | keep· |  |
-| 84 | `Tests.Model.Formula.ThirdParty.theory` | def | 8 (tests 8) | D | keep· |  |
-| 87 | `Tests.Model.Formula.ThirdParty.instUpdatesOrdinalUnitGFTheory` | instance | 4 (tests 4) |  | keep· |  |
-| 89 | `Tests.Model.Formula.ThirdParty.instTruthOrdinalUnitGFTheory` | instance | 3 (tests 3) |  | keep· |  |
-| 91 | `Tests.Model.Formula.ThirdParty.instPreservesFitsOrdinalUnitGFTheory` | instance | 1 (tests 1) |  | keep· |  |
+| 27 | `Tests.Model.Formula.ThirdParty.storedUpdate_seq` | theorem | 2 (tests 2) | D | keep· |  |
+| 51 | `Tests.Model.Formula.ThirdParty.AskSlot` | inductive | 9 (tests 9) |  | keep· |  |
+| 58 | `Tests.Model.Formula.ThirdParty.askParts` | def | 2 (tests 2) |  | keep· |  |
+| 63 | `Tests.Model.Formula.ThirdParty.asks` | abbrev | 14 (tests 14) | D | keep· |  |
+| 66 | `Tests.Model.Formula.ThirdParty.nodes` | abbrev | 11 (tests 11) | D | keep· |  |
+| 69 | `Tests.Model.Formula.ThirdParty.GF` | abbrev | 10 (tests 10) | D | keep· |  |
+| 72 | `Tests.Model.Formula.ThirdParty.instFragmentInUpdatesAsks` | instance | 5 (tests 5) |  | keep· |  |
+| 74 | `Tests.Model.Formula.ThirdParty.instFragmentInTruthAsks` | instance | 5 (tests 5) |  | keep· |  |
+| 78 | `Tests.Model.Formula.ThirdParty.validity` | def | 1 (tests 1) |  | keep· |  |
+| 83 | `Tests.Model.Formula.ThirdParty.theory` | def | 8 (tests 8) | D | keep· |  |
+| 86 | `Tests.Model.Formula.ThirdParty.instUpdatesOrdinalUnitGFTheory` | instance | 4 (tests 4) |  | keep· |  |
+| 88 | `Tests.Model.Formula.ThirdParty.instTruthOrdinalUnitGFTheory` | instance | 3 (tests 3) |  | keep· |  |
+| 90 | `Tests.Model.Formula.ThirdParty.instPreservesFitsOrdinalUnitGFTheory` | instance | 1 (tests 1) |  | keep· |  |
 
 ## `Tests/Model/Formula/TruthLibrary.lean` — 67 lines, 9 declarations
 
@@ -262,33 +262,33 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 27 | `Tests.Model.Formula.UpdateWorld.nodes` | abbrev | 21 (tests 18, limits 3) | D | keep· |  |
-| 30 | `Tests.Model.Formula.UpdateWorld.asks` | abbrev | 21 (tests 18, limits 3) | D | keep· |  |
-| 33 | `Tests.Model.Formula.UpdateWorld.GF` | abbrev | 20 (tests 17, limits 3) | D | keep· |  |
-| 36 | `Tests.Model.Formula.UpdateWorld.WProp` | abbrev | 2 (tests 2) |  | keep· |  |
-| 41 | `Tests.Model.Formula.UpdateWorld.theory` | abbrev | 14 (tests 11, limits 3) | D | keep· |  |
-| 71 | `Tests.Model.Formula.UpdateWorld.cell` | abbrev | 4 (tests 4) |  | keep· |  |
-| 76 | `Tests.Model.Formula.UpdateWorld.allocCell` | def | 3 (tests 3) |  | keep· |  |
-| 79 | `Tests.Model.Formula.UpdateWorld.allocCell_known` | theorem | 1 (tests 1) | D | keep· |  |
-| 83 | `Tests.Model.Formula.UpdateWorld.allocCell_run` | theorem | 1 (tests 1) | D | keep· |  |
-| 108 | `Tests.Model.Formula.UpdateWorld.level` | abbrev | 2 (tests 2) | D | keep· |  |
-| 112 | `Tests.Model.Formula.UpdateWorld.instHandlesOrdinalOneShotGFLevel` | instance | 1 (tests 1) |  | keep· |  |
+| 26 | `Tests.Model.Formula.UpdateWorld.nodes` | abbrev | 21 (tests 18, limits 3) | D | keep· |  |
+| 29 | `Tests.Model.Formula.UpdateWorld.asks` | abbrev | 21 (tests 18, limits 3) | D | keep· |  |
+| 32 | `Tests.Model.Formula.UpdateWorld.GF` | abbrev | 20 (tests 17, limits 3) | D | keep· |  |
+| 35 | `Tests.Model.Formula.UpdateWorld.WProp` | abbrev | 2 (tests 2) |  | keep· |  |
+| 40 | `Tests.Model.Formula.UpdateWorld.theory` | abbrev | 14 (tests 11, limits 3) | D | keep· |  |
+| 70 | `Tests.Model.Formula.UpdateWorld.cell` | abbrev | 4 (tests 4) |  | keep· |  |
+| 75 | `Tests.Model.Formula.UpdateWorld.allocCell` | def | 3 (tests 3) |  | keep· |  |
+| 78 | `Tests.Model.Formula.UpdateWorld.allocCell_known` | theorem | 1 (tests 1) | D | keep· |  |
+| 82 | `Tests.Model.Formula.UpdateWorld.allocCell_run` | theorem | 1 (tests 1) | D | keep· |  |
+| 107 | `Tests.Model.Formula.UpdateWorld.level` | abbrev | 2 (tests 2) | D | keep· |  |
+| 111 | `Tests.Model.Formula.UpdateWorld.instHandlesOrdinalOneShotGFLevel` | instance | 1 (tests 1) |  | keep· |  |
 
 ## `Tests/Model/Foundations/Storage.lean` — 110 lines, 11 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 26 | `Tests.Model.Foundations.Storage.receipt_rank` | theorem | 0 | D | keep· |  |
-| 33 | `Tests.Model.Foundations.Storage.save_twice` | theorem | 0 | D | keep· |  |
-| 54 | `Tests.Model.Foundations.Storage.SelfU` | abbrev | 5 (tests 5) | D | keep· |  |
-| 59 | `Tests.Model.Foundations.Storage.selfInterp` | def | 4 (tests 4) |  | keep· |  |
-| 63 | `Tests.Model.Foundations.Storage.selfInterp_stratified` | instance | 0 |  | keep· |  |
-| 66 | `Tests.Model.Foundations.Storage.exists_savedProp_self` | theorem | 0 | D | keep· |  |
-| 78 | `Tests.Model.Foundations.Storage.not_fits_selfInterp` | theorem | 0 | D | keep· |  |
-| 89 | `Tests.Model.Foundations.Storage.EmptyU` | abbrev | 7 (tests 7) |  | keep· |  |
-| 92 | `Tests.Model.Foundations.Storage.emptyInterp` | def | 5 (tests 5) |  | keep· |  |
-| 95 | `Tests.Model.Foundations.Storage.emptyInterp_stratified` | instance | 0 |  | keep· |  |
-| 98 | `Tests.Model.Foundations.Storage.not_storable_emptyInterp` | theorem | 1 (tests 1) | D | keep· |  |
+| 25 | `Tests.Model.Foundations.Storage.receipt_rank` | theorem | 0 | D | keep· |  |
+| 32 | `Tests.Model.Foundations.Storage.save_twice` | theorem | 0 | D | keep· |  |
+| 53 | `Tests.Model.Foundations.Storage.SelfU` | abbrev | 5 (tests 5) | D | keep· |  |
+| 58 | `Tests.Model.Foundations.Storage.selfInterp` | def | 4 (tests 4) |  | keep· |  |
+| 62 | `Tests.Model.Foundations.Storage.selfInterp_stratified` | instance | 0 |  | keep· |  |
+| 65 | `Tests.Model.Foundations.Storage.exists_savedProp_self` | theorem | 0 | D | keep· |  |
+| 77 | `Tests.Model.Foundations.Storage.not_fits_selfInterp` | theorem | 0 | D | keep· |  |
+| 88 | `Tests.Model.Foundations.Storage.EmptyU` | abbrev | 7 (tests 7) |  | keep· |  |
+| 91 | `Tests.Model.Foundations.Storage.emptyInterp` | def | 5 (tests 5) |  | keep· |  |
+| 94 | `Tests.Model.Foundations.Storage.emptyInterp_stratified` | instance | 0 |  | keep· |  |
+| 97 | `Tests.Model.Foundations.Storage.not_storable_emptyInterp` | theorem | 1 (tests 1) | D | keep· |  |
 
 ## `Tests/Model/Foundations/StoredUpdate.lean` — 210 lines, 30 declarations
 
@@ -338,7 +338,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 23 | `Tests.Model.Ghost.BaseNames.Tok` | abbrev | 14 (tests 14) |  | keep· |  |
+| 23 | `Tests.Model.Ghost.BaseNames.Tok` | abbrev | 15 (tests 15) |  | keep· |  |
 | 32 | `Tests.Model.Ghost.BaseNames.tok` | def | 10 (tests 10) | D | keep· |  |
 | 35 | `Tests.Model.Ghost.BaseNames.tok_alloc` | theorem | 1 (tests 1) |  | keep· |  |
 | 38 | `Tests.Model.Ghost.BaseNames.tok_exclusive` | theorem | 2 (tests 2) |  | keep· |  |
@@ -388,46 +388,46 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 59 | `Tests.Model.Ghost.Saved.AuthPtr.Ptr` | abbrev | 17 (tests 17) |  | keep· |  |
-| 62 | `Tests.Model.Ghost.Saved.AuthPtr.WProp` | abbrev | 16 (tests 16) |  | keep· |  |
-| 65 | `Tests.Model.Ghost.Saved.AuthPtr.ptrAuth` | def | 9 (tests 9) |  | keep· |  |
-| 68 | `Tests.Model.Ghost.Saved.AuthPtr.ptrFrag` | def | 7 (tests 7) |  | keep· |  |
-| 71 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_ptrAuth` | instance | 1 (tests 1) |  | keep· |  |
-| 74 | `Tests.Model.Ghost.Saved.AuthPtr.ptrNone` | abbrev | 2 (tests 2) |  | keep· |  |
-| 77 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_alloc` | theorem | 1 (tests 1) |  | keep· |  |
-| 81 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_agree` | theorem | 2 (tests 2) |  | keep· |  |
-| 85 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_update` | theorem | 1 (tests 1) |  | keep· |  |
-| 89 | `Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth` | def | 8 (tests 8) |  | keep· |  |
-| 93 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp` | def | 4 (tests 4) |  | keep· |  |
-| 99 | `Tests.Model.Ghost.Saved.AuthPtr.fits_mutablePropAuth` | theorem | 1 (tests 1) |  | keep· |  |
-| 103 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_mutablePropAuth` | instance | 2 (tests 2) |  | keep· |  |
-| 107 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_alloc` | theorem | 0 |  | keep· |  |
-| 120 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_agree` | theorem | 1 (tests 1) |  | keep· |  |
-| 129 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_update` | theorem | 1 (tests 1) | D | keep· |  |
+| 58 | `Tests.Model.Ghost.Saved.AuthPtr.Ptr` | abbrev | 17 (tests 17) |  | keep· |  |
+| 61 | `Tests.Model.Ghost.Saved.AuthPtr.WProp` | abbrev | 16 (tests 16) |  | keep· |  |
+| 64 | `Tests.Model.Ghost.Saved.AuthPtr.ptrAuth` | def | 9 (tests 9) |  | keep· |  |
+| 67 | `Tests.Model.Ghost.Saved.AuthPtr.ptrFrag` | def | 7 (tests 7) |  | keep· |  |
+| 70 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_ptrAuth` | instance | 1 (tests 1) |  | keep· |  |
+| 73 | `Tests.Model.Ghost.Saved.AuthPtr.ptrNone` | abbrev | 2 (tests 2) |  | keep· |  |
+| 76 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_alloc` | theorem | 1 (tests 1) |  | keep· |  |
+| 80 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_agree` | theorem | 2 (tests 2) |  | keep· |  |
+| 84 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_update` | theorem | 1 (tests 1) |  | keep· |  |
+| 88 | `Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth` | def | 8 (tests 8) |  | keep· |  |
+| 92 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp` | def | 4 (tests 4) |  | keep· |  |
+| 98 | `Tests.Model.Ghost.Saved.AuthPtr.fits_mutablePropAuth` | theorem | 1 (tests 1) |  | keep· |  |
+| 102 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_mutablePropAuth` | instance | 2 (tests 2) |  | keep· |  |
+| 106 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_alloc` | theorem | 0 |  | keep· |  |
+| 119 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_agree` | theorem | 1 (tests 1) |  | keep· |  |
+| 128 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_update` | theorem | 1 (tests 1) | D | keep· |  |
 
 ## `Tests/Model/Ghost/Worlds.lean` — 194 lines, 12 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 23 | `Tests.Model.Ghost.Worlds.even` | def | 2 (tests 2) |  | keep· |  |
-| 26 | `Tests.Model.Ghost.Worlds.even_infiniteNames` | instance | 1 (tests 1) |  | keep· |  |
+| 23 | `Tests.Model.Ghost.Worlds.even` | def | 5 (tests 5) |  | keep· |  |
+| 26 | `Tests.Model.Ghost.Worlds.even_infiniteNames` | instance | 4 (tests 4) |  | keep· |  |
 | 42 | `Tests.Model.Ghost.Worlds.TwoGF` | abbrev | 23 (tests 23) | D | keep· |  |
 | 45 | `Tests.Model.Ghost.Worlds.TwoProp` | abbrev | 2 (tests 2) |  | keep· |  |
-| 78 | `Tests.Model.Ghost.Worlds.ThreeGF` | abbrev | 5 (tests 5) | D | keep· |  |
-| 83 | `Tests.Model.Ghost.Worlds.ThreeProp` | abbrev | 4 (tests 4) |  | keep· |  |
-| 125 | `Tests.Model.Ghost.Worlds.BoolU` | abbrev | 10 (tests 10) |  | keep· |  |
-| 128 | `Tests.Model.Ghost.Worlds.SumGF` | abbrev | 9 (tests 9) |  | keep· |  |
-| 132 | `Tests.Model.Ghost.Worlds.SumProp` | abbrev | 6 (tests 6) |  | keep· |  |
-| 138 | `Tests.Model.Ghost.Worlds.boolInterp` | def | 5 (tests 5) |  | keep· |  |
+| 78 | `Tests.Model.Ghost.Worlds.ThreeGF` | abbrev | 6 (tests 6) | D | keep· |  |
+| 83 | `Tests.Model.Ghost.Worlds.ThreeProp` | abbrev | 5 (tests 5) |  | keep· |  |
+| 125 | `Tests.Model.Ghost.Worlds.BoolU` | abbrev | 12 (tests 12) |  | keep· |  |
+| 128 | `Tests.Model.Ghost.Worlds.SumGF` | abbrev | 11 (tests 11) |  | keep· |  |
+| 132 | `Tests.Model.Ghost.Worlds.SumProp` | abbrev | 8 (tests 8) |  | keep· |  |
+| 138 | `Tests.Model.Ghost.Worlds.boolInterp` | def | 7 (tests 7) |  | keep· |  |
 | 141 | `Tests.Model.Ghost.Worlds.boolInterp_stratified` | instance | 1 (tests 1) |  | keep· |  |
-| 170 | `Tests.Model.Ghost.Worlds.savedInterp` | def | 0 |  | keep· |  |
+| 170 | `Tests.Model.Ghost.Worlds.savedInterp` | def | 1 (tests 1) |  | keep· |  |
 
 ## `Tests/Model/Inv/Tower.lean` — 175 lines, 2 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 103 | `Tests.Model.Inv.Tower.flag` | abbrev | 3 (tests 3) |  | keep· |  |
-| 107 | `Tests.Model.Inv.Tower.hasRank_exists_flag` | theorem | 2 (tests 2) |  | keep· |  |
+| 102 | `Tests.Model.Inv.Tower.flag` | abbrev | 3 (tests 3) |  | keep· |  |
+| 106 | `Tests.Model.Inv.Tower.hasRank_exists_flag` | theorem | 2 (tests 2) |  | keep· |  |
 
 ## `Tests/Model/Knowledge/Strata.lean` — 44 lines, 7 declarations
 
@@ -445,8 +445,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 15 | `instRankNat` | instance | 55 (tests 55) |  | keep· |  |
-| 25 | `RankLe.nat_zero` | instance | 17 (tests 17) | D | keep· |  |
+| 15 | `instRankNat` | instance | 58 (tests 58) |  | keep· |  |
+| 25 | `RankLe.nat_zero` | instance | 18 (tests 18) | D | keep· |  |
 | 27 | `RankLe.nat_succ` | instance | 19 (tests 19) | D | keep· |  |
 
 ## `Tests/Model/Ranks/Omega.lean` — 33 lines, 2 declarations
@@ -460,15 +460,15 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 75 | `Tests.Model.Ranks.RankInference.ownZero` | def | 2 (tests 2) |  | keep· |  |
-| 85 | `Tests.Model.Ranks.RankInference.instHasRankNatOwnZeroOfNat` | theorem | 1 (tests 1) |  | keep· |  |
-| 107 | `Tests.Model.Ranks.RankInference.defaultHandle` | def | 2 (tests 2) |  | keep· |  |
-| 110 | `Tests.Model.Ranks.RankInference.weakenedHandle` | def | 2 (tests 2) |  | keep· |  |
-| 115 | `Tests.Model.Ranks.RankInference.fits_defaultHandle` | theorem | 1 (tests 1) |  | keep· |  |
-| 119 | `Tests.Model.Ranks.RankInference.not_fits_weakenedHandle` | theorem | 1 (tests 1) |  | keep· |  |
-| 123 | `Tests.Model.Ranks.RankInference.defaultHandle_ne_weakenedHandle` | theorem | 0 | D | keep· |  |
-| 152 | `Tests.Model.Ranks.RankInference.flag` | abbrev | 6 (tests 6) |  | keep· |  |
-| 166 | `Tests.Model.Ranks.RankInference.hasRank_exists_flag` | theorem | 3 (tests 3) |  | keep· |  |
+| 74 | `Tests.Model.Ranks.RankInference.ownZero` | def | 2 (tests 2) |  | keep· |  |
+| 84 | `Tests.Model.Ranks.RankInference.instHasRankNatOwnZeroOfNat` | theorem | 1 (tests 1) |  | keep· |  |
+| 106 | `Tests.Model.Ranks.RankInference.defaultHandle` | def | 2 (tests 2) |  | keep· |  |
+| 109 | `Tests.Model.Ranks.RankInference.weakenedHandle` | def | 2 (tests 2) |  | keep· |  |
+| 114 | `Tests.Model.Ranks.RankInference.fits_defaultHandle` | theorem | 1 (tests 1) |  | keep· |  |
+| 118 | `Tests.Model.Ranks.RankInference.not_fits_weakenedHandle` | theorem | 1 (tests 1) |  | keep· |  |
+| 122 | `Tests.Model.Ranks.RankInference.defaultHandle_ne_weakenedHandle` | theorem | 0 | D | keep· |  |
+| 151 | `Tests.Model.Ranks.RankInference.flag` | abbrev | 6 (tests 6) |  | keep· |  |
+| 165 | `Tests.Model.Ranks.RankInference.hasRank_exists_flag` | theorem | 3 (tests 3) |  | keep· |  |
 
 ## `Tests/ProgramLogic/Formula/Ambient.lean` — 168 lines, 20 declarations
 
@@ -581,84 +581,84 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 31 | `Tests.ProgramLogic.Formula.Integration.reader` | def | 3 (tests 3) |  | keep· |  |
-| 34 | `Tests.ProgramLogic.Formula.Integration.client` | def | 2 (tests 2) |  | keep· |  |
-| 37 | `Tests.ProgramLogic.Formula.Integration.cellCode` | abbrev | 3 (tests 3) |  | keep· |  |
-| 41 | `Tests.ProgramLogic.Formula.Integration.isZero` | abbrev | 5 (tests 5) |  | keep· |  |
-| 45 | `Tests.ProgramLogic.Formula.Integration.loadClaim` | abbrev | 2 (tests 2) |  | keep· |  |
-| 48 | `Tests.ProgramLogic.Formula.Integration.wrapperClaim` | abbrev | 5 (tests 5) |  | keep· |  |
-| 52 | `Tests.ProgramLogic.Formula.Integration.wrapperUpdate` | abbrev | 4 (tests 4) |  | keep· |  |
-| 56 | `Tests.ProgramLogic.Formula.Integration.allocator` | abbrev | 2 (tests 2) |  | keep· |  |
-| 63 | `Tests.ProgramLogic.Formula.Integration.load_known` | theorem | 1 (tests 1) | D | keep· |  |
-| 74 | `Tests.ProgramLogic.Formula.Integration.wrapper_known` | theorem | 1 (tests 1) | D | keep· |  |
-| 81 | `Tests.ProgramLogic.Formula.Integration.wrapperUpdate_known` | theorem | 1 (tests 1) | D | keep· |  |
-| 86 | `Tests.ProgramLogic.Formula.Integration.allocator_known` | theorem | 1 (tests 1) | D | keep· |  |
-| 101 | `Tests.ProgramLogic.Formula.Integration.client_wp` | theorem | 1 (tests 1) | D | keep· |  |
-| 116 | `Tests.ProgramLogic.Formula.Integration.client_safe` | theorem | 0 | D | keep· |  |
+| 30 | `Tests.ProgramLogic.Formula.Integration.reader` | def | 3 (tests 3) |  | keep· |  |
+| 33 | `Tests.ProgramLogic.Formula.Integration.client` | def | 2 (tests 2) |  | keep· |  |
+| 36 | `Tests.ProgramLogic.Formula.Integration.cellCode` | abbrev | 3 (tests 3) |  | keep· |  |
+| 40 | `Tests.ProgramLogic.Formula.Integration.isZero` | abbrev | 5 (tests 5) |  | keep· |  |
+| 44 | `Tests.ProgramLogic.Formula.Integration.loadClaim` | abbrev | 2 (tests 2) |  | keep· |  |
+| 47 | `Tests.ProgramLogic.Formula.Integration.wrapperClaim` | abbrev | 5 (tests 5) |  | keep· |  |
+| 51 | `Tests.ProgramLogic.Formula.Integration.wrapperUpdate` | abbrev | 4 (tests 4) |  | keep· |  |
+| 55 | `Tests.ProgramLogic.Formula.Integration.allocator` | abbrev | 2 (tests 2) |  | keep· |  |
+| 62 | `Tests.ProgramLogic.Formula.Integration.load_known` | theorem | 1 (tests 1) | D | keep· |  |
+| 73 | `Tests.ProgramLogic.Formula.Integration.wrapper_known` | theorem | 1 (tests 1) | D | keep· |  |
+| 80 | `Tests.ProgramLogic.Formula.Integration.wrapperUpdate_known` | theorem | 1 (tests 1) | D | keep· |  |
+| 85 | `Tests.ProgramLogic.Formula.Integration.allocator_known` | theorem | 1 (tests 1) | D | keep· |  |
+| 100 | `Tests.ProgramLogic.Formula.Integration.client_wp` | theorem | 1 (tests 1) | D | keep· |  |
+| 115 | `Tests.ProgramLogic.Formula.Integration.client_safe` | theorem | 0 | D | keep· |  |
 
 ## `Tests/ProgramLogic/Formula/Link.lean` — 196 lines, 31 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 26 | `Tests.ProgramLogic.Formula.Link.conjunction` | abbrev | 7 (tests 7) |  | keep· |  |
-| 33 | `Tests.ProgramLogic.Formula.Link.conjunctionAlgebra` | def | 4 (tests 4) |  | keep· |  |
-| 38 | `Tests.ProgramLogic.Formula.Link.Conjunction` | abbrev | 3 (tests 3) |  | keep· |  |
-| 53 | `Formula.Code.and` | abbrev | 2 (tests 2) | D | keep· |  |
-| 57 | `Formula.Code.read_and` | theorem | 0 |  | keep· |  |
-| 69 | `Tests.ProgramLogic.Formula.Link.optionOps` | def | 11 (tests 11) |  | keep· |  |
-| 75 | `Tests.ProgramLogic.Formula.Link.option` | abbrev | 2 (tests 2) |  | keep· |  |
-| 78 | `Tests.ProgramLogic.Formula.Link.El` | abbrev | 8 (tests 8) | D | keep· |  |
-| 81 | `Tests.ProgramLogic.Formula.Link.NodeSlot` | inductive | 9 (tests 9) |  | keep· |  |
-| 90 | `Tests.ProgramLogic.Formula.Link.nodeParts` | def | 2 (tests 2) |  | keep· |  |
-| 96 | `Tests.ProgramLogic.Formula.Link.nodes` | abbrev | 19 (tests 19) | D | keep· |  |
-| 99 | `Tests.ProgramLogic.Formula.Link.asks` | abbrev | 16 (tests 16) | D | keep· |  |
-| 102 | `Tests.ProgramLogic.Formula.Link.Base` | abbrev | 14 (tests 14) | D | keep· |  |
-| 105 | `Tests.ProgramLogic.Formula.Link.GF` | abbrev | 14 (tests 14) | D | keep· |  |
-| 108 | `Tests.ProgramLogic.Formula.Link.Raw` | abbrev | 5 (tests 5) |  | keep· |  |
-| 111 | `Tests.ProgramLogic.Formula.Link.CallClaim` | abbrev | 2 (tests 2) |  | keep· |  |
-| 114 | `Tests.ProgramLogic.Formula.Link.Know` | abbrev | 4 (tests 4) | D | keep· |  |
-| 117 | `Tests.ProgramLogic.Formula.Link.instFragmentInConnectivesTyOptionOpsElNodes` | instance | 1 (tests 1) |  | keep· |  |
-| 119 | `Tests.ProgramLogic.Formula.Link.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | keep· |  |
-| 121 | `Tests.ProgramLogic.Formula.Link.instFragmentInConjunctionNodes` | instance | 2 (tests 2) |  | keep· |  |
-| 123 | `Tests.ProgramLogic.Formula.Link.algebras` | def | 1 (tests 1) |  | keep· |  |
-| 129 | `Tests.ProgramLogic.Formula.Link.level` | abbrev | 10 (tests 10) | D | keep· |  |
-| 132 | `Tests.ProgramLogic.Formula.Link.instConnectivesOrdinalBaseGFLevelTyOptionOpsEl` | instance | 5 (tests 5) |  | keep· |  |
-| 134 | `Tests.ProgramLogic.Formula.Link.instHandlesOrdinalBaseGFLevel` | instance | 1 (tests 1) |  | keep· |  |
-| 136 | `Tests.ProgramLogic.Formula.Link.instConjunctionBaseGFLevel` | instance | 1 (tests 1) |  | keep· |  |
-| 138 | `Tests.ProgramLogic.Formula.Link.theory` | abbrev | 1 (tests 1) | D | keep· |  |
-| 147 | `Tests.ProgramLogic.Formula.Link.taskCell` | abbrev | 1 (tests 1) |  | keep· |  |
-| 151 | `Tests.ProgramLogic.Formula.Link.exchange_known` | theorem | 0 | D | keep· |  |
-| 160 | `Tests.ProgramLogic.Formula.Link.exchange_safe` | theorem | 0 | D | keep· |  |
-| 185 | `Tests.ProgramLogic.Formula.Link.handleAndClaim` | def | 1 (tests 1) |  | keep· |  |
-| 189 | `Tests.ProgramLogic.Formula.Link.read_handleAndClaim` | theorem | 0 |  | keep· |  |
+| 25 | `Tests.ProgramLogic.Formula.Link.conjunction` | abbrev | 7 (tests 7) |  | keep· |  |
+| 32 | `Tests.ProgramLogic.Formula.Link.conjunctionAlgebra` | def | 4 (tests 4) |  | keep· |  |
+| 37 | `Tests.ProgramLogic.Formula.Link.Conjunction` | abbrev | 3 (tests 3) |  | keep· |  |
+| 52 | `Formula.Code.and` | abbrev | 2 (tests 2) | D | keep· |  |
+| 56 | `Formula.Code.read_and` | theorem | 0 |  | keep· |  |
+| 68 | `Tests.ProgramLogic.Formula.Link.optionOps` | def | 11 (tests 11) |  | keep· |  |
+| 74 | `Tests.ProgramLogic.Formula.Link.option` | abbrev | 2 (tests 2) |  | keep· |  |
+| 77 | `Tests.ProgramLogic.Formula.Link.El` | abbrev | 8 (tests 8) | D | keep· |  |
+| 80 | `Tests.ProgramLogic.Formula.Link.NodeSlot` | inductive | 9 (tests 9) |  | keep· |  |
+| 89 | `Tests.ProgramLogic.Formula.Link.nodeParts` | def | 2 (tests 2) |  | keep· |  |
+| 95 | `Tests.ProgramLogic.Formula.Link.nodes` | abbrev | 19 (tests 19) | D | keep· |  |
+| 98 | `Tests.ProgramLogic.Formula.Link.asks` | abbrev | 16 (tests 16) | D | keep· |  |
+| 101 | `Tests.ProgramLogic.Formula.Link.Base` | abbrev | 14 (tests 14) | D | keep· |  |
+| 104 | `Tests.ProgramLogic.Formula.Link.GF` | abbrev | 14 (tests 14) | D | keep· |  |
+| 107 | `Tests.ProgramLogic.Formula.Link.Raw` | abbrev | 5 (tests 5) |  | keep· |  |
+| 110 | `Tests.ProgramLogic.Formula.Link.CallClaim` | abbrev | 2 (tests 2) |  | keep· |  |
+| 113 | `Tests.ProgramLogic.Formula.Link.Know` | abbrev | 4 (tests 4) | D | keep· |  |
+| 116 | `Tests.ProgramLogic.Formula.Link.instFragmentInConnectivesTyOptionOpsElNodes` | instance | 1 (tests 1) |  | keep· |  |
+| 118 | `Tests.ProgramLogic.Formula.Link.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | keep· |  |
+| 120 | `Tests.ProgramLogic.Formula.Link.instFragmentInConjunctionNodes` | instance | 2 (tests 2) |  | keep· |  |
+| 122 | `Tests.ProgramLogic.Formula.Link.algebras` | def | 1 (tests 1) |  | keep· |  |
+| 128 | `Tests.ProgramLogic.Formula.Link.level` | abbrev | 10 (tests 10) | D | keep· |  |
+| 131 | `Tests.ProgramLogic.Formula.Link.instConnectivesOrdinalBaseGFLevelTyOptionOpsEl` | instance | 5 (tests 5) |  | keep· |  |
+| 133 | `Tests.ProgramLogic.Formula.Link.instHandlesOrdinalBaseGFLevel` | instance | 1 (tests 1) |  | keep· |  |
+| 135 | `Tests.ProgramLogic.Formula.Link.instConjunctionBaseGFLevel` | instance | 1 (tests 1) |  | keep· |  |
+| 137 | `Tests.ProgramLogic.Formula.Link.theory` | abbrev | 1 (tests 1) | D | keep· |  |
+| 146 | `Tests.ProgramLogic.Formula.Link.taskCell` | abbrev | 1 (tests 1) |  | keep· |  |
+| 150 | `Tests.ProgramLogic.Formula.Link.exchange_known` | theorem | 0 | D | keep· |  |
+| 159 | `Tests.ProgramLogic.Formula.Link.exchange_safe` | theorem | 0 | D | keep· |  |
+| 184 | `Tests.ProgramLogic.Formula.Link.handleAndClaim` | def | 1 (tests 1) |  | keep· |  |
+| 188 | `Tests.ProgramLogic.Formula.Link.read_handleAndClaim` | theorem | 0 |  | keep· |  |
 
 ## `Tests/ProgramLogic/Formula/MixedWorld.lean` — 124 lines, 23 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 25 | `Tests.ProgramLogic.Formula.MixedWorld.AskSlot` | inductive | 9 (tests 9) |  | keep· |  |
-| 32 | `Tests.ProgramLogic.Formula.MixedWorld.askParts` | def | 2 (tests 2) |  | keep· |  |
-| 37 | `Tests.ProgramLogic.Formula.MixedWorld.asks` | abbrev | 36 (tests 36) | D | keep· |  |
-| 40 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInCallsExpValAsks` | instance | 11 (tests 11) |  | keep· |  |
-| 42 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInUpdatesAsks` | instance | 8 (tests 8) |  | keep· |  |
-| 44 | `Tests.ProgramLogic.Formula.MixedWorld.U` | abbrev | 35 (tests 35) | D | keep· |  |
-| 47 | `Tests.ProgramLogic.Formula.MixedWorld.GF` | abbrev | 33 (tests 33) | D | keep· |  |
-| 50 | `Tests.ProgramLogic.Formula.MixedWorld.WProp` | abbrev | 6 (tests 6) |  | keep· |  |
-| 53 | `Tests.ProgramLogic.Formula.MixedWorld.Raw` | abbrev | 9 (tests 9) |  | keep· |  |
-| 56 | `Tests.ProgramLogic.Formula.MixedWorld.Claim` | abbrev | 1 (tests 1) | D | keep· |  |
-| 59 | `Tests.ProgramLogic.Formula.MixedWorld.CallClaim` | abbrev | 4 (tests 4) |  | keep· |  |
-| 62 | `Tests.ProgramLogic.Formula.MixedWorld.Know` | abbrev | 3 (tests 3) | D | keep· |  |
-| 65 | `Tests.ProgramLogic.Formula.MixedWorld.algebras` | def | 1 (tests 1) |  | keep· |  |
-| 70 | `Tests.ProgramLogic.Formula.MixedWorld.level` | abbrev | 29 (tests 29) | D | keep· |  |
-| 73 | `Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | keep· |  |
-| 75 | `Tests.ProgramLogic.Formula.MixedWorld.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 6 (tests 6) |  | keep· |  |
-| 77 | `Tests.ProgramLogic.Formula.MixedWorld.validity` | def | 4 (tests 4) |  | keep· |  |
-| 82 | `Tests.ProgramLogic.Formula.MixedWorld.theory` | def | 19 (tests 19) | D | keep· |  |
-| 85 | `Tests.ProgramLogic.Formula.MixedWorld.instCallsBaseGFTheoryExpValStateObservationEmptyCollectionCallSpec` | instance | 7 (tests 7) |  | keep· |  |
-| 87 | `Tests.ProgramLogic.Formula.MixedWorld.instUpdatesOrdinalBaseGFTheory` | instance | 3 (tests 3) |  | keep· |  |
-| 89 | `Tests.ProgramLogic.Formula.MixedWorld.instPreservesFitsOrdinalBaseGFTheory` | instance | 2 (tests 2) |  | keep· |  |
-| 94 | `Tests.ProgramLogic.Formula.MixedWorld.known` | abbrev | 8 (tests 8) | D | keep· |  |
-| 97 | `Tests.ProgramLogic.Formula.MixedWorld.wp` | abbrev | 2 (tests 2) | D | keep· |  |
+| 24 | `Tests.ProgramLogic.Formula.MixedWorld.AskSlot` | inductive | 9 (tests 9) |  | keep· |  |
+| 31 | `Tests.ProgramLogic.Formula.MixedWorld.askParts` | def | 2 (tests 2) |  | keep· |  |
+| 36 | `Tests.ProgramLogic.Formula.MixedWorld.asks` | abbrev | 36 (tests 36) | D | keep· |  |
+| 39 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInCallsExpValAsks` | instance | 11 (tests 11) |  | keep· |  |
+| 41 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInUpdatesAsks` | instance | 8 (tests 8) |  | keep· |  |
+| 43 | `Tests.ProgramLogic.Formula.MixedWorld.U` | abbrev | 35 (tests 35) | D | keep· |  |
+| 46 | `Tests.ProgramLogic.Formula.MixedWorld.GF` | abbrev | 33 (tests 33) | D | keep· |  |
+| 49 | `Tests.ProgramLogic.Formula.MixedWorld.WProp` | abbrev | 6 (tests 6) |  | keep· |  |
+| 52 | `Tests.ProgramLogic.Formula.MixedWorld.Raw` | abbrev | 9 (tests 9) |  | keep· |  |
+| 55 | `Tests.ProgramLogic.Formula.MixedWorld.Claim` | abbrev | 1 (tests 1) | D | keep· |  |
+| 58 | `Tests.ProgramLogic.Formula.MixedWorld.CallClaim` | abbrev | 4 (tests 4) |  | keep· |  |
+| 61 | `Tests.ProgramLogic.Formula.MixedWorld.Know` | abbrev | 3 (tests 3) | D | keep· |  |
+| 64 | `Tests.ProgramLogic.Formula.MixedWorld.algebras` | def | 1 (tests 1) |  | keep· |  |
+| 69 | `Tests.ProgramLogic.Formula.MixedWorld.level` | abbrev | 29 (tests 29) | D | keep· |  |
+| 72 | `Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | keep· |  |
+| 74 | `Tests.ProgramLogic.Formula.MixedWorld.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 6 (tests 6) |  | keep· |  |
+| 76 | `Tests.ProgramLogic.Formula.MixedWorld.validity` | def | 4 (tests 4) |  | keep· |  |
+| 81 | `Tests.ProgramLogic.Formula.MixedWorld.theory` | def | 19 (tests 19) | D | keep· |  |
+| 84 | `Tests.ProgramLogic.Formula.MixedWorld.instCallsBaseGFTheoryExpValStateObservationEmptyCollectionCallSpec` | instance | 7 (tests 7) |  | keep· |  |
+| 86 | `Tests.ProgramLogic.Formula.MixedWorld.instUpdatesOrdinalBaseGFTheory` | instance | 3 (tests 3) |  | keep· |  |
+| 88 | `Tests.ProgramLogic.Formula.MixedWorld.instPreservesFitsOrdinalBaseGFTheory` | instance | 2 (tests 2) |  | keep· |  |
+| 93 | `Tests.ProgramLogic.Formula.MixedWorld.known` | abbrev | 8 (tests 8) | D | keep· |  |
+| 96 | `Tests.ProgramLogic.Formula.MixedWorld.wp` | abbrev | 2 (tests 2) | D | keep· |  |
 
 ## `Tests/ProgramLogic/Formula/NativeLeaves.lean` — 166 lines, 15 declarations
 
@@ -717,36 +717,36 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 28 | `Tests.ProgramLogic.Formula.World.Base` | abbrev | 183 (tests 145, limits 38) | D | keep· |  |
-| 31 | `Tests.ProgramLogic.Formula.World.El` | abbrev | 47 (tests 34, limits 13) | D | keep· |  |
-| 34 | `Tests.ProgramLogic.Formula.World.nodeParts` | def | 2 (tests 2) |  | keep· |  |
-| 39 | `Tests.ProgramLogic.Formula.World.nodes` | abbrev | 181 (tests 143, limits 38) | D | keep· |  |
-| 42 | `Tests.ProgramLogic.Formula.World.asks` | abbrev | 146 (tests 108, limits 38) | D | keep· |  |
-| 45 | `Tests.ProgramLogic.Formula.World.U` | abbrev | 153 (tests 115, limits 38) | D | keep· |  |
-| 48 | `Tests.ProgramLogic.Formula.World.GF` | abbrev | 151 (tests 113, limits 38) | D | keep· |  |
-| 51 | `Tests.ProgramLogic.Formula.World.WProp` | abbrev | 57 (tests 36, limits 21) |  | keep· |  |
-| 54 | `Tests.ProgramLogic.Formula.World.Raw` | abbrev | 58 (tests 34, limits 24) |  | keep· |  |
-| 57 | `Tests.ProgramLogic.Formula.World.Claim` | abbrev | 5 (tests 4, limits 1) | D | keep· |  |
-| 60 | `Tests.ProgramLogic.Formula.World.CallClaim` | abbrev | 40 (tests 31, limits 9) |  | keep· |  |
-| 63 | `Tests.ProgramLogic.Formula.World.Know` | abbrev | 18 (tests 12, limits 6) | D | keep· |  |
-| 66 | `Tests.ProgramLogic.Formula.World.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | keep· |  |
-| 68 | `Tests.ProgramLogic.Formula.World.instFragmentInConnectivesTyNoneElNodes` | instance | 3 (tests 3) |  | keep· |  |
-| 70 | `Tests.ProgramLogic.Formula.World.algebrasAt` | def | 6 (tests 6) |  | keep· |  |
-| 75 | `Tests.ProgramLogic.Formula.World.level` | abbrev | 115 (tests 82, limits 33) | D | keep· |  |
-| 78 | `Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | keep· |  |
-| 80 | `Tests.ProgramLogic.Formula.World.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 34 (tests 21, limits 13) |  | keep· |  |
-| 82 | `Tests.ProgramLogic.Formula.World.theory` | abbrev | 52 (tests 34, limits 18) | D | keep· |  |
-| 85 | `Tests.ProgramLogic.Formula.World.Generated` | abbrev | 2 (tests 1, limits 1) | D | keep· |  |
-| 88 | `Tests.ProgramLogic.Formula.World.known` | abbrev | 52 (tests 31, limits 21) | D | keep· |  |
-| 91 | `Tests.ProgramLogic.Formula.World.wp` | abbrev | 14 (tests 13, limits 1) | D | keep· |  |
-| 94 | `Tests.ProgramLogic.Formula.World.plain` | abbrev | 17 (tests 9, limits 8) | D | keep· |  |
-| 97 | `Tests.ProgramLogic.Formula.World.plainKnown` | abbrev | 4 (tests 4) | D | keep· |  |
-| 100 | `Tests.ProgramLogic.Formula.World.top` | abbrev | 5 (limits 5) | D | keep· |  |
-| 103 | `Tests.ProgramLogic.Formula.World.tripleClaim` | abbrev | 1 (tests 1) | D | keep· |  |
-| 108 | `Tests.ProgramLogic.Formula.World.callClaim` | abbrev | 8 (tests 5, limits 3) | D | keep· |  |
-| 112 | `Tests.ProgramLogic.Formula.World.task` | abbrev | 6 (tests 3, limits 3) | D | keep· |  |
-| 116 | `Tests.ProgramLogic.Formula.World.pt` | abbrev | 10 (tests 5, limits 5) |  | keep· |  |
-| 120 | `Tests.ProgramLogic.Formula.World.makeCell` | abbrev | 4 (tests 4) |  | keep· |  |
+| 27 | `Tests.ProgramLogic.Formula.World.Base` | abbrev | 183 (tests 145, limits 38) | D | keep· |  |
+| 30 | `Tests.ProgramLogic.Formula.World.El` | abbrev | 47 (tests 34, limits 13) | D | keep· |  |
+| 33 | `Tests.ProgramLogic.Formula.World.nodeParts` | def | 2 (tests 2) |  | keep· |  |
+| 38 | `Tests.ProgramLogic.Formula.World.nodes` | abbrev | 181 (tests 143, limits 38) | D | keep· |  |
+| 41 | `Tests.ProgramLogic.Formula.World.asks` | abbrev | 146 (tests 108, limits 38) | D | keep· |  |
+| 44 | `Tests.ProgramLogic.Formula.World.U` | abbrev | 153 (tests 115, limits 38) | D | keep· |  |
+| 47 | `Tests.ProgramLogic.Formula.World.GF` | abbrev | 151 (tests 113, limits 38) | D | keep· |  |
+| 50 | `Tests.ProgramLogic.Formula.World.WProp` | abbrev | 57 (tests 36, limits 21) |  | keep· |  |
+| 53 | `Tests.ProgramLogic.Formula.World.Raw` | abbrev | 58 (tests 34, limits 24) |  | keep· |  |
+| 56 | `Tests.ProgramLogic.Formula.World.Claim` | abbrev | 5 (tests 4, limits 1) | D | keep· |  |
+| 59 | `Tests.ProgramLogic.Formula.World.CallClaim` | abbrev | 40 (tests 31, limits 9) |  | keep· |  |
+| 62 | `Tests.ProgramLogic.Formula.World.Know` | abbrev | 18 (tests 12, limits 6) | D | keep· |  |
+| 65 | `Tests.ProgramLogic.Formula.World.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | keep· |  |
+| 67 | `Tests.ProgramLogic.Formula.World.instFragmentInConnectivesTyNoneElNodes` | instance | 3 (tests 3) |  | keep· |  |
+| 69 | `Tests.ProgramLogic.Formula.World.algebrasAt` | def | 6 (tests 6) |  | keep· |  |
+| 74 | `Tests.ProgramLogic.Formula.World.level` | abbrev | 115 (tests 82, limits 33) | D | keep· |  |
+| 77 | `Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | keep· |  |
+| 79 | `Tests.ProgramLogic.Formula.World.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 34 (tests 21, limits 13) |  | keep· |  |
+| 81 | `Tests.ProgramLogic.Formula.World.theory` | abbrev | 52 (tests 34, limits 18) | D | keep· |  |
+| 84 | `Tests.ProgramLogic.Formula.World.Generated` | abbrev | 2 (tests 1, limits 1) | D | keep· |  |
+| 87 | `Tests.ProgramLogic.Formula.World.known` | abbrev | 52 (tests 31, limits 21) | D | keep· |  |
+| 90 | `Tests.ProgramLogic.Formula.World.wp` | abbrev | 14 (tests 13, limits 1) | D | keep· |  |
+| 93 | `Tests.ProgramLogic.Formula.World.plain` | abbrev | 17 (tests 9, limits 8) | D | keep· |  |
+| 96 | `Tests.ProgramLogic.Formula.World.plainKnown` | abbrev | 4 (tests 4) | D | keep· |  |
+| 99 | `Tests.ProgramLogic.Formula.World.top` | abbrev | 5 (limits 5) | D | keep· |  |
+| 102 | `Tests.ProgramLogic.Formula.World.tripleClaim` | abbrev | 1 (tests 1) | D | keep· |  |
+| 107 | `Tests.ProgramLogic.Formula.World.callClaim` | abbrev | 8 (tests 5, limits 3) | D | keep· |  |
+| 111 | `Tests.ProgramLogic.Formula.World.task` | abbrev | 6 (tests 3, limits 3) | D | keep· |  |
+| 115 | `Tests.ProgramLogic.Formula.World.pt` | abbrev | 10 (tests 5, limits 5) |  | keep· |  |
+| 119 | `Tests.ProgramLogic.Formula.World.makeCell` | abbrev | 4 (tests 4) |  | keep· |  |
 
 ## `Tests/ProgramLogic/Knowledge/Ambient.lean` — 139 lines, 12 declarations
 
@@ -945,7 +945,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 38 | `Tests.ProgramLogic.WeakestPre.Nested.nested` | theorem | 2 (tests 2) | D | keep· |  |
+| 37 | `Tests.ProgramLogic.WeakestPre.Nested.nested` | theorem | 2 (tests 2) | D | keep· |  |
 
 ## `Tests/ProgramLogic/WeakestPre/OrdinalHeap.lean` — 114 lines, 11 declarations
 

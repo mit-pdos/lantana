@@ -7,7 +7,8 @@ verified libraries `Lib/` (19 files, 2,964 lines). I read the instance and the s
 `Sig/` line by line myself. `TacticLemmas.lean`, `Tactics.lean`, `Sig/Notation.lean` and
 `Sig/Printing.lean` (2,724 lines of metaprogramming) and `Lib/` were read line by line by two
 delegated readers; I checked their findings at the cited lines, and every prediction about
-behaviour that carries a finding was run in Lean (`checks/Check3.lean`, checks C6–C12). The verdict
+behaviour that carries a finding was run in Lean (`checks/Check3.lean`, checks C6–C12;
+`checks/Check4.lean`, checks C13–C15). The verdict
 on each declaration is in [`declarations/heaplang.md`](declarations/heaplang.md).
 
 | File | Lines | Decl. | Case studies and libraries | Interface only | Tests only | Nothing |
@@ -33,7 +34,7 @@ on each declaration is in [`declarations/heaplang.md`](declarations/heaplang.md)
 does not see such uses, and those rows carry no reach class. Of the 36 of `TacticLemmas.lean` under
 "nothing", 25 are the `subst_*` lemmas of the simp set and 10 its simprocs, which are used through
 their attribute; the last is `tac_twp_allocN`, see H13. The `tac_*` lemmas are counted through the
-proofs that the tactics build: `tac_gwp_pure` is in 155 proofs, `tac_gwp_value` in 103.)
+proofs that the tactics build: `tac_gwp_pure` is in 163 proofs, `tac_gwp_value` in 109.)
 
 ## 5.1 What is strong
 
@@ -236,8 +237,8 @@ module of helpers.
 - Refusals that no test pins, among them the two commonest ("is not a weakest precondition of
   HeapLang", "no <operation> in <e>"); `wp_start`'s only refusal.
 - Arms that no proof of the package runs, by the census: `tac_twp_allocN` (`wp_alloc` at a count
-  under the total weakest precondition) is in no proof, not even a test's; `tac_twp_cmpXchg`,
-  `tac_gwp_of_pwp` and `tac_gwp_of_pwp_bot` are in one test each.
+  under the total weakest precondition) is in no proof, not even a test's; `tac_twp_cmpXchg`
+  and `tac_gwp_of_pwp` are in one test each, `tac_gwp_of_pwp_bot` in two.
 
 ### H14 (minor). The notation
 
@@ -287,3 +288,202 @@ lines of `Printing.lean` and for the numbers of H12. The alternative is one norm
 (the model's constant at `S.bound`, `S.level.dec G`, `S.callsAt G`), printed by one delaborator
 per constant, with the words of `S` as input notation only. I have not measured its cost on the
 statements of the rules; I record it as the design question behind H11 and H12.
+
+## 5.4 Findings: the libraries (`Lib/`)
+
+Nineteen files, 2,964 lines. Sixteen are ports of Iris-Lean's libraries of the same name (2,451
+lines for upstream's 2,705; upstream's two coin libraries need prophecy and are not ported, P8);
+`TaskQueue`, `LockedQueue` and `Mailbox` are new. The reader compared each file with its original
+statement by statement.
+
+| Library | Lines | Used by another library | Used by a case study | Otherwise |
+|---|---:|---|---|---|
+| `Lock` (interface) | 87 | `SpinLock`, `TicketLock`, `LockedQueue` | six files | |
+| `SpinLock`, `TicketLock` | 177, 261 | | five and four files | |
+| `RwLock` (interface), `RwSpinLock` | 98, 385 | | `RwLockClient` | |
+| `Spawn` | 118 | `Par` | `SentHandles` | |
+| `Par` | 87 | | `ParClient`, `ArrayClient`, `RwLockClient` | |
+| `Counter` | 261 | | `CounterClient`, `ParClient` | `read_contrib_spec` unused |
+| `Array` | 259 | | `ArrayClient` | `arrayInit_spec_fmap` unused |
+| `LandinsKnot` | 168 | | `LandinsKnot`, `StoredTask` | `wp_landinsKnot` unused |
+| `TaskQueue` (interface), `LockedQueue`, `Mailbox` | 134, 200, 179 | | `TaskQueue/`, `SentHandles`, `RecursiveMailbox` | |
+| `Quicksort` | 308 | | | closed in the file itself (`sortAndCheck_adequate`) |
+| `Arith`, `Assert`, `Diverge`, `NondetBool`, `Unwrap` | 242 | | | no user, not even a test |
+
+**What is strong.** The files have one layout (docstring with the counterpart and the main
+statements; programs; codes; handle; specifications; instance) and one way of saying "the
+protected resource": `(R : S.Code) {P} [R.Means P]`, the handle a function of the code, the
+meaning `P G` in the triple. It composes through three layers (`SpinLock`, `LockedQueue`, the
+clients of `TaskQueue`) without one lemma about meanings. No mask, fraction or shape of a
+postcondition is less general than upstream's, and no proof mentions a rank or the lattice of
+knowledge. The proofs are upstream's arguments, 9 % shorter, with `wp_cofix` where upstream has
+Löb induction. A specification names `G` exactly when its pre- or postcondition mentions a
+meaning, a claim or a weakest precondition; otherwise it holds at every knowledge. An Iris user
+can read every statement of the lock family, the counters, `spawn`/`join`, the containers and
+quicksort.
+
+The libraries are weaker than their originals in three ways that the files do not state (H18,
+H19, H20). Each is checked in Lean, and each has a restatement that the present proof text proves.
+
+### H18 (major). A rule that takes a computation of the user takes it at no hypothesis of coinduction
+
+`spawn_spec` (`Spawn.lean` ll. 61–64), `par_spec` and `wp_par` (`Par.lean` ll. 51–56, 70–75),
+`wp_assert` (`Assert.lean` ll. 26–28) and the three rules of `arrayInit` (`Array.lean` ll. 148,
+191, 237) take the computation that the user supplies as `WP e @ G ; E {{ … }}`, which is
+`S.gwpAt G noHyp noHyp` (`Sig/Basic.lean` l. 320). The hypothesis that `wp_cofix as IH` gives is
+the goal at the guarded hypotheses, `WP[g', g']`. The only bridge, `Sig.gwp_of_wp`, goes from no
+hypothesis to any. So inside a loop `IH` proves none of these premises.
+
+Check C13: a Fibonacci function whose two recursive calls are under `‖`. With the present rule the
+premise is `WP hl(v(&pfib) #(n - 1)) @ G ; ⊤ {{ … }}` and `iapply IH` answers "cannot apply
+`WP[g', g'] …` to `WP …`". In Iris the Löb hypothesis is an ordinary persistent proposition once
+a step has removed its later, and `wp_par` under `iLöb` works. What is lost here is recursion
+*through* these rules: parallel divide and conquer, a recursive call in a spawned thread, a
+recursive call in the function given to `arrayInit`. The guide's sentence "The hypothesis `IH` is
+the goal, usable after a step of the program, as Löb's `▷` goal is" holds for sequential
+recursion (all of `Quicksort.lean`) and not for these.
+
+The loss is not forced. The package's own law of `fork` gives the forked thread the guarded
+hypotheses (`gwp_fork_guarded`, `TacticLemmas.lean` l. 320), a goal after a pure step is at
+`g g`, and `Sig.wp_wand` holds at any `r g`. The proof of `par_spec` starts by throwing the
+hypotheses of its goal away (`iapply Sig.gwp_of_wp`, `Par.lean` l. 59). Check C13 proves, with
+the proof texts of the library minus that line:
+
+```lean
+theorem spawn_spec' … : ⊢ WP[g, g] hl(&f #()) @ G ; ⊤ {{ v, P v G }} -∗
+    (∀ l : Loc, joinHandle N l Ψ -∗ Φ hl_val(#l)) -∗ WP[r, g] hl(&spawn &f) @ G ; ⊤ {{ Φ }}
+theorem wp_par' … : ⊢ WP[g, g] hl(&e₁) @ G ; ⊤ {{ v, P₁ v G }} -∗
+    WP[g, g] hl(&e₂) @ G ; ⊤ {{ v, Ψ₂ v }} -∗ (∀ v₁ v₂, P₁ v₁ G ∗ Ψ₂ v₂ -∗ Φ hl_val((&v₁, &v₂))) -∗
+    WP[r, g] hl(&par v(λ _, &e₁) v(λ _, &e₂)) @ G ; ⊤ {{ Φ }}
+```
+
+and likewise `par_spec'`, `wp_assert'` (at `WP[r, g]` on both sides) and `arrayInitLoop_spec'`;
+with `wp_par'` the parallel Fibonacci is proved by `wp_cofix`.
+
+This is more than four statements to correct. It is a rule of the logic that the package does not
+state: **a specification that takes a computation takes it at the guarded hypotheses**, and a
+triple cannot say so. A triple written as a premise is at no hypothesis, and the `r g` of a
+triple that is a theorem cannot be named (H14, check C7). The case studies meet the same wall
+from the other side (E5, item c), and `LandinsKnot.lean` works around it with claims (H20).
+**Recommendation:** restate the rules as above and keep the present forms as corollaries by
+`Sig.gwp_of_wp`; give the type of coinduction hypotheses a word at the interface (`Par.lean`
+ll. 52, 71 write `Conf S.Base S.GF Exp Val → S.iProp`, names of `ProgramLogic/`); add a section
+to the guide, "specifications of higher-order functions", with the parallel recursion as its
+example; and decide whether the triple notation should have a form at the hypotheses of the goal.
+
+### H19 (major). The lock's delayed initialization fixes the resource before the call
+
+Upstream: `{{ True }} newlock #() {{ v γ, RET v; ∀ R E, R ={E}=∗ isLock N γ v R }}`. Here
+(`Lock.lean` ll. 52–54, `SpinLock.lean` ll. 80–82, `TicketLock.lean` ll. 121–123) `R` is an
+argument of the theorem and the postcondition is `∀ E, P G ={E}=∗[G] isLock γ lk R`. The one
+purpose of the lemma, to choose the protected resource after the lock exists (for instance a
+resource that mentions the lock), is lost, and no file says so. Both implementations introduce the
+resource after the program has run. Check C14 proves upstream's form for the spin lock,
+`∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R`, by the text of the library
+plus one introduction, and derives the present statement from it.
+
+With it: Iris-Lean's `isLock_iff` and `isRwLock_iff` (change the protected resource for an
+equivalent one) have no counterpart, which the guide's table says for `Lock.lean`. Their
+replacement, `acquire_spec_wand` and `release_spec_wand`, is in a test
+(`Tests/Interface/Lock.lean` ll. 23, 33). **Recommendation:** the quantified form in the class and
+in both instances; the two derived rules in `Lock.lean` with the sentence that explains them.
+
+### H20 (major). Landin's knot does not need the claims
+
+`LandinsKnot.lean` (168 lines for upstream's 69) proves three statements with claims stored in the
+invariant of the cell. They restrict the pre- and postcondition to meanings of codes, ask
+`[S.Generated G]`, and give the total form at `S.known` only. The docstring's reason (ll. 11–13:
+"an invariant stores claims and no weakest precondition") is not the operative one. Check C15
+proves, with no claim, no code and no invariant, for arbitrary propositions at any knowledge:
+
+- the total knot, by making the cell persistent (`pointsTo_persist`) and one induction on the
+  measure in Lean, in 20 lines. This is the guide's own recipe for total triples;
+- the partial knot, by one `wp_cofix`, when the functional is given the tied function at the
+  guarded hypotheses (the premise of H18).
+
+What the claims buy is one thing: the functional may *store* the function it is given. That is a
+real strength over upstream and worth one statement, said as such. **Recommendation:** the two
+plain statements as the port of upstream's; the claim-based one as the stronger form, proved once
+(the same fifteen lines occur three times, ll. 63–77, 101–115, 149–163; export the unapplied
+statement "the tied function is known" and derive the applied forms); remove `wp_landinsKnot`,
+which has no user and whose precondition no example shows how to obtain.
+
+### H21 (medium). Two interface classes are below their natural shape
+
+- `RwLock.isRwLock` takes the meaning and an instance: `isRwLock γ lk Φ {P} [∀ q, (Φ q).Means (P q)]`
+  (`RwLock.lean` ll. 46–47, `RwSpinLock.lean` ll. 81–83). Every other handle is a function of its
+  codes. The instance is unused in the body, which is why the lint has an exception for it
+  (`scripts/LintAll.lean` l. 37), and the handle is a different term at each instance found. State
+  the fractional condition at `(Φ q).pred` inside the handle and keep `Means` in the
+  specifications. The related cost in the client: a statement *about* a meaning writes the body
+  of its code twice (`Examples/RwLockClient.lean` ll. 31–35).
+- `TaskQueue` is the task instance of a specification that both implementations already prove at
+  any family of codes (`LockedQueue.push_spec`/`pop_spec`, `Mailbox.send_spec`/`take_spec`). The
+  class asks for it at `taskCode` only, so `LockedQueue.lean` ll. 153–180 and `Mailbox.lean`
+  ll. 133–160 are the same 28 lines up to five names. A class for the container, with the
+  specialization to tasks proved once, removes four theorems and lets `Examples/SentHandles.lean`
+  be written against an interface. `take_spec` is the specialized statement in one file and the
+  general one in the other. The specification is of safety only (`Mailbox` drops a waiting
+  message, and says so).
+- `Mailbox`'s specifications are stated for one code. `Examples/RecursiveMailbox.lean` needs the
+  same programs at another code with the same meaning and proves the three specifications again
+  (E2). A statement at any code `c` with `[c.Means fun G => …]` would serve both (proposed by the
+  reader; not checked).
+
+### H22 (minor). What a port leaves out is not said in the file
+
+The README says each file is "a port of Iris-Lean's file of the same name", and the guide's
+recipe asks the docstring for "what differs". The docstrings name the counterpart and usually one
+difference. Not said in the files: H18, H19, H20; `isLock_iff`, `isRwLock_iff` and the
+non-expansiveness lemmas (`spawnInv_ne`, `joinHandle_ne`, `isLock_contractive`, …), which have no
+meaning here; `Stuckness`; the renamings (`wp_array_*` to `*_spec`, `sortAndCheckAdequate`,
+the namespace `LandinKnot`, `RwLock` a `structure` upstream and a `class` here). One line per
+file, "Not carried over: …", settles it.
+
+Five small ports, 242 lines, have no user, not even a test: `Arith`, `Assert`, `Diverge`,
+`NondetBool`, `Unwrap` (`Unwrap` imports `Assert` and uses nothing of it). They belong in a port;
+each should be applied once in a test, so that the gate exercises the statement as a client
+would. Ten statements have no user (the table above and `declarations/heaplang.md`).
+`Quicksort.lean` ll. 278–301 is a closed case study inside a library; it is the only main theorem
+of the README that lives in `HeapLang/Lib/`.
+
+### H23 (minor). Repeated proof text, and two habits
+
+- Three acquire loops with one proof (`SpinLock.lean` ll. 125–137, `RwSpinLock.lean` ll. 229–245
+  and 320–334), spelled `wp_pure` in the first and `wp_if_false`/`wp_if_true` in the others.
+- Ten lines `simp only [… ↓reduceIte]`, the residue of postconditions `if b then … else True`;
+  postconditions by cases would remove them (upstream has seventeen).
+- An invariant is closed by the closing hypothesis (`imod Hclose`, 21 uses in four files) and by
+  the framing introduction (`iintro !> {$…}`, 8 uses in four others). Both are needed; the first
+  is also used where the second would do (`Counter.lean` ll. 64–68, `TicketLock.lean` ll. 182–185).
+  A showcase should show one habit.
+- `locked` is an `abbrev` in `SpinLock.lean` (l. 46) and a `def` in `TicketLock.lean` (l. 87); the
+  counters' handles are `@[reducible] def`s with no `…_hasCode` instance (`Counter.lean` ll. 121,
+  192).
+- Three private lemmas about `Loc` and `[∗list]` are copies of upstream's private lemmas
+  (`Array.lean` ll. 59, 64, 218): general, and in the wrong file.
+
+### H24 (minor). Names, notation and documents around the directory
+
+- `Par.lean` l. 42 declares `‖` unscoped, character for character upstream's production, with a
+  macro to another `par`. It is the only notation of the directory and the only one of the
+  interface that is not `scoped`. A file that imports both libraries gets two parses.
+- Triples named `wp_…` among `…_spec`: `wp_makeList`, `wp_checkSorted`, `wp_landinsKnot`. The
+  rules that are not triples are consistently `wp_…` (`wp_assert`, `wp_diverge`, `wp_par`): a good
+  convention, worth a line in `docs/naming.md`. `arrayInit_spec_fmap` says `map`;
+  `own_auth_singleton_2` keeps a Rocq suffix.
+- Binders for a code and its meaning: `R`/`P` (locks), `Φ`/`P` (containers), `Ψ`/`P` (spawn),
+  `Ψ₁`/`P₁` beside a proposition `Ψ₂` (par), `p q`/`P Q` (the knot). `wp_par` takes a code on one
+  side and a proposition on the other, and all three clients write the first postcondition twice
+  (E5, item b).
+- The libraries with an algebra of their own import `Model/Ghost/Named` and write
+  `[Component (GenMap …) S.Base]`, `ownBaseNamed`, `ownNamed_update` (`TicketLock.lean`,
+  `RwSpinLock.lean`). The guide presents these as the user's vocabulary, so "written against
+  `HeapLang/Sig/`" is true of the logic of the statements and not of their ghost state (T9).
+  `Counter`, `Spawn` and `SpinLock` go through `Lib/MonoNat` and `Lib/Token`, the better pattern.
+- The guide's table of libraries has a "Lines" column that is out of date on every row checked
+  (`Diverge.lean` 48 for 34, `Lock.lean` 97 for 87, the three new libraries 152, 223, 193 for
+  134, 200, 179). Generate it or drop it.
+- Six files open a `noncomputable section` for values and theorems only; three have no "Main
+  statements" header.
+

@@ -360,17 +360,13 @@ savedProp_alloc_cofinite	Model.Ghost.Saved	188	theorem
 savedProp_valid	Model.Ghost.Saved	201	theorem			
 savedProp_unpersist	Model.Ghost.Saved	219	theorem			
 not_fits_savedProp	Model.Ghost.Saved	264	theorem			2F guide comments
-savedPred_persistent	Model.Ghost.Saved	306	instance			
 asFractional_savedPred	Model.Ghost.Saved	332	instance			
 savedPred_alloc_cofinite	Model.Ghost.Saved	344	theorem			
-savedPred_alloc	Model.Ghost.Saved	348	theorem			
 savedPred_valid	Model.Ghost.Saved	353	theorem			
-savedPred_agree	Model.Ghost.Saved	365	theorem		gate-file:1	README 2F comments
 savedPred_persist	Model.Ghost.Saved	368	theorem			
 savedPred_unpersist	Model.Ghost.Saved	371	theorem			
 savedPred_update	Model.Ghost.Saved	375	theorem			
 savedPred_update_halves	Model.Ghost.Saved	404	theorem			
-HasRank.savedPred	Model.Ghost.Saved	412	instance			2F guide iface
 below_top	Model.Inv.Bound	104	theorem			
 fupd_eq	Model.Inv.FUpd	31	theorem			
 fupd_pure_keep	Model.Inv.FUpd	127	theorem		gate-file:1	README 2F guide
@@ -442,7 +438,7 @@ Claims.mixed_elim	ProgramLogic.Knowledge.Positions	75	theorem			2F CK comments
 Claims.tvalid_elim	ProgramLogic.Knowledge.TotalClaims	54	theorem			
 Claims.tknown_cofix	ProgramLogic.Knowledge.TotalClaims	82	theorem			2F CK total
 CallSpec.pwp_close_family	ProgramLogic.WeakestPre.Call	102	theorem			2F CK comments
-HasRank.twp	ProgramLogic.WeakestPre.Fits	142	instance		#cmd:2 elab:16 example:2 gate-file:2 macro_rules:1	2F guide iface total comments
+HasRank.twp	ProgramLogic.WeakestPre.Fits	142	instance		#cmd:2 elab:16 gate-file:2 macro_rules:1	2F guide iface total comments
 pwp_mono_bound	ProgramLogic.WeakestPre.Simulation	96	theorem			2F
 gwp_mono_callSpec_persistent	ProgramLogic.WeakestPre.Simulation	152	theorem		gate-file:1	README 2F CK guide comments
 fupdClo_eq	ProgramLogic.WeakestPre.Step	168	theorem			
@@ -478,8 +474,6 @@ intoInv_invAt	ProofMode.Invariants	34	instance			guide comments
 instCoeOutNamespaceNSetName	ProofMode.Namespaces	32	instance			
 nclose_root	ProofMode.Namespaces	40	theorem			
 tacticSolve_ndisj	ProofMode.Namespaces	81	def			
-Tests.HeapLang.ProofMode.emp_spec	Tests.HeapLang.ProofMode	638	theorem			
-Tests.HeapLang.ProofMode.trueByDef_spec	Tests.HeapLang.ProofMode	658	theorem			
 Tests.Interface.Adequacy.load_adequate	Tests.Interface.Adequacy	58	theorem			guide comments
 Tests.Interface.Adequacy.load_terminates	Tests.Interface.Adequacy	63	theorem			guide
 Tests.Interface.Adequacy.countdown_terminatesAt	Tests.Interface.Adequacy	68	theorem			guide comments
@@ -509,22 +503,22 @@ Tests.Interface.Iterate.iter_spec	Tests.Interface.Iterate	28	theorem		#cmd:1	gui
 Tests.Interface.Linking.client_closed	Tests.Interface.Linking	73	theorem		#cmd:1	CK usage guide comments
 Tests.Interface.Lock.acquire_spec_wand	Tests.Interface.Lock	23	theorem			guide comments
 Tests.Interface.Lock.release_spec_wand	Tests.Interface.Lock	33	theorem			guide comments
-Tests.Interface.Par.par_wp	Tests.Interface.Par	35	theorem		#cmd:1	guide comments
-Tests.Interface.Saved.saved_pointsTo	Tests.Interface.Saved	28	theorem			guide
-Tests.Interface.Saved.saved_runs	Tests.Interface.Saved	36	theorem		#cmd:1	guide
-Tests.Interface.Saved.saved_write	Tests.Interface.Saved	45	theorem			guide
-Tests.Interface.Saved.saved_halves	Tests.Interface.Saved	56	theorem			guide
-Tests.Interface.Saved.storedInv_known	Tests.Interface.Saved	72	theorem			comments
-Tests.Interface.Saved.load_wp	Tests.Interface.Saved	79	theorem			
-Tests.Interface.Saved.stored_handle	Tests.Interface.Saved	91	theorem		#cmd:1	comments
+Tests.Interface.Par.par_wp	Tests.Interface.Par	34	theorem		#cmd:1	guide comments
+Tests.Interface.Saved.saved_pointsTo	Tests.Interface.Saved	27	theorem			guide
+Tests.Interface.Saved.saved_runs	Tests.Interface.Saved	35	theorem		#cmd:1	guide
+Tests.Interface.Saved.saved_write	Tests.Interface.Saved	44	theorem			guide
+Tests.Interface.Saved.saved_halves	Tests.Interface.Saved	55	theorem			guide
+Tests.Interface.Saved.storedInv_known	Tests.Interface.Saved	71	theorem			comments
+Tests.Interface.Saved.load_wp	Tests.Interface.Saved	78	theorem			
+Tests.Interface.Saved.stored_handle	Tests.Interface.Saved	90	theorem		#cmd:1	comments
 Tests.Interface.Var.frag_hasRank	Tests.Interface.Var	49	instance			
-Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFDeclaredLevelTyNoneEl	Tests.Model.Formula.Sums	212	instance			
-Tests.Model.Foundations.Storage.receipt_rank	Tests.Model.Foundations.Storage	26	theorem			CK
-Tests.Model.Foundations.Storage.save_twice	Tests.Model.Foundations.Storage	33	theorem			CK
-Tests.Model.Foundations.Storage.selfInterp_stratified	Tests.Model.Foundations.Storage	63	instance			
-Tests.Model.Foundations.Storage.exists_savedProp_self	Tests.Model.Foundations.Storage	66	theorem			2F
-Tests.Model.Foundations.Storage.not_fits_selfInterp	Tests.Model.Foundations.Storage	78	theorem			2F
-Tests.Model.Foundations.Storage.emptyInterp_stratified	Tests.Model.Foundations.Storage	95	instance			
+Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFDeclaredLevelTyNoneEl	Tests.Model.Formula.Sums	211	instance			
+Tests.Model.Foundations.Storage.receipt_rank	Tests.Model.Foundations.Storage	25	theorem			CK
+Tests.Model.Foundations.Storage.save_twice	Tests.Model.Foundations.Storage	32	theorem			CK
+Tests.Model.Foundations.Storage.selfInterp_stratified	Tests.Model.Foundations.Storage	62	instance			
+Tests.Model.Foundations.Storage.exists_savedProp_self	Tests.Model.Foundations.Storage	65	theorem			2F
+Tests.Model.Foundations.Storage.not_fits_selfInterp	Tests.Model.Foundations.Storage	77	theorem			2F
+Tests.Model.Foundations.Storage.emptyInterp_stratified	Tests.Model.Foundations.Storage	94	instance			
 Tests.Model.Foundations.StoredUpdate.cellInterp_update_stratified	Tests.Model.Foundations.StoredUpdate	101	instance			
 Tests.Model.Foundations.StoredUpdate.copy_update	Tests.Model.Foundations.StoredUpdate	166	theorem			CK
 Tests.Model.Foundations.StoredUpdate.finish_adequate	Tests.Model.Foundations.StoredUpdate	187	theorem			CK guide
@@ -542,11 +536,10 @@ Tests.Model.Ghost.Libraries.counter_tick	Tests.Model.Ghost.Libraries	109	theorem
 Tests.Model.Ghost.Libraries.ghostMap_lookup_update	Tests.Model.Ghost.Libraries	126	theorem			
 Tests.Model.Ghost.Libraries.ghostMap_alloc_delete_big	Tests.Model.Ghost.Libraries	142	theorem			
 Tests.Model.Ghost.Libraries.pointsTo_halves	Tests.Model.Ghost.Libraries	156	theorem			
-Tests.Model.Ghost.Saved.AuthPtr.mutableProp_alloc	Tests.Model.Ghost.Saved	107	theorem			
-Tests.Model.Ghost.Worlds.savedInterp	Tests.Model.Ghost.Worlds	170	def			
+Tests.Model.Ghost.Saved.AuthPtr.mutableProp_alloc	Tests.Model.Ghost.Saved	106	theorem			
 Tests.Model.Knowledge.Strata.upper_eq	Tests.Model.Knowledge.Strata	34	theorem			CK guide comments
 Tests.Model.Knowledge.Strata.upper_zero	Tests.Model.Knowledge.Strata	37	theorem			2F CK comments
-Tests.Model.Ranks.RankInference.defaultHandle_ne_weakenedHandle	Tests.Model.Ranks.RankInference	123	theorem			guide
+Tests.Model.Ranks.RankInference.defaultHandle_ne_weakenedHandle	Tests.Model.Ranks.RankInference	122	theorem			guide
 Tests.ProgramLogic.Formula.Ambient.main_safe	Tests.ProgramLogic.Formula.Ambient	116	theorem			2F CK guide
 Tests.ProgramLogic.Formula.Ambient.twice_safe	Tests.ProgramLogic.Formula.Ambient	160	theorem			2F
 Tests.ProgramLogic.Formula.CellList.cells_nil	Tests.ProgramLogic.Formula.CellList	29	theorem			
@@ -559,12 +552,12 @@ Tests.ProgramLogic.Formula.Decorator.deposit_wp	Tests.ProgramLogic.Formula.Decor
 Tests.ProgramLogic.Formula.Decorator.decorate_client	Tests.ProgramLogic.Formula.Decorator	177	theorem			
 Tests.ProgramLogic.Formula.ImportReader.known_of_cellInv	Tests.ProgramLogic.Formula.ImportReader	34	theorem			comments
 Tests.ProgramLogic.Formula.ImportReader.main_safe	Tests.ProgramLogic.Formula.ImportReader	134	theorem			2F CK guide
-Tests.ProgramLogic.Formula.Integration.client_safe	Tests.ProgramLogic.Formula.Integration	116	theorem			2F guide comments
-Formula.Code.read_and	Tests.ProgramLogic.Formula.Link	57	theorem			
-Tests.ProgramLogic.Formula.Link.exchange_known	Tests.ProgramLogic.Formula.Link	151	theorem		#cmd:1	2F CK comments
-Tests.ProgramLogic.Formula.Link.exchange_safe	Tests.ProgramLogic.Formula.Link	160	theorem			2F guide comments
-Tests.ProgramLogic.Formula.Link.read_handleAndClaim	Tests.ProgramLogic.Formula.Link	189	theorem			
-Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel	Tests.ProgramLogic.Formula.MixedWorld	73	instance			
+Tests.ProgramLogic.Formula.Integration.client_safe	Tests.ProgramLogic.Formula.Integration	115	theorem			2F guide comments
+Formula.Code.read_and	Tests.ProgramLogic.Formula.Link	56	theorem			
+Tests.ProgramLogic.Formula.Link.exchange_known	Tests.ProgramLogic.Formula.Link	150	theorem		#cmd:1	2F CK comments
+Tests.ProgramLogic.Formula.Link.exchange_safe	Tests.ProgramLogic.Formula.Link	159	theorem			2F guide comments
+Tests.ProgramLogic.Formula.Link.read_handleAndClaim	Tests.ProgramLogic.Formula.Link	188	theorem			
+Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel	Tests.ProgramLogic.Formula.MixedWorld	72	instance			
 Tests.ProgramLogic.Formula.NativeLeaves.level_interp_native_true	Tests.ProgramLogic.Formula.NativeLeaves	87	theorem			2F
 Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_native_true	Tests.ProgramLogic.Formula.NativeLeaves	102	theorem			2F guide
 Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_call	Tests.ProgramLogic.Formula.NativeLeaves	107	theorem			2F
@@ -577,7 +570,7 @@ Tests.ProgramLogic.Formula.Positions.wrapper_run_known	Tests.ProgramLogic.Formul
 Tests.ProgramLogic.Formula.Positions.wrapper_run_isolated	Tests.ProgramLogic.Formula.Positions	84	theorem			
 Tests.ProgramLogic.Formula.Positions.wandCode_alloc	Tests.ProgramLogic.Formula.Positions	89	theorem			
 Tests.ProgramLogic.Formula.Positions.wands_of_pt	Tests.ProgramLogic.Formula.Positions	95	theorem			
-Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel	Tests.ProgramLogic.Formula.World	78	instance			
+Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel	Tests.ProgramLogic.Formula.World	77	instance			
 Tests.ProgramLogic.Knowledge.Ambient.client_closed	Tests.ProgramLogic.Knowledge.Ambient	131	theorem		#cmd:1	CK usage guide comments
 Tests.ProgramLogic.Knowledge.Callback.exchange_isTask	Tests.ProgramLogic.Knowledge.Callback	105	theorem			CK guide comments
 Tests.ProgramLogic.Knowledge.Callback.save_both	Tests.ProgramLogic.Knowledge.Callback	141	theorem			2F CK

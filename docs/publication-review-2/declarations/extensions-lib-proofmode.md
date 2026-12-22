@@ -292,8 +292,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 47 | `HeapIn.left` | instance | 144 (lib 4, hl 5, sig 3, tests 103, limits 29) | C | D | keep· |  |
 | 50 | `HeapIn.right` | instance | 0 | – | D | keep | a port of an Iris-Lean law with no user here; kept for parity with upstream's library (X3) |
 | 60 | `heapInterp` | def | 23 (lib 9, hl 12, limits 2) | C | D | keep· |  |
-| 65 | `pointsTo` | def | 311 (lib 25, hl 51, sig 3, hllib 49, examples 57, tests 116, limits 10) | C | D | keep· |  |
-| 75 | `pointsTo_persistent` | instance | 3 (examples 1, tests 2) | C |  | keep· |  |
+| 65 | `pointsTo` | def | 322 (lib 25, hl 51, sig 3, hllib 49, examples 57, tests 127, limits 10) | C | D | keep· |  |
+| 75 | `pointsTo_persistent` | instance | 4 (examples 1, tests 3) | C |  | keep· |  |
 | 79 | `pointsTo_op` | theorem | 2 (lib 2) | C |  | keep· |  |
 | 84 | `pointsTo_fractional` | instance | 2 (lib 1, hl 1) | C |  | keep· |  |
 | 89 | `asFractional_pointsTo` | instance | 3 (lib 1, examples 1, tests 1) | C |  | keep· |  |
@@ -315,7 +315,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 219 | `fits_heapInterp` | theorem | 4 (hl 1, tests 3) | I |  | keep· | no case study or library reaches it |
 | 222 | `fits_pointsTo` | theorem | 11 (examples 1, tests 10) | C |  | keep· |  |
 | 226 | `HasRank.heapInterp` | instance | 0 | – | D | keep | a port of an Iris-Lean law with no user here; kept for parity with upstream's library (X3) |
-| 229 | `HasRank.pointsTo` | instance | 94 (hl 1, hllib 34, examples 31, tests 28) | C | D | keep· |  |
+| 229 | `HasRank.pointsTo` | instance | 100 (hl 1, hllib 34, examples 31, tests 34) | C | D | keep· |  |
 | 241 | `heapFrags` | def | 13 (lib 13) | C |  | keep· |  |
 | 248 | `get?_heapFrags` | theorem | 1 (lib 1) | C |  | keep· |  |
 | 264 | `get?_heapFrags_of_not_mem` | theorem | 1 (lib 1) | C |  | keep· |  |
@@ -362,7 +362,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 25 | `TokenR` | abbrev | 75 (lib 7, hllib 19, examples 21, tests 28) | C | D | keep· |  |
+| 25 | `TokenR` | abbrev | 82 (lib 7, hllib 19, examples 21, tests 35) | C | D | keep· |  |
 | 31 | `token` | def | 22 (lib 6, hllib 7, tests 9) | C | D | keep· |  |
 | 35 | `HasRank.token` | instance | 11 (hllib 4, tests 7) | C | D | keep· |  |
 | 38 | `token_alloc_strong` | theorem | 1 (lib 1) | E |  | keep· | Lib/Extensions only |
@@ -424,17 +424,17 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 28 | `Formula.intoInv_handle` | instance | 0 | – | D | keep | selected by `iinv` at elaboration time; leaves no kernel reference |
-| 32 | `Formula.intoAcc_handle` | instance | 38 (hllib 19, examples 14, tests 5) | C | D | keep· |  |
+| 32 | `Formula.intoAcc_handle` | instance | 46 (hllib 19, examples 14, tests 13) | C | D | keep· |  |
 
 ## `ProofMode/Cofix.lean` — 253 lines, 9 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
 | 26 | `IntoCofix` | class | 5 (pm 5) | C | D | keep· |  |
-| 54 | `intoCofix_gwp` | instance | 18 (hllib 13, examples 1, tests 4) | C |  | keep· |  |
-| 69 | `intoCofix_wand` | instance | 14 (hllib 11, tests 3) | C |  | keep· |  |
-| 85 | `intoCofix_forall` | instance | 8 (hllib 4, tests 4) | C |  | keep· |  |
-| 105 | `tac_gwp_cofix` | theorem | 18 (hllib 13, examples 1, tests 4) | C | D | keep· |  |
+| 54 | `intoCofix_gwp` | instance | 20 (hllib 13, examples 1, tests 6) | C |  | keep· |  |
+| 69 | `intoCofix_wand` | instance | 15 (hllib 11, tests 4) | C |  | keep· |  |
+| 85 | `intoCofix_forall` | instance | 9 (hllib 4, tests 5) | C |  | keep· |  |
+| 105 | `tac_gwp_cofix` | theorem | 20 (hllib 13, examples 1, tests 6) | C | D | keep· |  |
 | 144 | `renameBinders` | opaque | 1 (pm 1) | I |  | keep· | no case study or library reaches it |
 | 157 | `wpCofixStep` | def | 1 (pm 1) | I |  | keep· | no case study or library reaches it |
 | 205 | `wpCofixCore` | def | 1 (pm 1) | – |  | keep | a metaprogram: its use leaves no kernel reference (chapters 4 and 5) |
@@ -452,7 +452,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 28 | `nclose` | def | 100 (pm 10, sig 6, hllib 40, examples 20, tests 24) | C | D | keep· |  |
+| 28 | `nclose` | def | 108 (pm 10, sig 6, hllib 40, examples 20, tests 32) | C | D | keep· |  |
 | 32 | `instCoeOutNamespaceNSetName` | instance | 0 | – |  | keep | a coercion: its use is unfolded and leaves no kernel reference |
 | 36 | `mem_nclose` | theorem | 2 (pm 2) | C |  | keep· |  |
 | 40 | `nclose_root` | theorem | 0 | – |  | drop· | no user |

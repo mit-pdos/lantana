@@ -88,15 +88,17 @@ Each item is forced on an example by a rule or a notation, and each repeats.
 |---|---|---|
 | a | The family rule does not find reducts: `Sig.known_cofix_map_pure_step` takes `hstep : ∀ i, e i -ᵖ-> e' i` with no default, where the single rules have `:= by pure_step` | `EvenOdd` ll. 67–74, 111; `TaskQueue/Clients` ll. 119–140; `Reentrant` l. 55: every body written again by hand |
 | b | `wp_par` takes the first postcondition as a code and the second as a proposition | `ParClient` l. 59, `RwLockClient` l. 122, `ArrayClient` l. 83: the postcondition written twice |
-| c | A triple inside a proposition is at the plain weakest precondition, so the hypothesis of `wp_cofix` cannot be passed where a triple is asked | `Reentrant` (its docstring); the two shapes of the knot's hypothesis in `LandinsKnot` |
+| c | A triple inside a proposition is at no hypothesis of coinduction, so the hypothesis of `wp_cofix` cannot be passed where a triple is asked. The rules of the libraries that take a computation have the same shape (H18) | `Reentrant` (its docstring); the two shapes of the knot's hypothesis in `LandinsKnot` |
 | d | No notation for a claim as a term: the claim syntax exists only inside `known(…)` | `S.callClaim ⊤ hl(&f #()) fun _ => code(True)` in `LockClient`, `Callback`, `LockedCallback`, `Twice` |
 | e | A function that is both called and stored is specified twice, as a triple and as a claim, with parallel proofs | `Twice` ll. 34–45 and 141–150; no library states a claim of its functions |
 | f | Where a class is asked of the meaning of a code, the user restates the meaning by hand | `RwLockClient` l. 34; `LandinsKnot` l. 142 |
 | g | A claim is about a call, so `wp_pures` must not step through it: pure steps are counted by hand | `Callback` ll. 82–88 |
 | h | No law at the interface for a load at an offset of an array | `ArrayClient` l. 89 names `gwp_load_offset`, the only place where a user meets the name `gwp` |
 
-Fix (a), (b), (h) (small, mechanical); state (c) and (e) in the usage guide as limits, with
-`Reentrant` and `Twice` as their examples; (d) is a notation (with H14: a syntax category of
+Fix (a), (b), (h) (small, mechanical). (c) is H18 seen from the client: a premise at the guarded
+hypotheses, `WP[g, g]`, takes the hypothesis of `wp_cofix`, and both knots are then proved with no
+claim (checks C13 and C15); what remains to decide is how a triple says so. State (e) in the usage
+guide as a limit, with `Twice` as its example; (d) is a notation (with H14: a syntax category of
 claims).
 
 ### E6 (minor). Example files install global instances, and the root module imports them
