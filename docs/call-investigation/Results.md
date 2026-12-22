@@ -10,7 +10,7 @@ were carried out, and the second went further than planned.
 | M2 | Parked proofs | Proved, with adequacy and two machines. A caller's continuation is stored as it is |
 | M3 | Adoption into the package | Three extension modules and three tests; the package gate passes |
 | M4 | The HeapLang loose end | Closed: the guarded rule is complete for HeapLang |
-| P1–P5 | A second round on parked proofs ([Parked.md](Parked.md)) | Parked proofs are a library of the prototype, with no second judgment; they carry data, return values and duplicable tokens; six of their restrictions are proved necessary |
+| P1–P5 | A second round on parked proofs ([Parked.md](Parked.md)) | Parked proofs are a library of the prototype, with no second judgment; they carry data, return values and duplicable tokens; five of their restrictions are proved necessary |
 
 ## M2. Parked proofs work
 
@@ -73,7 +73,7 @@ limits. Liveness and a real machine remain.
 | P3 | **Duplicable use.** Recursion through the store (the package's factorial by Landin's knot) needs only an exclusive token that is parked again at each run. Concurrent callers get a persistent token; it is sound as an operation usable at once, provided a persistent entry begins with a step or an exclusive operation | `ParkKnot.lean`, `ParkPersist.lean`, `ParkPersistHeap.lean` |
 | P3 | **No new adequacy proof either.** The judgment against the operations is included in the package's weakest precondition of a closed program at a larger state interpretation, which holds the pool (`run_le_pwp`); `pwp_adequacy` does the rest | `ParkPersist.lean` |
 | P4 | **A resource that does not mention the judgment needs nothing new.** A pool in the state interpretation holds, for instance, an update at the bound of the program, which fits in no invariant; another thread withdraws and runs it (helping, with no measure) | `ParkStore.lean` |
-| P5 | **Limits.** Six restrictions are theorems: without them a program that gets stuck has a proof, or the statement is refuted. The rest are argued or open | [Parked.md](Parked.md#limits) |
+| P5 | **Limits.** Six restrictions are backed by theorems: for five, a program that gets stuck has a proof without them, or the statement is refuted. The rest are argued or open | [Parked.md](Parked.md#limits) |
 
 **A correction.** The first round's paper remark, and my plan for P3, said that a persistent
 token cannot be run at once and can be run after a step. That is not the right line. A

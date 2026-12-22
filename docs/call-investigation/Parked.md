@@ -376,8 +376,9 @@ deposited at the *end* of a step, and its token runs with no step at all.
 
 ### Restrictions that are necessary
 
-Each is a theorem: without the restriction a program that gets stuck has a proof, or the
-statement is refuted outright.
+Each is backed by a theorem. Without the restriction a program that gets stuck has a proof,
+or the statement in question is refuted; for the restriction on values the theorem derives a
+consequence that is false of contracts in general, and is not itself a refutation.
 
 | Restriction | Without it | Name |
 |---|---|---|
