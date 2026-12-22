@@ -11,82 +11,77 @@ public import Lantana.ToyMach.System.Device
 The reading of the device's part of the link; a snapshot taken after a pop that emits guarantees
 the goal of the promise made at the count before; half of the queue at the empty queue guarantees
 the goal of every promise of the device; and the power-on, after which the device runs by
-`dev_spec_era`.
+`dev_spec_era`. Every test is at a signature `S` and a knowledge `G`.
 See `docs/toymach.md`, §9. -/
 
 namespace LantanaTest.ToyMach
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana Lantana.ToyMach
-open NoStepIndex (HasRank)
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana Lantana.ToyMach Lantana.Model
 open scoped Lantana.Measure Lantana.TrProp
 
 /-- The namespace of the invariant of the events in the tests of the device. -/
-def devEventsN : Namespace := nroot.@"toyDevTest"
-
-theorem devEventsN_subset : (↑devEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+abbrev devEventsN : Namespace := nroot.@"toyDevTest"
 
 section Device
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-
-variable {g : Nat}
+variable {S : Sig} {G : S.Know} {g : Nat}
 
 /-! ## The guarantees -/
 
 /-- The device's part of the link reads, against the state interpretation, that while the era is
 live a promise `devPops` of the bytes it has emitted is registered. -/
 example (tags : OblMap Promise) (σ : State) (es : List Event) (tp : ThreadPool Expr) :
-    stateInterp σ es tp ∗ devLink g tags ⊢@{IProp GF}
+    stateInterp σ es tp ∗ devLink g tags ⊢@{S.iProp}
       ⌜σ.Live g → ∃ k, get? tags k = some (Promise.devPops (openBytes es).length)⌝ :=
   devLink_fact
 
 /-- The quarter of the bytes emitted after a pop that emits `b` gives a snapshot, which with the
 era's names guarantees the goal of the promise made at the count before the pop. -/
 example (γs : EraNames) (bs : List Nat) (b : Nat) :
-    eraName g γs ⊢@{IProp GF} outQuarter γs (bs ++ [b]) -∗
+    eraName g γs ⊢@{S.iProp} outQuarter γs (bs ++ [b]) -∗
       outQuarter γs (bs ++ [b]) ∗
-        ∃ (s : GF.I) (R : IPropAt GF s),
-          (R.1 ⊨ₜ (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal
-            (.devPops bs.length)) ∗ R.1 := by
+        ∃ R : S.iProp, S.guarAt G 0 R ((eraSpec S g).goal (.devPops bs.length)) ∗ R := by
   iintro #Hn Ho
   ihave #Hs := outShare_snap _ _ _ $$ Ho
   iframe Ho
-  iexists _, ⟨iprop(eraName g γs ∗ outSnap γs (bs ++ [b])), HasRank.fits⟩
+  iexists iprop(eraName g γs ∗ outSnap γs (bs ++ [b]))
   isplitr
   · iapply guar_outSnap_devPops
     simp
-  · dsimp only
-    iframe Hn Hs
+  · iframe Hn Hs
 
 /-- Half of the queue at the empty queue, with the era's names, guarantees the goal of every
 promise of the device. -/
 example (γs : EraNames) (m : Nat) :
-    ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ
-      (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal (.devPops m) :=
+    ⊢ S.guarAt G 0 iprop(eraName g γs ∗ queueVar γs []) ((eraSpec S g).goal (.devPops m)) :=
   guar_queueVar_devPops
 
 /-! ## The device from the power-on -/
+
+section Registry
+variable [Component (GenMap (GhostVarR (List CrashRegistry.Member))) S.Base]
+  [GhostMapIn Parent OblIds ParentMap S.Base] [GhostMapIn OblId (Promise × Parent) OblMap S.Base]
+  [Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) S.Base]
+  [Component (GenMap (GhostVarR (List Nat))) S.Base]
 
 /-- The power-on with the device's reserve, the global formula and the other threads' weakest
 preconditions assumed: the invariant on what was sent is allocated from the queue at the reset
 machine, and the device runs from the counts zero with its promise in its bill. -/
 example (i : ThreadId) (μ₁ μ₂ : Measure) :
-    inv devEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
+    (code(∃ es, eventsVar es) : S.Code).handle ↑devEventsN ⊢ toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
-        wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
+        S.wpHartAt G γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       (∀ γs γr k₂, eraPromise γr g (3 * g + 2) k₂ .secHalts μ₂ -∗
-        wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg) -∗
+        S.wpHartAt G γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg) -∗
       (∀ γr, powerVar g true -∗ CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
-        wpPower i) -∗
-      wpPower i := by
-  have hN := devEventsN_subset
+        S.wpPower G i) -∗
+      S.wpPower G i := by
   iintro #Hinv #Ht Hp Hw₁ Hw₂ Hw
   iapply wpPower_on_era i g μ₁ μ₂ deviceReserve $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   icases HE with ⟨%es₀, He'⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
@@ -96,10 +91,8 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   rw [eraMirror_reset]
   icases Hμ with ⟨-, -, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, -⟩
-  imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Ho Hsent] with #Hs
-  · iunfold sendContent
-    iexists [], [], []
-    iframe Hq Ho Hsent
+  imod Code.handle_alloc (sendContent γs γ) G ↑(sendN.@g) $$ [Hq Ho Hsent] with #Hs
+  · iapply sendContent_join $$ Hq Ho Hsent
     ipureintro
     exact ⟨rfl, List.nil_prefix⟩
   ihave #Hs : sendInv g γs γ $$ [Hs]
@@ -117,6 +110,8 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   isplitl [Hp₃]
   · iapply dev_spec_era $$ R Hs Ht Hp₃
   · iapply Hw $$ Hp Hm
+
+end Registry
 
 end Device
 
