@@ -35,7 +35,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag (flagTk isFlag)
 open Lantana.HeapLang.Flag.Budgeted (initDepth setDepth waitDepth)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The depths -/
 

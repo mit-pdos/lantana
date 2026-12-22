@@ -39,8 +39,10 @@ def mainTheorems : Array Name := #[
   `NoStepIndex.Formula.Theory.plwp_adequacy_temporal,
   `NoStepIndex.Formula.Theory.plwp_adequacy_temporal_notStuck,
   -- adequacy at a signature of HeapLang (`Lantana/HeapLang/Sig/Adequacy.lean`)
-  `Lantana.Sig.plwp_adequacy_temporal, `Lantana.Sig.plwp_adequacy_temporal_safety,
-  `Lantana.Sig.plwp_adequacy_temporal_main, `Lantana.Sig.plwp_adequacy_temporal_safety_main,
+  `Lantana.HeapLang.Sig.plwp_adequacy_temporal,
+  `Lantana.HeapLang.Sig.plwp_adequacy_temporal_safety,
+  `Lantana.HeapLang.Sig.plwp_adequacy_temporal_main,
+  `Lantana.HeapLang.Sig.plwp_adequacy_temporal_safety_main,
   -- the toy machine (`Lantana/ToyMach/System/Liveness.lean`)
   `Lantana.ToyMach.toy_theorem,
   -- the run properties of the libraries (`Lantana/HeapLang/Lib/`)

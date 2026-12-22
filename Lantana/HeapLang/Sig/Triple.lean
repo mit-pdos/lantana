@@ -41,7 +41,7 @@ triple, the printing of the triple (`delabTriple`, `delabTripleProp`) -/
 @[expose] public noncomputable section
 
 namespace Lantana
-namespace Sig
+namespace HeapLang.Sig
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula Lantana.HeapLang
 open Iris.ProgramLogic.ToVal (ofVal toVal)
 
@@ -386,7 +386,7 @@ def delabTripleProp : Delab := Code.whenNotation do
 
 end
 
-end Sig
+end HeapLang.Sig
 end Lantana
 
 end

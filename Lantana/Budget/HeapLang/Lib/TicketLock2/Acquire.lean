@@ -32,7 +32,7 @@ open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock (IntMap vLock dom_insert_succ dom_insert_same)
 open Ordinals (Ordinal)
 open Iris.ProgramLogic.ToVal (ofVal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal Iris.Std.PartialMap
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal Iris.Std.PartialMap
 
 /-! ## The depth and the costs -/
 

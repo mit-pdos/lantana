@@ -24,7 +24,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock2
 open Lantana.HeapLang.TicketLock (IntMap)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Ordinals.Ordinal
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Ordinals.Ordinal
 
 /-! ## A client -/
 

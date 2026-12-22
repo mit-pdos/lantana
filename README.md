@@ -276,14 +276,15 @@ namespace `Budgeted` of the original, has its statement.
   property that a resource guarantees, when from the initial resources the updates at what is
   known give the state interpretation, that resource and the judgments of the threads.
 - `Theory.plwp_adequacy_temporal_notStuck`: the same, and no thread is ever stuck.
-- `Sig.plwp_adequacy_temporal`: at a signature of HeapLang, every fair run from a configuration
-  satisfies the trace property that the initial resources of the run guarantee, under the model
-  update of what is known, beside the judgments of the threads.
-- `Sig.plwp_adequacy_temporal_safety`: the same, and no thread is ever stuck and a terminated
-  thread satisfies its pure postcondition.
-- `Sig.plwp_adequacy_temporal_main`: the temporal adequacy at a signature for one main thread,
-  from the resources of that thread.
-- `Sig.plwp_adequacy_temporal_safety_main`: temporal adequacy and safety for one main thread.
+- `HeapLang.Sig.plwp_adequacy_temporal`: at a signature of HeapLang, every fair run from a
+  configuration satisfies the trace property that the initial resources of the run guarantee,
+  under the model update of what is known, beside the judgments of the threads.
+- `HeapLang.Sig.plwp_adequacy_temporal_safety`: the same, and no thread is ever stuck and a
+  terminated thread satisfies its pure postcondition.
+- `HeapLang.Sig.plwp_adequacy_temporal_main`: the temporal adequacy at a signature for one main
+  thread, from the resources of that thread.
+- `HeapLang.Sig.plwp_adequacy_temporal_safety_main`: temporal adequacy and safety for one main
+  thread.
 - `ToyMach.toy_theorem`: the toy machine is never stuck, its events are always well formed, the
   primary never holds the reservation while the power is on, and in each era the secondary halts
   and every byte sent is emitted, or the power goes off.

@@ -29,7 +29,7 @@ open Lantana.HeapLang.Flag (v1)
 open Lantana.HeapLang.Examples.FlagClient (xLoc reader vUnit returnN clientRes clientPost
   rClient gClient σ0)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The programs -/
 

@@ -19,7 +19,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.ExtendedInt Lantana.HeapLang.ExtendedInt.ExtInt
 open Lantana.HeapLang.ExtendedInt.Budgeted (ltDepth)
-open scoped Lantana.Sig Lantana.HeapLang.ExtendedInt
+open scoped Lantana.HeapLang.Sig Lantana.HeapLang.ExtendedInt
 
 /-- A client that compares the finite `n` with `+∞`, both built as pairs. -/
 def ltClient : Val := hl_val(λ n, v(&ExtendedInt.lt) (#1, n) (#2, #()))

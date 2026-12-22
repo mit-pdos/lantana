@@ -13,8 +13,8 @@ public import Lantana.HeapLang.Sig.Temporal
 The forms a user writes for the words of a signature `S : Sig`: the updates, the judgment of a
 thread, the triple, the claims a user knows, the invariants and the temporal formulas. A form is
 at the signature that unification gives it or, if none, at the one `S : Sig` of the context
-(`sig%`). The notation is scoped in `Lantana.Sig`: a user's file opens it once, with
-`open scoped Lantana.Sig`. The rule and the tactic of the triple are in
+(`sig%`). The notation is scoped in `Lantana.HeapLang.Sig`: a user's file opens it once, with
+`open scoped Lantana.HeapLang.Sig`. The rule and the tactic of the triple are in
 `Lantana/HeapLang/Sig/Triple.lean`.
 
 The expression of a judgment carries its thread: `e @ i` at the mask `⊤`, `e @ i ; E`, and
@@ -74,7 +74,7 @@ named `G`, and in a proposition, at a named `G` only, it is
 @[expose] public section
 
 namespace Lantana
-namespace Sig
+namespace HeapLang.Sig
 open Iris Iris.BI NoStepIndex NoStepIndex.Formula Lantana.HeapLang
 
 /-! ## The signature of a form -/
@@ -557,7 +557,7 @@ def elabOblInv : TermElab := fun stx ety? =>
 
 end
 
-end Sig
+end HeapLang.Sig
 end Lantana
 
 end

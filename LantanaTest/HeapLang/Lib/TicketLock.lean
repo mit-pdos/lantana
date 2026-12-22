@@ -25,7 +25,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp
+open scoped Lantana.HeapLang.Sig Lantana.TrProp
 
 /-- `acquire` takes a ticket and spins on `curr`. -/
 example : acquire = hl_val(λ lnc, let next := fst(lnc); let curr := snd(lnc);

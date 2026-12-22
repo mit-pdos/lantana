@@ -28,7 +28,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag (flagTk isFlag isFlagTr flagTrSpec)
 open Ordinals (Ordinal)
 open Iris.ProgramLogic.ToVal (ofVal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The program -/
 

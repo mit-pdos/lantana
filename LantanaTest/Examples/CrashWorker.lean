@@ -21,11 +21,11 @@ open Iris.ProgramLogic (PrimStep)
 
 example : Handles level := inferInstance
 
-example : Connectives level Sig.El := inferInstance
+example : Connectives level Standard.El := inferInstance
 
 example : theory.PreservesFits := inferInstance
 
-example : StVarIn (Sig.BaseOf Core (ULift Unit)) := inferInstance
+example : StVarIn (Standard.BaseOf Core (ULift Unit)) := inferInstance
 
 /-- A crashed worker steps (to itself), so it is not stuck. -/
 example (n : Nat) : PrimStep.Reducible (Exp.work n, false) :=

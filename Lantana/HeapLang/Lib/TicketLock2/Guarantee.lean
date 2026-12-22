@@ -27,7 +27,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock (IntMap starvationFree vLock)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The trace properties -/
 

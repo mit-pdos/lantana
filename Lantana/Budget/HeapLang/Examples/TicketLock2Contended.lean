@@ -33,7 +33,7 @@ open Lantana.HeapLang.Examples.TicketLock2Client (v42 lockN someFairLock clientS
   clientSig)
 open Lantana.HeapLang.Examples.TicketLock2Client.Budgeted (MainSpec pre_of_spec)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The depths -/
 

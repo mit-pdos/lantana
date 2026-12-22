@@ -12,7 +12,7 @@ Delaborators that print the terms of a signature `S : Sig` in the notation of
 `Lantana/HeapLang/Sig/Notation.lean`, whatever spelling the rules and the tactics leave: the words
 of `S`, the level's and the theory's words at the level and the theory of `S`, and the model's
 constants under the bound and at the decoder of `S`. They are scoped with the notation, so a file
-that opens it (`open scoped Lantana.Sig`) prints in it.
+that opens it (`open scoped Lantana.HeapLang.Sig`) prints in it.
 
 A term prints as a word of `S` only if it is that word. A word applied to `S` is the word; any
 other spelling is compared, as a whole, with the word applied to `S`, at reducible and instance
@@ -26,7 +26,7 @@ the knowledge `S.known`, the hypotheses `⊥` (`noHyp`).
 | printed | terms |
 |---|---|
 | `S.iProp`, `S.Code`, `S.Know`, `S.Claim` | `iProp S.Base S.GF`, `Code S.level`, … |
-| `S.level`, `S.theory`, `S.bound`, `S.known`, `S.Base`, `S.GF` | `Sig.levelOf …`, … |
+| `S.level`, `S.theory`, `S.bound`, `S.known`, `S.Base`, `S.GF` | `Standard.levelOf …`, … |
 | the updates and the model updates, with wands | `S.fupdAt`, `fupd S.bound (S.level.dec G)` |
 | `LWP e @ G ; i ; E {{ Φ }}`, `LWP[r, g] …` | `S.lwpAt`, `S.level.glwpAt`, `glwp S.bound …` |
 | `inv N p` | `S.inv`, `Code.handle p (nclose N)`, `Code.inv p (nclose N)` |
@@ -44,7 +44,7 @@ judgment, of `inv`, of the claims, of the guarantee and of the temporal formulas
 @[expose] public section
 
 namespace Lantana
-namespace Sig
+namespace HeapLang.Sig
 open Iris Iris.BI NoStepIndex NoStepIndex.Formula Lantana.HeapLang
 
 public meta section
@@ -90,11 +90,12 @@ def sigOfWord? (w : Lean.Name) (e : Expr) : MetaM (Option Expr) := do
     if ← isTerm e (return mkApp (mkConst w) S) then return some S
   return none
 
-/-- The signature of a level: `S.level`, or a level that is `S.level` (`Sig.levelOf …`). -/
+/-- The signature of a level: `S.level`, or a level that is `S.level` (`Standard.levelOf …`). -/
 def sigOfLevel? (L : Expr) : MetaM (Option Expr) :=
   sigOfWord? ``Sig.level L
 
-/-- The signature of a theory: `S.theory`, or a theory that is `S.theory` (`Sig.theoryOf …`). -/
+/-- The signature of a theory: `S.theory`, or a theory that is `S.theory`
+(`Standard.theoryOf …`). -/
 def sigOfTheory? (T : Expr) : MetaM (Option Expr) :=
   sigOfWord? ``Sig.theory T
 
@@ -136,55 +137,55 @@ def delabSigWord (S : Expr) (w : Lean.Name) : DelabM Term := do
 
 /-! ## The types and the parts of a signature -/
 
-/-- The level of a signature, `Sig.levelOf …` when it is `S.level`: `S.level`. -/
-@[scoped delab app.Lantana.Sig.levelOf]
+/-- The level of a signature, `Standard.levelOf …` when it is `S.level`: `S.level`. -/
+@[scoped delab app.Lantana.Standard.levelOf]
 def delabLevelOf : Delab := Code.whenNotation do
   let e ← getExpr
-  guard (← appUpTo? ``levelOf `algs e).isSome
+  guard (← appUpTo? ``Standard.levelOf `algs e).isSome
   let some S ← sigOfLevel? e | failure
   delabSigWord S `level
 
-/-- The theory of a signature, `Sig.theoryOf …` when it is `S.theory`: `S.theory`. -/
-@[scoped delab app.Lantana.Sig.theoryOf]
+/-- The theory of a signature, `Standard.theoryOf …` when it is `S.theory`: `S.theory`. -/
+@[scoped delab app.Lantana.Standard.theoryOf]
 def delabTheoryOf : Delab := Code.whenNotation do
   let e ← getExpr
-  guard (← appUpTo? ``theoryOf `vals e).isSome
+  guard (← appUpTo? ``Standard.theoryOf `vals e).isSome
   let some S ← sigOfTheory? e | failure
   delabSigWord S `theory
 
-/-- The nodes of a signature, `Sig.nodesOf …` when they are `S.nodes`: `S.nodes`. -/
-@[scoped delab app.Lantana.Sig.nodesOf]
+/-- The nodes of a signature, `Standard.nodesOf …` when they are `S.nodes`: `S.nodes`. -/
+@[scoped delab app.Lantana.Standard.nodesOf]
 def delabNodesOf : Delab := Code.whenNotation do
   let e ← getExpr
-  guard (← appUpTo? ``nodesOf `N e).isSome
+  guard (← appUpTo? ``Standard.nodesOf `N e).isSome
   let some S ← sigOfWord? ``Sig.nodes e | failure
   delabSigWord S `nodes
 
-/-- The asks of a signature, `Sig.asksOf …` when they are `S.asks`: `S.asks`. -/
-@[scoped delab app.Lantana.Sig.asksOf]
+/-- The asks of a signature, `Standard.asksOf …` when they are `S.asks`: `S.asks`. -/
+@[scoped delab app.Lantana.Standard.asksOf]
 def delabAsksOf : Delab := Code.whenNotation do
   let e ← getExpr
-  guard (← appUpTo? ``asksOf `Q e).isSome
+  guard (← appUpTo? ``Standard.asksOf `Q e).isSome
   let some S ← sigOfWord? ``Sig.asks e | failure
   delabSigWord S `asks
 
-/-- The base of a signature, `Sig.BaseOf …` when it is `S.Base`: `S.Base`. -/
-@[scoped delab app.Lantana.Sig.BaseOf]
+/-- The base of a signature, `Standard.BaseOf …` when it is `S.Base`: `S.Base`. -/
+@[scoped delab app.Lantana.Standard.BaseOf]
 def delabBaseOf : Delab := Code.whenNotation do
   let e ← getExpr
-  guard (← appUpTo? ``BaseOf `Res e).isSome
+  guard (← appUpTo? ``Standard.BaseOf `Res e).isSome
   let some S ← sigOfWord? ``Sig.Base e | failure
   delabSigWord S `Base
 
-/-- The ghost constructor of a signature, `Sig.GFOf …` when it is `S.GF`, and at a carrier:
+/-- The ghost constructor of a signature, `Standard.GFOf …` when it is `S.GF`, and at a carrier:
 `S.GF`, `S.GF X`. -/
-@[scoped delab app.Lantana.Sig.GFOf]
+@[scoped delab app.Lantana.Standard.GFOf]
 def delabGFOf : Delab := Code.whenNotation do
   let e ← getExpr
-  if (← appUpTo? ``GFOf `F e).isSome then
+  if (← appUpTo? ``Standard.GFOf `F e).isSome then
     let some S ← sigOfWord? ``Sig.GF e | failure
     return ← delabSigWord S `GF
-  guard (e.isAppOf ``GFOf && (← appUpTo? ``GFOf `F e.appFn!).isSome)
+  guard (e.isAppOf ``Standard.GFOf && (← appUpTo? ``Standard.GFOf `F e.appFn!).isSome)
   let some S ← sigOfWord? ``Sig.GF e.appFn! | failure
   let F ← withAppFn (delabSigWord S `GF)
   return Syntax.mkApp F #[← withAppArg delab]
@@ -293,26 +294,26 @@ def delabUpdateWord (model : Bool) (w : Lean.Name) (S G : Expr) (path : List Nat
   delabUpdateArgs model (← delabKnowAt? S G path) k
 
 /-- The word `S.fupd E₁ E₂ P`: `|={E₁,E₂}=> P`. -/
-@[scoped delab app.Lantana.Sig.fupd]
+@[scoped delab app.Lantana.HeapLang.Sig.fupd]
 def delabSigFupd : Delab := Code.whenNotation do
   guard ((← getExpr).getAppNumArgs == 4)
   delabUpdateArgs false none 1
 
 /-- The word `S.mupd E₁ E₂ P`: `|={E₁,E₂}=>m P`. -/
-@[scoped delab app.Lantana.Sig.mupd]
+@[scoped delab app.Lantana.HeapLang.Sig.mupd]
 def delabSigMupd : Delab := Code.whenNotation do
   guard ((← getExpr).getAppNumArgs == 4)
   delabUpdateArgs true none 1
 
 /-- The word `S.fupdAt G E₁ E₂ P`: `|={E₁,E₂}=>[G] P`, `|={E₁,E₂}=> P` at what is known. -/
-@[scoped delab app.Lantana.Sig.fupdAt]
+@[scoped delab app.Lantana.HeapLang.Sig.fupdAt]
 def delabSigFupdAt : Delab := Code.whenNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 5)
   delabUpdateArgs false (← delabKnowAt? (e.getArg! 0) (e.getArg! 1) [1]) 2
 
 /-- The word `S.mupdAt G E₁ E₂ P`: `|={E₁,E₂}=>m[G] P`, `|={E₁,E₂}=>m P` at what is known. -/
-@[scoped delab app.Lantana.Sig.mupdAt]
+@[scoped delab app.Lantana.HeapLang.Sig.mupdAt]
 def delabSigMupdAt : Delab := Code.whenNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 5)
@@ -414,20 +415,20 @@ def delabLwpAt (S G : Expr) (path : List Nat) (r? : Option Nat) (k : Nat) : Dela
     (← delabKnowAt? S G path) k
 
 /-- The word `S.lwp i E e Φ`: `LWP e @ i ; E {{ Φ }}`. -/
-@[scoped delab app.Lantana.Sig.lwp]
+@[scoped delab app.Lantana.HeapLang.Sig.lwp]
 def delabSigLwp : Delab := Code.whenNotation do
   guard ((← getExpr).getAppNumArgs == 5)
   delabLwpArgs none none 1
 
 /-- The word `S.lwpAt G i E e Φ`: `LWP e @ G ; i ; E {{ Φ }}`. -/
-@[scoped delab app.Lantana.Sig.lwpAt]
+@[scoped delab app.Lantana.HeapLang.Sig.lwpAt]
 def delabSigLwpAt : Delab := Code.whenNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 6)
   delabLwpAt (e.getArg! 0) (e.getArg! 1) [1] none 2
 
 /-- The word `S.glwpAt G r g i E e Φ`: `LWP[r, g] e @ G ; i ; E {{ Φ }}`. -/
-@[scoped delab app.Lantana.Sig.glwpAt]
+@[scoped delab app.Lantana.HeapLang.Sig.glwpAt]
 def delabSigGlwpAt : Delab := Code.whenNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 8)
@@ -463,7 +464,7 @@ def delabCodeArg : Delab := do
   Code.unpackCode (← delab)
 
 /-- The word `S.inv N p`: `inv N p`. -/
-@[scoped delab app.Lantana.Sig.inv]
+@[scoped delab app.Lantana.HeapLang.Sig.inv]
 def delabSigInv : Delab := Code.whenNotation do
   guard ((← getExpr).getAppNumArgs == 3)
   `(inv $(← withNaryArg 1 delab) $(← withNaryArg 2 delabCodeArg))
@@ -549,7 +550,7 @@ def delabClaim : Delab := do
   delab
 
 /-- What is known of a claim at a signature, `S.known c`: `known(c)`. -/
-@[scoped delab app.Lantana.Sig.known]
+@[scoped delab app.Lantana.HeapLang.Sig.known]
 def delabKnown : Delab := Code.whenNotation do
   guard ((← getExpr).getAppNumArgs == 2)
   `(known($(← withNaryArg 1 delabClaim)))
@@ -589,7 +590,7 @@ def delabKnowAt : Delab := Code.whenNotation do
 
 /-- What is known of the triple claims of an expression, `S.knownTriple G E e p q`:
 `known(l{{ p }} e @ i ; E l{{ v, q }})`, `known[G](…)` at a knowledge `G`. -/
-@[scoped delab app.Lantana.Sig.knownTriple]
+@[scoped delab app.Lantana.HeapLang.Sig.knownTriple]
 def delabKnownTriple : Delab := Code.whenNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 6)
@@ -600,7 +601,7 @@ def delabKnownTriple : Delab := Code.whenNotation do
 
 /-- The code of the triple claims of an expression, `S.knownTripleCode E e p q`:
 `known(l{{ p }} e @ i ; E l{{ v, q }})`. -/
-@[scoped delab app.Lantana.Sig.knownTripleCode]
+@[scoped delab app.Lantana.HeapLang.Sig.knownTripleCode]
 def delabKnownTripleCode : Delab := Code.whenNotation do
   guard ((← getExpr).getAppNumArgs == 5)
   `(known($(← delabTripleClaim 1)))
@@ -631,13 +632,13 @@ def delabGuarAt (S G : Expr) (path : List Nat) (k : Nat) : Delab := do
   delabGuarArgs (some (← withPath delab path)) k
 
 /-- The word `S.guar s P T`: `P ⊨ₜ[s] T`. -/
-@[scoped delab app.Lantana.Sig.guar]
+@[scoped delab app.Lantana.HeapLang.Sig.guar]
 def delabSigGuar : Delab := Code.whenNotation do
   guard ((← getExpr).getAppNumArgs == 4)
   delabGuarArgs none 1
 
 /-- The word `S.guarAt G s P T`: `P ⊨ₜ[s][G] T`, `P ⊨ₜ[s] T` at what is known. -/
-@[scoped delab app.Lantana.Sig.guarAt]
+@[scoped delab app.Lantana.HeapLang.Sig.guarAt]
 def delabSigGuarAt : Delab := Code.whenNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 5)
@@ -688,27 +689,27 @@ def delabTemporalWord (w : Lean.Name) : Delab := Code.whenNotation do
   mkTemporal w (withParam w)
 
 /-- `S.alwaysI s N p`: `alwaysI s N p`. -/
-@[scoped delab app.Lantana.Sig.alwaysI]
+@[scoped delab app.Lantana.HeapLang.Sig.alwaysI]
 def delabSigAlwaysI : Delab := delabTemporalWord ``Sig.alwaysI
 
 /-- `S.alwaysIAs s N p T`: `alwaysIAs s N p T`. -/
-@[scoped delab app.Lantana.Sig.alwaysIAs]
+@[scoped delab app.Lantana.HeapLang.Sig.alwaysIAs]
 def delabSigAlwaysIAs : Delab := delabTemporalWord ``Sig.alwaysIAs
 
 /-- `S.untilI s N k q p p'`: `untilI s N k q p p'`. -/
-@[scoped delab app.Lantana.Sig.untilI]
+@[scoped delab app.Lantana.HeapLang.Sig.untilI]
 def delabSigUntilI : Delab := delabTemporalWord ``Sig.untilI
 
 /-- `S.untilIPers s N k p p'`: `untilIPers s N k p p'`. -/
-@[scoped delab app.Lantana.Sig.untilIPers]
+@[scoped delab app.Lantana.HeapLang.Sig.untilIPers]
 def delabSigUntilIPers : Delab := delabTemporalWord ``Sig.untilIPers
 
 /-- `S.finallyI s N k q p'`: `finallyI s N k q p'`. -/
-@[scoped delab app.Lantana.Sig.finallyI]
+@[scoped delab app.Lantana.HeapLang.Sig.finallyI]
 def delabSigFinallyI : Delab := delabTemporalWord ``Sig.finallyI
 
 /-- `S.oblInv N k p p'`: `Obl.inv N k p p'`. -/
-@[scoped delab app.Lantana.Sig.oblInv]
+@[scoped delab app.Lantana.HeapLang.Sig.oblInv]
 def delabSigOblInv : Delab := delabTemporalWord ``Sig.oblInv
 
 /-- The level's temporal formula `c` at the level of a signature, when it is the word `w` of the
@@ -789,7 +790,7 @@ def delabOfHasCode : Delab := Code.whenNotation do
 
 end
 
-end Sig
+end HeapLang.Sig
 end Lantana
 
 end

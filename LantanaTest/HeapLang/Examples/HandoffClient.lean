@@ -16,7 +16,7 @@ namespace LantanaTest.HeapLang.Examples.HandoffClient
 open Iris Iris.BI NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Examples.HandoffClient
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-- `main` forks the receiver, sends it the task `set x` and waits for the flag `x`. -/
 example : main = hl_val(λ _,

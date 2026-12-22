@@ -61,12 +61,11 @@ instance Core.traceIn : TraceIn Expr State Event Core := by
 end ToyMach
 
 /-- The toy's ghost state in the core of a signature's base. -/
-instance Sig.BaseOf.toyIn {Core : Type 2} [UCMRA Core] {Res : Type 2} [UCMRA Res]
-    [ToyMach.ToyIn Core] : ToyMach.ToyIn (Sig.BaseOf Core Res) :=
-  { toComponent := Sig.BaseOf.componentCore }
+instance Standard.BaseOf.toyIn {Core : Type 2} [UCMRA Core] {Res : Type 2} [UCMRA Res]
+    [ToyMach.ToyIn Core] : ToyMach.ToyIn (Standard.BaseOf Core Res) :=
+  { toComponent := Standard.BaseOf.componentCore }
 
 namespace ToyMach
-open Lantana.Sig (BaseOf ResOf nodesOf asksOf GFOf levelOf theoryOf)
 
 /-! ## The signature -/
 
@@ -93,11 +92,11 @@ structure Sig where
   bound. -/
   [omega_le : RankLe ω rank]
   /-- The algebras of the nodes beside the standard ones. -/
-  extAlgebras : Algebras (nodesOf extNodes) (asksOf Expr Val extAsks) (BaseOf Core ExtRes)
-    (GFOf Expr Val extNodes extAsks ExtGF) rank extNodes
+  extAlgebras : Algebras (Standard.nodesOf extNodes) (Standard.asksOf Expr Val extAsks)
+    (Standard.BaseOf Core ExtRes) (Standard.GFOf Expr Val extNodes extAsks ExtGF) rank extNodes
   /-- The validities of the asks beside the standard ones. -/
   extValidities : Validities
-    (levelOf Expr Val Core ExtRes ExtGF extNodes extAsks rank extAlgebras) extAsks
+    (Standard.levelOf Expr Val Core ExtRes ExtGF extNodes extAsks rank extAlgebras) extAsks
   /-- They preserve fitting. -/
   [extValidities_preservesFits : extValidities.PreservesFitsAll]
 
@@ -110,24 +109,24 @@ variable (S : Sig)
 /-! ## The whole of a signature -/
 
 /-- The nodes: the standard ones and the user's. -/
-abbrev nodes : Signature.{3} := nodesOf S.extNodes
+abbrev nodes : Signature.{3} := Standard.nodesOf S.extNodes
 
 /-- The asks: the standard ones, with the toy's live calls, and the user's. -/
-abbrev asks : Signature.{3} := asksOf Expr Val S.extAsks
+abbrev asks : Signature.{3} := Standard.asksOf Expr Val S.extAsks
 
 /-- The base: the toy's core and the user's first-order resources. -/
-abbrev Base : Type 2 := BaseOf Core S.ExtRes
+abbrev Base : Type 2 := Standard.BaseOf Core S.ExtRes
 
 /-- The ghost constructor: the standard one and the user's. -/
-abbrev GF : Type 3 → Type 3 := GFOf Expr Val S.extNodes S.extAsks S.ExtGF
+abbrev GF : Type 3 → Type 3 := Standard.GFOf Expr Val S.extNodes S.extAsks S.ExtGF
 
 /-- The level of the rank of the signature. -/
 abbrev level : Level S.nodes S.asks S.Base S.GF S.rank :=
-  levelOf Expr Val Core S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras
+  Standard.levelOf Expr Val Core S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras
 
 /-- The theory. -/
 abbrev theory : Theory S.level :=
-  theoryOf Expr Val Core S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras
+  Standard.theoryOf Expr Val Core S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras
     S.extValidities
 
 /-! ## The words -/
@@ -221,19 +220,21 @@ abbrev toySig (ExtRes : Type := Unit) [UCMRA ExtRes] (ExtRes₁ : Type 1 := ULif
     (ExtGF : Type 3 → Type 3 := fun _ => ULift Unit) [∀ X, UCMRA (ExtGF X)]
     (extNodes : Signature.{3} := Signature.none) (extAsks : Signature.{3} := Signature.none)
     (rank : Ordinal.{2} := ω) [RankLe ω rank]
-    {extAlgebras : Algebras (nodesOf extNodes) (asksOf Expr Val extAsks)
-      (BaseOf Core (ResOf ExtRes ExtRes₁ ExtRes₂)) (GFOf Expr Val extNodes extAsks ExtGF) rank
-      extNodes}
-    [AlgebrasFor extNodes (nodesOf extNodes) (asksOf Expr Val extAsks)
-      (BaseOf Core (ResOf ExtRes ExtRes₁ ExtRes₂)) (GFOf Expr Val extNodes extAsks ExtGF) rank
-      extAlgebras]
-    {extValidities : Validities (levelOf Expr Val Core (ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF
-      extNodes extAsks rank extAlgebras) extAsks}
-    [ValiditiesFor extAsks (levelOf Expr Val Core (ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF extNodes
-      extAsks rank extAlgebras) extValidities]
+    {extAlgebras : Algebras (Standard.nodesOf extNodes) (Standard.asksOf Expr Val extAsks)
+      (Standard.BaseOf Core (Standard.ResOf ExtRes ExtRes₁ ExtRes₂))
+      (Standard.GFOf Expr Val extNodes extAsks ExtGF) rank extNodes}
+    [AlgebrasFor extNodes (Standard.nodesOf extNodes) (Standard.asksOf Expr Val extAsks)
+      (Standard.BaseOf Core (Standard.ResOf ExtRes ExtRes₁ ExtRes₂))
+      (Standard.GFOf Expr Val extNodes extAsks ExtGF) rank extAlgebras]
+    {extValidities : Validities (Standard.levelOf Expr Val Core
+      (Standard.ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF extNodes extAsks rank extAlgebras) extAsks}
+    [ValiditiesFor extAsks (Standard.levelOf Expr Val Core
+      (Standard.ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF extNodes extAsks rank extAlgebras)
+      extValidities]
     [extValidities.PreservesFitsAll] :
     Sig :=
-  ⟨ResOf ExtRes ExtRes₁ ExtRes₂, ExtGF, extNodes, extAsks, rank, extAlgebras, extValidities⟩
+  ⟨Standard.ResOf ExtRes ExtRes₁ ExtRes₂, ExtGF, extNodes, extAsks, rank, extAlgebras,
+    extValidities⟩
 
 end ToyMach
 

@@ -39,7 +39,7 @@ open Lantana.HeapLang.TaskQueue (isTaskQueue taskQueueTrSpec)
 open Lantana.HeapLang.Task (knownRuns)
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap releaseProgress)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The programs -/
 

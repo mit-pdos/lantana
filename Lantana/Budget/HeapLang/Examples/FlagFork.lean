@@ -32,7 +32,7 @@ open Lantana.HeapLang.Flag (flagTk isFlag)
 open Lantana.HeapLang.Flag.Budgeted (initDepth setDepth waitDepth)
 open Ordinals (Ordinal)
 open Iris.ProgramLogic.ToVal (ofVal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The depth of `main`, which calls `init` and `wait` and forks `set`. -/
 abbrev mainDepth : Depth := Depth.above [initDepth, setDepth, waitDepth]

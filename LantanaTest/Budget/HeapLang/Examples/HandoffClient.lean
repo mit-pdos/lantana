@@ -17,7 +17,7 @@ open Iris Iris.BI NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Examples.HandoffClient
 open Lantana.HeapLang.Examples.HandoffClient.Budgeted
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 variable {S : Sig} [Component (GenMap (GhostVarR OblId)) S.Base]
 

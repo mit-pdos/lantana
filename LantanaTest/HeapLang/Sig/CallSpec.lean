@@ -31,7 +31,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag (flagTk isFlag)
 open Iris.ProgramLogic.ToVal (ofVal)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.Measure
 
 /-- `λ x, set x; wait x`. -/
 def setWait : Val := hl_val(λ x, v(&Flag.set) x; v(&Flag.wait) x)

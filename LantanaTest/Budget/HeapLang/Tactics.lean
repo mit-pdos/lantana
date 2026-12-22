@@ -482,7 +482,7 @@ end General
 
 section Signature
 
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 variable {S : Sig}
 

@@ -29,7 +29,7 @@ open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag (flagN alwaysN pointsToN flagRun)
 open Ordinals (Ordinal)
 open Iris.ProgramLogic.ToVal (ofVal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The namespace of the always of the set flag. -/
 abbrev valueN : Namespace := flagN.@"value"

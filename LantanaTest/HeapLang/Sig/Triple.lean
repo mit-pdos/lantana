@@ -34,7 +34,7 @@ At a variable signature.
 namespace LantanaTest.HeapLang.Sig.Triple
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 open Iris.ProgramLogic.ToVal (ofVal)
 
 /-! ## `lwp_start` -/

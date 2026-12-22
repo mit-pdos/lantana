@@ -69,9 +69,9 @@ instance Core.traceIn : TraceIn Exp State Empty (Core Idx) := by
 end HeapLang
 
 /-- The thread map of the core of a signature's base. -/
-instance Sig.BaseOf.threadMapIn {Core : Type 2} [UCMRA Core] {Res : Type 2} [UCMRA Res]
-    [ThreadMapIn Core] : ThreadMapIn (Sig.BaseOf Core Res) :=
-  { toComponent := Sig.BaseOf.componentCore }
+instance Standard.BaseOf.threadMapIn {Core : Type 2} [UCMRA Core] {Res : Type 2} [UCMRA Res]
+    [ThreadMapIn Core] : ThreadMapIn (Standard.BaseOf Core Res) :=
+  { toComponent := Standard.BaseOf.componentCore }
 
 /-! ## The signature -/
 
@@ -79,7 +79,7 @@ instance Sig.BaseOf.threadMapIn {Core : Type 2} [UCMRA Core] {Res : Type 2} [UCM
 resources, ghost constructor, nodes and asks beside the standard ones, with the algebras of the
 nodes and the validities of the asks, and the rank of the formulas, at least `ω`. The resources
 are in `Type 2`, the universe of the base; `heapSig` takes them by universe with no lift. -/
-structure Sig where
+structure HeapLang.Sig where
   /-- The indices of the fair choices of the program. -/
   Idx : Type
   /-- The fair choices. -/
@@ -102,12 +102,12 @@ structure Sig where
   bound. -/
   [omega_le : RankLe ω rank]
   /-- The algebras of the nodes beside the standard ones. -/
-  extAlgebras : Algebras (Sig.nodesOf extNodes) (Sig.asksOf Exp Val extAsks)
-    (Sig.BaseOf (HeapLang.Core Idx) ExtRes) (Sig.GFOf Exp Val extNodes extAsks ExtGF) rank
+  extAlgebras : Algebras (Standard.nodesOf extNodes) (Standard.asksOf Exp Val extAsks)
+    (Standard.BaseOf (HeapLang.Core Idx) ExtRes) (Standard.GFOf Exp Val extNodes extAsks ExtGF) rank
     extNodes
   /-- The validities of the asks beside the standard ones. -/
   extValidities : Validities
-    (Sig.levelOf Exp Val (HeapLang.Core Idx) ExtRes ExtGF extNodes extAsks rank extAlgebras)
+    (Standard.levelOf Exp Val (HeapLang.Core Idx) ExtRes ExtGF extNodes extAsks rank extAlgebras)
     extAsks
   /-- They preserve fitting. -/
   [extValidities_preservesFits : extValidities.PreservesFitsAll]
@@ -115,31 +115,31 @@ structure Sig where
 attribute [instance] Sig.fairChoices Sig.instUCMRAExtRes Sig.instUCMRAExtGF Sig.omega_le
   Sig.extValidities_preservesFits
 
-namespace Sig
+namespace HeapLang.Sig
 variable (S : Sig)
 
 /-! ## The whole of a signature -/
 
 /-- The nodes: the standard ones and the user's. -/
-abbrev nodes : Signature.{3} := nodesOf S.extNodes
+abbrev nodes : Signature.{3} := Standard.nodesOf S.extNodes
 
 /-- The asks: the standard ones, with HeapLang's live calls, and the user's. -/
-abbrev asks : Signature.{3} := asksOf Exp Val S.extAsks
+abbrev asks : Signature.{3} := Standard.asksOf Exp Val S.extAsks
 
 /-- The base: HeapLang's core and the user's first-order resources. -/
-abbrev Base : Type 2 := BaseOf (HeapLang.Core S.Idx) S.ExtRes
+abbrev Base : Type 2 := Standard.BaseOf (HeapLang.Core S.Idx) S.ExtRes
 
 /-- The ghost constructor: the standard one and the user's. -/
-abbrev GF : Type 3 → Type 3 := GFOf Exp Val S.extNodes S.extAsks S.ExtGF
+abbrev GF : Type 3 → Type 3 := Standard.GFOf Exp Val S.extNodes S.extAsks S.ExtGF
 
 /-- The level of the rank of the signature. -/
 abbrev level : Level S.nodes S.asks S.Base S.GF S.rank :=
-  levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+  Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
     S.extAlgebras
 
 /-- The theory. -/
 abbrev theory : Theory S.level :=
-  theoryOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+  Standard.theoryOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
     S.extAlgebras S.extValidities
 
 /-! ## The words -/
@@ -226,7 +226,7 @@ precondition asks (`fits_plwp`). -/
 theorem lProgramRank : LProgramRank S.Base S.GF Exp State Empty Val (Rank.succ S.rank) :=
   heapLangLProgramRank.mono (Rank.zero_le _)
 
-end Sig
+end HeapLang.Sig
 
 end Lantana
 

@@ -31,7 +31,7 @@ namespace Lantana.HeapLang.Queue.Budgeted
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-! ## The depths -/
 

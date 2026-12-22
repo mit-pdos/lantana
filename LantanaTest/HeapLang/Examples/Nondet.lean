@@ -19,7 +19,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Examples.Nondet
 open Lantana.HeapLang.Flag (flagTk isFlag)
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-- `nondet` forks `nest` on the flag it creates and waits for it. -/
 example : nondet = hl_val(λ _,

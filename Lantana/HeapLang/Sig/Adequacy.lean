@@ -38,7 +38,7 @@ open Lantana.Formula Lantana.Model Lantana.HeapLang
 open Ordinals (Ordinal)
 open scoped Lantana.TrProp
 
-namespace Sig
+namespace HeapLang.Sig
 variable {S : Sig}
 
 /-! ## The initial resources -/
@@ -94,7 +94,7 @@ private theorem initial_core (es : List Empty) :
     Initial S.bound (iprop(ownBaseIn (modelInit S.Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗
       (heapInterp (∅ : HeapF (Option Val)) ∗ threadMapAuth tp ∗
         [∗list] j ↦ e ∈ tp, threadExpr j [] e)) : S.iProp) := by
-  refine BaseOf.initial S.bound (c := (heapInit (∅ : HeapF (Option Val)) []
+  refine Standard.BaseOf.initial S.bound (c := (heapInit (∅ : HeapF (Option Val)) []
     (threadMapInit tp, modelInit S.Idx 0, traceInit (σ, tp, es)) : HeapLang.Core S.Idx))
     (heapInit_valid _ _ ⟨threadMapInit_valid tp, modelInit_valid _ 0, traceInit_valid _⟩) ?_
   unfold heapInit
@@ -304,7 +304,7 @@ theorem terminate_finally {G : S.Know} (i : ThreadId) (E : NSet Name) (v : Val) 
   imodintro
   iframe HT Hdone
 
-end Sig
+end HeapLang.Sig
 
 end Lantana
 

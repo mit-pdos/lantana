@@ -24,7 +24,7 @@ of `G`, the fancy one (`Sig.glwp_fupd`, `Sig.fupd_glwp`) and the model one (`Sig
 @[expose] public noncomputable section
 
 namespace Lantana
-namespace Sig
+namespace HeapLang.Sig
 open Iris Iris.BI NoStepIndex Lantana.HeapLang
 
 variable {S : Sig} {G : S.Know} {r g : LConf S.Base S.GF Exp Val → S.iProp} {i : ThreadId}
@@ -60,7 +60,7 @@ theorem glwp_mupd :
 theorem mupd_glwp : S.mupdAt G E E (S.glwpAt G r g i E e Φ) ⊢ S.glwpAt G r g i E e Φ :=
   Lantana.mupd_glwp
 
-end Sig
+end HeapLang.Sig
 end Lantana
 
 end

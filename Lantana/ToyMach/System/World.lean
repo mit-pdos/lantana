@@ -51,7 +51,7 @@ private theorem initial (S : Sig) (st : HistEntry Expr State Event) :
     Initial (U := Form S.nodes S.asks) S.bound
       (iprop(ownBaseIn (modelInit Idx 0) ∗ ownBaseIn (traceInit st) ∗ ownBaseIn toyInit) :
         S.iProp) :=
-  Sig.BaseOf.initial S.bound (c := ((toyInit, modelInit Idx 0, traceInit st) : Core))
+  Standard.BaseOf.initial S.bound (c := ((toyInit, modelInit Idx 0, traceInit st) : Core))
     (by exact ⟨toyInit_valid, modelInit_valid Idx 0, traceInit_valid st⟩)
     ((ownOf_pair _ _).1.trans ((sep_mono_right (ownOf_pair _ _).1).trans
       (sep_comm.1.trans sep_assoc.1)))

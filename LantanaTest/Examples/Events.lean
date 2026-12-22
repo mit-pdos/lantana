@@ -20,7 +20,7 @@ open NoStepIndex NoStepIndex.Formula Lantana Lantana.Events
 
 example : Handles level := inferInstance
 
-example : Connectives level Sig.El := inferInstance
+example : Connectives level Standard.El := inferInstance
 
 example : theory.PreservesFits := inferInstance
 

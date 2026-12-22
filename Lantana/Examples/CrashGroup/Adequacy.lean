@@ -184,8 +184,8 @@ end Init
 
 /-- The list of the facts in a base of the standard core, in its core. -/
 instance FactsIn.baseOf {Core Res : Type 2} [UCMRA Core] [UCMRA Res] [FactsIn Core] :
-    FactsIn (Sig.BaseOf Core Res) :=
-  { toComponent := Sig.BaseOf.componentCore }
+    FactsIn (Standard.BaseOf Core Res) :=
+  { toComponent := Standard.BaseOf.componentCore }
 
 /-- The core of the closed base: the list of the facts, the cells of the model, with no fairness
 assumption, and those of the trace layer of the language. -/
@@ -206,18 +206,18 @@ instance Core.traceIn : TraceIn Exp St Empty Core := by unfold Core; infer_insta
 /-- The user's resources of the closed base: the four cells of the group's registry, the record
 of the members, the children's records, the promises' records and the log, all in `Type`. -/
 abbrev Res : Type 2 :=
-  Sig.ResOf (GenMap (GhostVarR (List Member)) × GenMap (GhostMapR Parent OblIds ParentMap) ×
+  Standard.ResOf (GenMap (GhostVarR (List Member)) × GenMap (GhostMapR Parent OblIds ParentMap) ×
     GenMap (GhostMapR OblId (Tag × Parent) OblMap) × GenMap (MonoList (DiscreteO (OblId × Tag))))
     (ULift Unit) (ULift Unit)
 
 /-- The level of the closed world: the standard core at `Core` and `Res`, with no ghost
 constructor, node or ask added, at the rank `ω`. -/
 abbrev level :=
-  Sig.levelOf Exp Unit Core Res (fun _ => ULift Unit) .none .none ω .none
+  Standard.levelOf Exp Unit Core Res (fun _ => ULift Unit) .none .none ω .none
 
 /-- The theory of the closed world: the standard validities, with none added. -/
 abbrev theory : Theory level :=
-  Sig.theoryOf Exp Unit Core Res (fun _ => ULift Unit) .none .none ω .none .none
+  Standard.theoryOf Exp Unit Core Res (fun _ => ULift Unit) .none .none ω .none .none
 
 /-- The initial element of the closed base, the whole authority of the empty list of the facts
 beside the initial element of the cells of the model and of the trace layer, and the unit of the
@@ -225,8 +225,8 @@ user's resources, is initial under every bound, with the user's resource the lis
 private theorem initial {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3}
     [InvIn GF U] (β : Bound Ordinal.{2}) (st : HistEntry Exp St Empty) :
     Initial (U := U) β (iprop(ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗
-      factsAuth []) : iProp (Sig.BaseOf Core Res) GF) :=
-  Sig.BaseOf.initial β
+      factsAuth []) : iProp (Standard.BaseOf Core Res) GF) :=
+  Standard.BaseOf.initial β
     (c := ((MonoList.auth (.own 1) (([] : List Fact).map DiscreteO.mk), modelInit Empty 0,
       traceInit st) : Core))
     (by exact ⟨monoListAt_init_valid [], modelInit_valid Empty 0, traceInit_valid st⟩)

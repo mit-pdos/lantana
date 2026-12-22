@@ -20,7 +20,7 @@ open Lantana.HeapLang.Queue (QueueName)
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
 open Lantana.HeapLang.Examples.TaskQueueClient
 open Lantana.HeapLang.Examples.TaskQueueClient.Budgeted
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]

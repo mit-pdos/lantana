@@ -27,7 +27,7 @@ open Lantana.HeapLang.TicketLockMono
 open Lantana.HeapLang.TicketLock (IntMap TicketInfo vLock init acquire release delete lockToken
   starvationFree)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp
+open scoped Lantana.HeapLang.Sig Lantana.TrProp
 
 /-- The ghost names extend those of `TicketLock`, whose ghost state is reused through the
 coercion. -/

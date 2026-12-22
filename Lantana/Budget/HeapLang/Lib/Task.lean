@@ -28,7 +28,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Iris.ProgramLogic.Language.Notation
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.Measure
 
 variable {S : Sig}
 

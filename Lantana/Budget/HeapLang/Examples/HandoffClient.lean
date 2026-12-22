@@ -41,7 +41,7 @@ open Lantana.HeapLang.Handoff (isHandoff)
 open Lantana.HeapLang.Handoff.Budgeted (sendDepth receiveDepth)
 open Lantana.HeapLang.Task (isTask)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The depth of `main`, which forks `receive` and calls `init`, `send` and `wait`. -/
 abbrev mainDepth : Depth := Depth.above [receiveDepth, initDepth, sendDepth, waitDepth]

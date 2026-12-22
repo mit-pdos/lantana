@@ -20,7 +20,7 @@ namespace LantanaTest.Budget.HeapLang.Lib.FlagSpec
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag.Budgeted (setDepth waitDepth)
-open scoped Lantana.Sig Lantana.TrProp
+open scoped Lantana.HeapLang.Sig Lantana.TrProp
 
 /-- A client that calls `set` and returns its result. -/
 def setClient : Val := hl_val(λ x, let v := v(&Flag.set) x; v)

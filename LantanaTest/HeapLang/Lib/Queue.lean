@@ -27,7 +27,7 @@ open Lantana.HeapLang.Queue
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap vLock releaseProgress nextMonotone
   starvationFree releaseProgress_starvationFree)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The programs -/
 

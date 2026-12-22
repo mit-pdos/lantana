@@ -29,7 +29,7 @@ open Lantana.HeapLang.Queue (QueueName isQueue queueTrSpec dequeueRes)
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
 open Lantana.HeapLang.Task (isTask taskCode)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The programs -/
 

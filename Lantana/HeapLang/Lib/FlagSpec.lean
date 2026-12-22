@@ -24,7 +24,7 @@ namespace Lantana.HeapLang
 open Iris Iris.BI NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- A flag at the signature `S`: the handle `isFlag l k ℓ` of the flag at `l` on the obligation
 `k` of the witness layer `ℓ`, persistent, and the setter's token `flagTk l k`; the handle

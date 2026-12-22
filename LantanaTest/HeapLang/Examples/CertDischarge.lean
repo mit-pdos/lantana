@@ -19,7 +19,7 @@ namespace LantanaTest.HeapLang.Examples.CertDischarge
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Examples.CertDischarge
-open scoped Lantana.Sig Lantana.TrProp
+open scoped Lantana.HeapLang.Sig Lantana.TrProp
 
 /-- `main` stores `1`, then `2`, into its first argument. -/
 example : main = hl_val(λ x y, x ← #1; x ← #2; #()) := rfl

@@ -25,7 +25,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock2
 open Lantana.HeapLang.TicketLock (IntMap starvationFree vLock)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- `release` increments the ticket being served. -/
 example : release = hl_val(λ lnc, let curr := snd(lnc); curr ← !curr + #1) := rfl
