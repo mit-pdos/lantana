@@ -9,6 +9,8 @@ public import Lantana.HeapLang.Examples.Coin
 public import Lantana.HeapLang.Examples.FlagClient
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.FlagStableClient
+public import Lantana.HeapLang.Examples.HandoffClient
+public import Lantana.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.TicketLock2Client
 public import Lantana.HeapLang.Examples.TicketLock2Contended

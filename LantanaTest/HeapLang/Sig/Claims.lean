@@ -29,7 +29,8 @@ heap step is its law (`glwp_load`, `glwp_store`, `glwp_xchg`, `glwp_alloc`) appl
 * A loop known by coinduction at one claim (`Sig.known_cofix_pure_step_triple`), paid from the
   empty bill.
 * The consequence, and what is known taken as an assumption at a generated knowledge.
-* The hand-off's stored task: its claim, the code of a task, its meaning, and its invariant. -/
+* Claims under binders at layers and measures (the shape of a stored task): the code, its meaning
+  and its invariant. -/
 
 @[expose] public noncomputable section
 
@@ -341,49 +342,40 @@ example (G : S.Know) [S.Generated G] (n : Int) (D : OblIds) :
   iintro H
   iexact H
 
-/-! ## The hand-off's stored task -/
+/-! ## Claims under binders at layers and measures
 
-/-- The precondition of a run of the task that discharges `K` with `μ` units of fuel at `ℓt`, from
-the parent `p` of `K` with the children `K'`, by the thread `i` of the bill `B`. -/
-abbrev runPre (ℓt : Layer) (μ : Measure) (K B : OblIds) (p : Parent) (K' : OblIds)
-    (i : ThreadId) : S.Code :=
-  code(thKids i B ∗ thCarriers i B ∗ ([∗set] g ∈ B, Obl.fuel g ℓt μ) ∗ Par.kids p K' ∗
-    ⌜K ⊆ K'⌝)
-
-/-- The postcondition of the run: the bill back, and `K` discharged from the children of `p`. -/
-abbrev runPost (K B : OblIds) (p : Parent) (K' : OblIds) (i : ThreadId) (_ : Val) : S.Code :=
-  code(thKids i B ∗ thCarriers i B ∗ Par.kids p (K' \ K))
-
-/-- The claim of a run of the task `f a` at the context `C`. -/
-abbrev taskClaim (C : List ECtxItem) (ℓt : Layer) (μ : Measure) (f a : Val) (K B : OblIds)
-    (p : Parent) (K' : OblIds) : S.Claim :=
-  S.tripleClaim C ⊤ hl(v(&f) v(&a)) (runPre ℓt μ K B p K') (runPost K B p K')
-
-/-- A task below the layer `ℓ`, as the code of its known claims at every context. -/
-abbrev isTask (ℓ : Layer) (f a : Val) (K : OblIds) : S.Code :=
-  code(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∗ ∃ μ : Measure, ∀ B : OblIds, ∀ p : Parent, ∀ K' : OblIds,
-    S.knownTripleCode ⊤ hl(v(&f) v(&a)) (runPre ℓt μ K B p K') (runPost K B p K'))
+The shape of a stored task (`Lantana.HeapLang.Task`): the calls of `f a`, paid by `μ` units of
+fuel at a layer `ℓt` below `ℓ` for each obligation of every bill. -/
 
 /-- The precondition has a code: it reads the same at every knowledge. -/
-example (ℓt : Layer) (μ : Measure) (K B : OblIds) (p : Parent) (K' : OblIds) (i : ThreadId) :
-    HasCode S.level iprop(thKids i B ∗ thCarriers i B ∗ ([∗set] g ∈ B, Obl.fuel g ℓt μ) ∗
+example (ℓt : Layer) (μ : Measure) (K D : OblIds) (p : Parent) (K' : OblIds) (i : ThreadId) :
+    HasCode S.level iprop(thKids i D ∗ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓt μ) ∗
       Par.kids p K' ∗ ⌜K ⊆ K'⌝) :=
   inferInstance
 
-/-- The task means its known claims at every context, at every knowledge. -/
-example (ℓ : Layer) (f a : Val) (K : OblIds) :
-    (isTask ℓ f a K : S.Code).Means fun G => iprop(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∗ ∃ μ : Measure,
-      ∀ (B : OblIds) (p : Parent) (K' : OblIds),
-        ∀ C : List ECtxItem, G (taskClaim C ℓt μ f a K B p K')) :=
+/-- The precondition of a call by the thread `i` of the bill `D`. -/
+abbrev callPre (ℓt : Layer) (μ : Measure) (D : OblIds) (i : ThreadId) : S.Code :=
+  code(thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓt μ))
+
+/-- The calls of `f a` below the layer `ℓ`, at every bill, as a code. -/
+abbrev callsBelow (ℓ : Layer) (f a : Val) : S.Code :=
+  code(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∗ ∃ μ : Measure, ∀ D : OblIds,
+    S.knownTripleCode ⊤ hl(v(&f) v(&a)) (callPre ℓt μ D) fun i _ => code(thCarriers i D))
+
+/-- The code means the claims at every context, at every knowledge. -/
+example (ℓ : Layer) (f a : Val) :
+    (callsBelow ℓ f a : S.Code).Means fun G => iprop(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∗ ∃ μ : Measure,
+      ∀ (D : OblIds) (C : List ECtxItem),
+        G (S.tripleClaim C ⊤ hl(v(&f) v(&a)) (callPre ℓt μ D) fun i _ => code(thCarriers i D))) :=
   inferInstance
 
-/-- A task is stored in an invariant from its claims, known at every context. -/
-example (N : Namespace) (ℓ ℓt : Layer) (hℓ : ℓt < ℓ) (μ : Measure) (f a : Val) (K : OblIds) :
-    (∀ (B : OblIds) (p : Parent) (K' : OblIds),
-        S.knownTriple S.known ⊤ hl(v(&f) v(&a)) (runPre ℓt μ K B p K') (runPost K B p K')) ⊢
-      S.fupd ⊤ ⊤ (S.inv N (isTask ℓ f a K)) := by
+/-- An invariant stores the code from the claims, known at every context. -/
+example (N : Namespace) (ℓ ℓt : Layer) (hℓ : ℓt < ℓ) (μ : Measure) (f a : Val) :
+    (∀ D : OblIds,
+        S.knownTriple S.known ⊤ hl(v(&f) v(&a)) (callPre ℓt μ D) fun i _ => code(thCarriers i D)) ⊢
+      S.fupd ⊤ ⊤ (S.inv N (callsBelow ℓ f a)) := by
   iintro H
-  iapply Sig.inv_alloc N (isTask ℓ f a K)
+  iapply Sig.inv_alloc N (callsBelow ℓ f a)
   iexists ℓt
   isplitr
   · ipureintro
