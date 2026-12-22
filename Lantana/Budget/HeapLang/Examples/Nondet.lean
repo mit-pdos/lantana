@@ -75,9 +75,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (D : OblIds) (x : Loc) (n : Int) (k
     iintro ⟨HD, HB, HK, %hk, Hkk, Htk, #Hflag⟩ HΦ
     imod Budget.enter $$ HB with HGas
     unfold nest
-    gas_pures
-    rw [decide_eq_true (by omega : n ≤ 0)]
-    gas_pures
+    gas_pures [(by omega : n ≤ 0)]
     gas_unit HB : setDepth
     iapply Sig.glwp_mupd
     lwp_apply Flag.Budgeted.set_spec L i D x k _ (.thread i) D $$ [$HD $HB $HK $Hkk $Htk $Hflag]
@@ -95,10 +93,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (D : OblIds) (x : Loc) (n : Int) (k
     iintro ⟨HD, HB, HK, %hk, Hkk, Htk, #Hflag⟩ HΦ
     imod Budget.enter $$ HB with HGas
     unfold nest
-    gas_pures
-    -- The recursive call of the body is `nest` again, which `IH` names.
-    rw [← nest.eq_1, decide_eq_false (by omega : ¬ n ≤ 0)]
-    gas_pures
+    gas_pures [(by omega : ¬ n ≤ 0)]
     gas_unit HB : initDepth
     lwp_apply Flag.Budgeted.init_thread_spec L i D (m : Layer) nestFlagDepth D $$ [$HD $HB $HK]
       with %y %k₀ ⟨HT, HD, %hk₀, HK, Hkk₀, HBk, Htk₀, #Hflag₀⟩
@@ -107,8 +102,6 @@ theorem nest_spec (L : Layer) (i : ThreadId) (D : OblIds) (x : Loc) (n : Int) (k
     imod Budget.pay (.seq (.call nestDepth) (.call nestForkDepth)) ⟨by depth_lt, by depth_lt⟩
       $$ HBk with HBk
     icases (Budget.paid_seq _ _).1 $$ HBk with ⟨HBk, HUk⟩
-    ihave HBk := (Budget.paid_call _).1 $$ HBk
-    ihave HUk := (Budget.paid_call _).1 $$ HUk
     imod Budget.enter $$ HBk with HGk
     gas_pures
     have hsub : ({k₀} : OblIds) ⊆ D.insert k₀ := fun z hz => by
@@ -166,10 +159,7 @@ theorem nondet_spec (L : Layer) (h : ω ≤ L) (i : ThreadId) (D : OblIds)
   iintro ⟨HD, HB, HK⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold nondet
-  gas_pures
-  gas_fuel HF1
-  ihave Hpre := stepPre_nil i D $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  gas_choose glwp_chooseNat hi with %n
   have hnL : ((n : Int).toNat : Layer) < L :=
     Ordinal.lt_of_lt_of_le (Ordinal.ofNat_lt_omega _) h
   have hnL' : ((n : Int).toNat : Layer) ≤ L := Ordinal.le_of_lt hnL

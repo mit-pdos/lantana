@@ -71,11 +71,8 @@ theorem waitZero_spec (L : Layer) (i : ThreadId) (D : OblIds) (f : S.Idx) (e : N
     imodintro
     iintro HGas Hc HT HD HΦ
     unfold waitZero
-    gas_pures
-    gas_fuel HF1
-    ihave Hpre := stepPre_nil i D $$ HD HF1
-    lwp_apply glwp_chooseNat_fair (k := k) hi hf $$ [$Hpre $Hc $Hw] with
-      %n ⟨HT, ⟨HD, -⟩, (⟨%hn, Hc⟩ | ⟨%hn, Hc, Hcr⟩)⟩
+    gas_choose glwp_chooseNat_fair (k := k) hi hf $$ [$Hc $Hw] with
+      %n (⟨%hn, Hc⟩ | ⟨%hn, Hc, Hcr⟩)
     · obtain rfl : n = 0 := (hg n).1 hn
       gas_pures
       lwp_value
@@ -84,9 +81,7 @@ theorem waitZero_spec (L : Layer) (i : ThreadId) (D : OblIds) (f : S.Idx) (e : N
       iframe HT HD Hc
     · imod IH $$ Hcr with HP
       have hn0 : n ≠ 0 := mt (hg n).2 hn
-      gas_step
-      rw [show (hl_val(#(n : Int)) == hl_val(#0)) = false by simp [hn0]]
-      gas_step
+      gas_pures [hn0]
       iapply HP $$ Hc HT HD HΦ
   iapply HP $$ Hc HT HD HΦ
 

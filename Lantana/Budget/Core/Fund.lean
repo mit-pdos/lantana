@@ -15,13 +15,14 @@ in fuel of the layer `L`, which is above the obligations that the code waits for
 turns the unit into `Budget.paid D L κ` for any cost `κ` whose calls are of lower depths.
 `Budget.fund D L μ` is the measure `μ` at the layer, and `Budget.seed D ℓ` is what new
 obligations of the layer `ℓ` carry.  All four are fuel of obligations and have the rank zero, so
-an invariant holds them.
+an invariant holds them.  The proof mode takes one form of a fund for another form of the same
+fund, the fuel of each obligation of the bill included (`Budget.IsFund`).
 See `docs/budget.md`, §5.
 
 ## Main statements
-`Budget.fund`, `Budget.unit`, `Budget.paid`, `Budget.seed`, `Budget.pay`, `Budget.fund_adopt`,
-`Budget.seed_fund`, `Budget.fund_wait_ind`, `Budget.fund_fair_ind`, `Budget.unit_fork`,
-`Budget.new_paid` -/
+`Budget.fund`, `Budget.unit`, `Budget.paid`, `Budget.seed`, `Budget.IsFund`, `Budget.pay`,
+`Budget.fund_adopt`, `Budget.seed_fund`, `Budget.fund_wait_ind`, `Budget.fund_fair_ind`,
+`Budget.unit_fork`, `Budget.new_paid` -/
 
 @[expose] public noncomputable section
 
@@ -65,6 +66,138 @@ def seed (D : OblIds) (ℓ : Layer) : iProp B GF := fund D ℓ 1
 /-- A seed is a fund, of the rank zero. -/
 instance seed_hasRank (D : OblIds) (ℓ : Layer) : HasRank (seed D ℓ : iProp B GF) Rank.zero := by
   unfold seed; infer_instance
+
+/-! ## The forms of a fund in the proof mode -/
+
+/-- `P` is the fund `fund D L μ`, its measure `μ` in the form that the other forms of the fund give
+it up to instances (`d.unit` for a unit and a paid call, `1` for a seed, `↑n` for paid steps).
+The proof mode takes one form of a fund for another, as it takes a proposition for itself: an
+instance of `FromAssumption` and one of `Frame` for each form of the goal (`fromAssumption_unit`,
+`frame_unit`, …) ask the hypothesis to be the same fund. The instances of `IsFund` do not index the
+measure (`no_index`): they match it up to instances, as `↑1` and `1`. -/
+@[ipm_class]
+class IsFund (P : iProp B GF) (D : OblIds) (L : Layer) (μ : uncheckedInParam Measure) :
+    Prop where
+  /-- `P` is the fund. -/
+  fund_iff : P ⊣⊢ fund D L μ
+
+/-- A fund is itself. -/
+instance fund_isFund (D : OblIds) (L : Layer) (μ : Measure) :
+    IsFund (fund D L μ : iProp B GF) D L μ := ⟨.rfl⟩
+
+/-- The fuel `μ` of each obligation of `D` is the fund that it defines. -/
+instance bigSepS_fuel_isFund (D : OblIds) (L : Layer) (μ : Measure) :
+    IsFund (iprop([∗set] k ∈ D, Obl.fuel k L μ) : iProp B GF) D L μ := ⟨.rfl⟩
+
+/-- A unit is the fund of its unit measure. -/
+instance unit_isFund (D : OblIds) (L : Layer) (d : Depth) :
+    IsFund (unit D L d : iProp B GF) D L (no_index d.unit) := ⟨.rfl⟩
+
+/-- A paid cost is the fund of its measure, for a cost whose measure has no other form. -/
+instance (priority := low) paid_isFund (D : OblIds) (L : Layer) (κ : Cost) :
+    IsFund (paid D L κ : iProp B GF) D L (no_index κ.measure) := ⟨.rfl⟩
+
+/-- Paid steps are the fund of their number. -/
+instance paid_steps_isFund (D : OblIds) (L : Layer) (n : Nat) :
+    IsFund (paid D L (.steps n) : iProp B GF) D L (no_index (n : Measure)) := ⟨.rfl⟩
+
+/-- A paid `.large` is the fund of the measure `ℵ`. -/
+instance paid_large_isFund (D : OblIds) (L : Layer) :
+    IsFund (paid D L .large : iProp B GF) D L (no_index ℵ) := ⟨.rfl⟩
+
+/-- A paid call is the unit of its depth. -/
+instance paid_call_isFund (D : OblIds) (L : Layer) (d : Depth) :
+    IsFund (paid D L (.call d) : iProp B GF) D L (no_index d.unit) := ⟨.rfl⟩
+
+/-- A seed is the fund of one unit of fuel. -/
+instance seed_isFund (D : OblIds) (ℓ : Layer) :
+    IsFund (seed D ℓ : iProp B GF) D ℓ (no_index 1) := ⟨.rfl⟩
+
+/-- A form of a fund is taken for another form of the same fund. -/
+theorem IsFund.fromAssumption {p : Bool} {P Q : iProp B GF} {D : OblIds} {L : Layer}
+    {μ : Measure} (hP : IsFund P D L μ) (hQ : IsFund Q D L μ) : FromAssumption p .in P Q :=
+  ⟨intuitionisticallyIf_elim.trans (hP.fund_iff.1.trans hQ.fund_iff.2)⟩
+
+/-- A form of a fund frames another form of the same fund. -/
+theorem IsFund.frame {p : Bool} {R P : iProp B GF} {D : OblIds} {L : Layer} {μ : Measure}
+    (hR : IsFund R D L μ) (hP : IsFund P D L μ) : Frame p R P emp :=
+  ⟨sep_emp.1.trans (intuitionisticallyIf_elim.trans (hR.fund_iff.1.trans hP.fund_iff.2))⟩
+
+section
+
+-- `P` of `FromAssumption p .in P Q` is an input, which the check of the order of synthesis takes
+-- for an output, and the measure that the first premise of `fromAssumption_paid` finds is an
+-- input of the second, which it does not see.
+set_option synthInstance.checkSynthOrder false
+
+/-- A fund is another form of it. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_fund (p : Bool) (P : iProp B GF) (D : OblIds)
+    (L : Layer) (μ : Measure) [hP : IsFund P D L μ] : FromAssumption p .in P (fund D L μ) :=
+  hP.fromAssumption (fund_isFund D L μ)
+
+/-- The fuel of each obligation of a bill is another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_bigSepS_fuel (p : Bool) (P : iProp B GF)
+    (D : OblIds) (L : Layer) (μ : Measure) [hP : IsFund P D L μ] :
+    FromAssumption p .in P iprop([∗set] k ∈ D, Obl.fuel k L μ) :=
+  hP.fromAssumption (bigSepS_fuel_isFund D L μ)
+
+/-- A unit is another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_unit (p : Bool) (P : iProp B GF) (D : OblIds)
+    (L : Layer) (d : Depth) [hP : IsFund P D L d.unit] : FromAssumption p .in P (unit D L d) :=
+  hP.fromAssumption (unit_isFund D L d)
+
+/-- A paid cost is another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_paid (p : Bool) (P : iProp B GF) (D : OblIds)
+    (L : Layer) (κ : Cost) {μ : Measure} [hQ : IsFund (paid D L κ : iProp B GF) D L μ]
+    [hP : IsFund P D L μ] : FromAssumption p .in P (paid D L κ) :=
+  hP.fromAssumption hQ
+
+/-- A seed is another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_seed (p : Bool) (P : iProp B GF) (D : OblIds)
+    (ℓ : Layer) [hP : IsFund P D ℓ 1] : FromAssumption p .in P (seed D ℓ) :=
+  hP.fromAssumption (seed_isFund D ℓ)
+
+end
+
+/-- A fund is framed by another form of it. -/
+@[ipm_backtrack]
+instance (priority := low) frame_fund (p : Bool) (R : iProp B GF) (D : OblIds) (L : Layer)
+    (μ : Measure) [hR : IsFund R D L μ] : Frame p R (fund D L μ) emp :=
+  hR.frame (fund_isFund D L μ)
+
+/-- The fuel of each obligation of a bill is framed by another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) frame_bigSepS_fuel (p : Bool) (R : iProp B GF) (D : OblIds)
+    (L : Layer) (μ : Measure) [hR : IsFund R D L μ] :
+    Frame p R iprop([∗set] k ∈ D, Obl.fuel k L μ) emp :=
+  hR.frame (bigSepS_fuel_isFund D L μ)
+
+/-- A unit is framed by another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) frame_unit (p : Bool) (R : iProp B GF) (D : OblIds) (L : Layer)
+    (d : Depth) [hR : IsFund R D L d.unit] : Frame p R (unit D L d) emp :=
+  hR.frame (unit_isFund D L d)
+
+-- The measure that the first premise finds is an input of the second, which the check of the
+-- order of synthesis does not see.
+set_option synthInstance.checkSynthOrder false in
+/-- A paid cost is framed by another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) frame_paid (p : Bool) (R : iProp B GF) (D : OblIds) (L : Layer)
+    (κ : Cost) {μ : Measure} [hP : IsFund (paid D L κ : iProp B GF) D L μ]
+    [hR : IsFund R D L μ] : Frame p R (paid D L κ) emp :=
+  hR.frame hP
+
+/-- A seed is framed by another form of its fund. -/
+@[ipm_backtrack]
+instance (priority := low) frame_seed (p : Bool) (R : iProp B GF) (D : OblIds) (ℓ : Layer)
+    [hR : IsFund R D ℓ 1] : Frame p R (seed D ℓ) emp :=
+  hR.frame (seed_isFund D ℓ)
 
 variable {D : OblIds} {L : Layer}
 

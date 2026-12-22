@@ -157,7 +157,6 @@ theorem enqueue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
   lwp_start
   iintro ⟨HD, HB, HKi, HK, %hBK, HFB, Hφ, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
-  ihave HFB := (Budget.seed_fuel ℓ.succ.succ).1 $$ HFB
   unfold isQueue
   icases IQ with ⟨%lhptr, %ltptr, %tl, %hql, #I, #AL, #CF, #IFLA⟩
   subst hql

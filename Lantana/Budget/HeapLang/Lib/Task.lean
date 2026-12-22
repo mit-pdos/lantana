@@ -82,7 +82,6 @@ theorem knownRuns_cofix {α : Type _} {R : α → S.iProp} {f a : α → Val} {K
   · obtain ⟨x, D, p, K'⟩ := y
     dsimp only
     iintro ⟨HK, HD, HF, HP, %hK⟩
-    ihave HF := (Budget.unit_fuel d).2 $$ HF
     imod Budget.pay (.seq (.steps 1) κ) ⟨trivial, hκ⟩ $$ HF with HF
     imodintro
     iframe HK HD HF HP
@@ -130,8 +129,7 @@ theorem knownRuns_run (G : S.Know) (ℓt : Layer) (d : Depth) (f a : Val) (K : O
     l{{ (v : Val), RET v; thKids i D ∗ thCarriers i D ∗ Par.kids p (K' \ K) }} := by
   lwp_start
   iintro ⟨Hrun, HK, HD, HB, HP, %hK⟩ HΦ
-  ihave HF := (Budget.unit_fuel d).1 $$ HB
-  lwp_apply Task.knownRuns_run G ℓt d.unit f a K i D p K' $$ [$Hrun $HK $HD $HF $HP] with
+  lwp_apply Task.knownRuns_run G ℓt d.unit f a K i D p K' $$ [$Hrun $HK $HD $HB $HP] with
     %v ⟨HT, HK, HD, HP⟩
   · ipureintro
     exact hK

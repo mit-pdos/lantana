@@ -10,12 +10,14 @@ public import Lantana.HeapLang.Sig.Printing
 /-! # Tests of the gas tactics
 
 At the general binders of HeapLang's laws: `size_lt_open`; `gas_step` and `gas_pures`, which end
-at `g g` and keep a plain goal plain; `gas_fuel` before a heap step, and with a part of the code
-that is not known; each form of `gas_unit`; bills paid by several gases (an insertion, an
-erasure, a union, a difference, a pair); each refusal, pinned by its message. At a variable
-signature, after `lwp_start`: a function paid by a unit of its depth and a client that pays its
-two calls from the gas of its own (`incr_spec`, `incrTwice_spec`), a step at `r g`, a pure
-condition left as a goal, and refusals. See `Lantana/Budget/HeapLang/Tactics.lean`. -/
+at `g g` and keep a plain goal plain; `gas_pures` with facts, and in a loop by `lwp_cofix`, where
+it stops at the coinduction hypothesis; `gas_fuel` before a heap step, and with a part of the code
+that is not known; each form of `gas_unit`; `gas_choose` by a law with and without a fair choice;
+bills paid by several gases (an insertion, an erasure, a union, a difference, a pair); each
+refusal, pinned by its message. At a variable signature, after `lwp_start`: a function paid by a
+unit of its depth and a client that pays its two calls from the gas of its own (`incr_spec`,
+`incrTwice_spec`), a step at `r g`, a pure condition left as a goal, and refusals. See
+`Lantana/Budget/HeapLang/Tactics.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -76,10 +78,12 @@ example (L : Layer) (Φ : Val → iProp B GF) :
   gas_pures
   iapply H $$ HT
 
-/- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
+/- The second step into `spin` leaves as much code as there was: the gas does not pay for it.
+The message names the gas and the expression. -/
 /--
-error: gas_step: the code that is left has the size 2, which is not below 2: a spec has to pay
-for it
+error: gas_step: no unit left in HGas : Budget.gas D L (Depth.inner []) ↑3 for a step of
+  hl((v(rec spin x := spin x)) #())
+the code that is left has the size 2, which is not below 2: a spec has to pay for it
 -/
 #guard_msgs in
 example (L : Layer) (Φ : Val → iProp B GF) :
@@ -102,6 +106,47 @@ example (L : Layer) (Φ : Val → iProp B GF) :
   unfold spin
   gas_pures
   iapply H $$ HT HGas
+
+/-- `gas_pures [hn]` decides `n ≤ 0` by the fact `hn` and goes on with the branch. -/
+example (L : Layer) (δ : Depth) (n : Int) (hn : n ≤ 0) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Budget.gas D L δ ℵ ∗
+      (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) ⊢
+      glwp β d J r g i E hl(if #n ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HGas, H⟩
+  gas_pures [hn]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- Without facts, `gas_pures` stops at the comparison of open values. -/
+example (L : Layer) (δ : Depth) (n : Int) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(v(λ x, if x ≤ #0 then #1 else #2) #n) ∗ thCarriers i D ∗
+      Budget.gas D L δ ℵ ∗
+      (threadExpr i C hl(if #(decide (n ≤ 0)) then #1 else #2) -∗
+        glwp β d J g g i E hl(if #(decide (n ≤ 0)) then #1 else #2) Φ) ⊢
+      glwp β d J r g i E hl(v(λ x, if x ≤ #0 then #1 else #2) #n) Φ := by
+  iintro ⟨HT, HD, HGas, H⟩
+  gas_pures
+  iapply H $$ HT
+
+/-- A counter that counts for ever, with an empty bill; the loop is stated before the increment.
+A new gas pays the call of each round, and `gas_pures` stops after it, where the coinduction
+hypothesis applies, although its gas would pay the increment. -/
+def counter : Val := hl_val(rec loop x := loop (x + #1))
+
+example (L : Layer) (n : Int) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(v(&counter) (#n + #1)) ∗ thCarriers i ∅ ⊢
+      plwp β d J ⊥ i E hl(v(&counter) (#n + #1)) Φ := by
+  iintro ⟨HT, HD⟩
+  lwp_cofix as IH generalizing %n
+  unfold counter
+  ihave ∗HB := Budget.unit_empty L (Depth.above [])
+  imod Budget.enter $$ HB with HGas
+  gas_step
+  iclear HGas
+  ihave ∗HB := Budget.unit_empty L (Depth.above [])
+  imod Budget.enter $$ HB with HGas
+  gas_pures
+  iapply IH $$ %(n + 1) HT HD
 
 /-! ## `gas_fuel` -/
 
@@ -166,8 +211,9 @@ example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
 /- The fuel and the units record the size of the code as it stands: a second unit before a step
 is refused. The size of the gas is a numeral. -/
 /--
-error: gas_unit: the code that is left has the size 4, which is not below 4: a spec has to pay
-for it
+error: gas_unit: no unit left in HGas : Budget.gas D L (Depth.inner [δ]) ↑4 for a call in
+  hl(v(&f) #(); v(&f) #())
+the code that is left has the size 4, which is not below 4: a spec has to pay for it
 -/
 #guard_msgs in
 example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
@@ -189,6 +235,85 @@ example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
   iintro HT HD HB
   imod Budget.enter $$ HB with HGas
   gas_unit HU : δ
+
+/-! ## `gas_choose` -/
+
+/-- In a context, after the pure step before it: the gas pays both steps, the token and the bill
+come back under their names, the number chosen under `%n`. -/
+example (L : Layer) (δ : Depth) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i)
+    (Φ : Val → iProp B GF) :
+    threadExpr i C hl((if #true then chooseNat() else #0) + #1) ∗ thCarriers i D ∗
+      Budget.gas D L δ ℵ ∗
+      (∀ n : Nat, threadExpr i C hl(#(n : Int) + #1) -∗ thCarriers i D -∗
+        Budget.gas D L δ ↑2 -∗ glwp β d J g g i E hl(#(n : Int) + #1) Φ)
+      ⊢ glwp β d J r g i E hl((if #true then chooseNat() else #0) + #1) Φ := by
+  iintro ⟨HT, HD, HGas, H⟩
+  gas_choose glwp_chooseNat hi with %n
+  iapply H $$ %n HT HD HGas
+
+/-- With the count of a fair choice: what the law gives beside the token and the bill under the
+pattern. -/
+example (L : Layer) (δ : Depth) {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thread = i)
+    (hf : ∀ f', (FairChoices.choice f').thread = i → f' = f) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(chooseNat()) ∗ thCarriers i D ∗ Budget.gas D L δ ℵ ∗ Fair.count f e ∗
+      (∀ n : Nat, Fair.count f (e + 1) ∨ Fair.count f e -∗ Φ hl_val(#(n : Int)))
+      ⊢ glwp β d J r g i E hl(chooseNat()) Φ := by
+  iintro ⟨HT, HD, HGas, Hc, H⟩
+  gas_choose glwp_chooseNat_count hi hf $$ [$Hc] with %n (⟨-, Hc⟩ | ⟨-, Hc⟩)
+  · iapply H $$ %n
+    ileft
+    iexact Hc
+  · iapply H $$ %n
+    iright
+    iexact Hc
+
+/- A pattern for what the law gives is refused when it gives nothing. -/
+/-- error: gas_choose: the law gives nothing beside the token and the bill: `with %n` -/
+#guard_msgs in
+example (L : Layer) (δ : Depth) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i)
+    (Φ : Val → iProp B GF) :
+    threadExpr i C hl(chooseNat()) ⊢ thCarriers i D -∗ Budget.gas D L δ ℵ -∗
+      glwp β d J r g i E hl(chooseNat()) Φ := by
+  iintro HT HD HGas
+  gas_choose glwp_chooseNat hi with %n H
+
+/- The pattern of what the law gives is required. -/
+/-- error: gas_choose: the law gives something beside the token and the bill: name it,
+`with %n pat` -/
+#guard_msgs (whitespace := lax) in
+example (L : Layer) (δ : Depth) {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thread = i)
+    (hf : ∀ f', (FairChoices.choice f').thread = i → f' = f) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(chooseNat()) ⊢ thCarriers i D -∗ Budget.gas D L δ ℵ -∗ Fair.count f e -∗
+      glwp β d J r g i E hl(chooseNat()) Φ := by
+  iintro HT HD HGas Hc
+  gas_choose glwp_chooseNat_count hi hf $$ [$Hc] with %n
+
+/- The gas does not pay for the step before the choice: the message names it. -/
+/--
+error: gas_choose: no unit left in HGas : Budget.gas D L δ 3 for a step of
+  hl(if #true then if #true then chooseNat() else #0 else #0)
+the code that is left has the size 2, which is not below 2: a spec has to pay for it
+-/
+#guard_msgs in
+example (L : Layer) (δ : Depth) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i)
+    (Φ : Val → iProp B GF) :
+    threadExpr i C hl(if #true then (if #true then chooseNat() else #0) else #0) ⊢
+      thCarriers i D -∗ Budget.gas D L δ 3 -∗
+      glwp β d J r g i E hl(if #true then (if #true then chooseNat() else #0) else #0) Φ := by
+  iintro HT HD HGas
+  gas_choose glwp_chooseNat hi with %n
+
+/- No `chooseNat()` in evaluation position. -/
+/--
+error: gas_choose: no chooseNat() in
+  hl(!#l)
+-/
+#guard_msgs in
+example (L : Layer) (δ : Depth) (l : Loc) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(!#l) ⊢ thCarriers i D -∗ Budget.gas D L δ ℵ -∗
+      glwp β d J r g i E hl(!#l) Φ := by
+  iintro HT HD HGas
+  gas_choose glwp_chooseNat nofun with %n
 
 /-! ## Bills paid by several gases -/
 
@@ -438,8 +563,9 @@ example (i : ThreadId) (D : OblIds) (L : Layer) (v w : Val)
 
 /- The second step into `spin` is refused, the code that is left being as large. -/
 /--
-error: gas_pures: the code that is left has the size 2, which is not below 2: a spec has to pay
-for it
+error: gas_pures: no unit left in HGas : Budget.gas D L (Depth.inner []) ↑3 for a step of
+  hl((v(rec spin x := spin x)) #())
+the code that is left has the size 2, which is not below 2: a spec has to pay for it
 -/
 #guard_msgs in
 example (i : ThreadId) (D : OblIds) (L : Layer) :

@@ -56,7 +56,6 @@ theorem send_spec (L : Layer) (G : S.Know) (i : ThreadId) (D : OblIds) (b : Loc)
   lwp_start
   iintro ⟨HD, HB, HP, %hK, HFK, Hb, Htask, #Hh⟩ HΦ
   imod Budget.enter $$ HB with HGas
-  ihave HFK := (Budget.seed_fuel ℓ).1 $$ HFK
   unfold send
   gas_pures
   gas_fuel HF
@@ -156,9 +155,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId) (γ : GNam
       simp
     ihave HK := Par.kids_congr hg' $$ HK
     ihave HD := Th.carriers_congr hg' $$ HD
-    gas_step
-    gas_step
-    gas_step
+    gas_pures
     gas_unit HB
     iapply IH $$ %g' HT HK HD Ag' Gv HΦ HB
   · lwp_load

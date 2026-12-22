@@ -85,8 +85,7 @@ theorem decrReentrant_spec (FB : FlagSpec.Budgeted F) (ql : Val) (γ : QueueName
   lwp_expr_simp
   gas_pures
   by_cases hn : n ≤ 0
-  · rw [decide_eq_true hn]
-    gas_pures
+  · gas_pures [hn]
     gas_unit HB : setDepth
     lwp_apply FB.set_spec 1 i D x k ℓf p K' $$ [$HD $HB $HP $Kk $Htk $Hflag] with
       ⟨HT, HD, HP, -⟩
@@ -96,8 +95,7 @@ theorem decrReentrant_spec (FB : FlagSpec.Budgeted F) (ql : Val) (γ : QueueName
     iframe HT HKi HD
     rw [← OblIds.erase_eq_diff]
     iexact HP
-  rw [decide_eq_false hn]
-  gas_pures
+  gas_pures [hn]
   have hn' : n.toNat = 1 + (n - 1).toNat := by omega
   icases (Obl.fuel_add_nat k ℓf hn').1 $$ Fk with ⟨Fk1, Fk⟩
   ihave Hrun := hself (n - 1) $$ [Fk Htk Kk]
@@ -105,7 +103,6 @@ theorem decrReentrant_spec (FB : FlagSpec.Budgeted F) (ql : Val) (γ : QueueName
     iframe Fk Htk Kk Hflag IQ
   ihave Htask := Task.isTask_intro (ℓ := ℓq) (Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)) $$ Hrun
   ihave Fk1 := (Budget.seed_singleton k ℓf).2 $$ Fk1
-  rw [← decrReentrant.eq_def]
   gas_unit HB : putTaskDepth
   lwp_apply TaskQueue.Budgeted.putTask_spec 1 Ordinal.zero_lt_one G i D ql decrReentrant
       (vArg ql x (n - 1)) γ ℓq p K' {k} $$ [$HD $HB $HKi $HP $Fk1 $Htask $IQ] with
@@ -165,10 +162,7 @@ theorem main_spec (FB : FlagSpec.Budgeted F) (L : Layer) (h : ℓf < L) (i : Thr
   ihave HD := Th.carriers_congr hkc $$ HD
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ hkr $$ HGas
-  gas_pures
-  gas_fuel HF1
-  ihave Hpre := stepPre_nil i _ $$ HD HF1
-  lwp_apply glwp_chooseNat hi $$ [$Hpre] with %n ⟨HT, HD, -⟩
+  gas_choose glwp_chooseNat hi with %n
   gas_pures
   imod Budget.pay (.steps (n : Int).toNat) trivial $$ HUk with Fk
   ihave Fk := (Budget.paid_singleton k _).1 $$ Fk

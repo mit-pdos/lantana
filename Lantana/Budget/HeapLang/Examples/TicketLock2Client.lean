@@ -127,7 +127,6 @@ theorem pre_of_spec {d : Depth} {e : Exp} (h : MainSpec S d e) :
   TicketLock2Client.pre_of_spec ⟨1, fun i kr kc => by
     lwp_start
     iintro ⟨HD, HF, HK, Hne, Hkc, Hfc⟩ HΦ
-    ihave HF := (Budget.seed_fuel aleph).2 $$ HF
     imod Budget.seed_unit (L := ω) (by layer_lt) d $$ HF with HB
     iapply h ω Ordinal.le_rfl i kr kc C $$ [$HT $HD $HB $HK $Hne $Hkc $Hfc] HΦ⟩
 

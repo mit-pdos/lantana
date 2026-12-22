@@ -129,7 +129,6 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (D : OblIds) (next curr : Loc)
       iapply HΦ
       iframe HT HD PtrCu HR
     · -- Not my turn: `κp` is not discharged, and its credit pays the next pass.
-      have hne : (hl_val(#c) == hl_val(#my)) = false := by simpa using hc
       icases Wc with (Wc | #Dp)
       rotate_left
       · iexfalso
@@ -153,9 +152,7 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (D : OblIds) (next curr : Loc)
         ipureintro
         exact ⟨Domt, Doma, hc0, hcn⟩
       imodintro
-      gas_pures
-      rw [hne]
-      gas_step
+      gas_pures [hc]
       imod IHw $$ Wc with HQ
       iapply HQ $$ Ma HD HT HΦ
   iapply HQ $$ Ma HD HT HΦ

@@ -67,7 +67,6 @@ theorem isTask_set (FB : FlagSpec.Budgeted F) (x : Loc) (k : OblId) (ℓf ℓ : 
       ?_ $$ H Hs
     intro G _ i
     iintro ⟨⟨Htk, Hkk, #Hflag⟩, HK, HD, HF, HP, %hK⟩
-    ihave HF := (Budget.unit_fuel setDepth).2 $$ HF
     imodintro
     iframe HD HF HP Hkk Htk Hflag
     isplitr
