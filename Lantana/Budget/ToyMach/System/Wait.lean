@@ -11,33 +11,35 @@ public import Lantana.ToyMach.System.Wait
 
 The waits of `Lantana.ToyMach.System.Wait` with `Budget.unit` in place of packages and large
 units: `spin_exit` is the way from the exit of the loop to the halt.  With the stores frozen at
-`[0, 1]` the loop reaches its exit (`spin_wait_inv`, `spin_wait_exit`): a unit pays the boundary
-in front of the first load and a wait on a fairness witness of `visible i 1`, whose passes run
-from a load to the next.  `spin_wait` is the wait at the empty bill.
-See `docs/budget.md`, §10. -/
+`[0, 1]` by the invariant of a code the loop reaches its exit (`spin_wait_inv`,
+`spin_wait_exit`): a unit pays the boundary in front of the first load and a wait on a fairness
+witness of `visible i 1`, whose passes run from a load to the next.  `spin_wait` is the wait at
+the empty bill. Every statement is at a signature `S` and a knowledge `G`.
+See `docs/budget.md`, §10.
+
+## Main statements
+`exitDepth`, `spin_exit`, `spinDepth`, `spin_wait_inv`, `spin_wait_exit`, `spin_wait` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.ToyMach.Budgeted
 
-open Iris Iris.BI Iris.ProofMode
-open NoStepIndex (HasRank)
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana.Model
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [ToyGS GF] [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
-
-variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer}
+variable {S : Sig} {G : S.Know} {rh gh : LConf S.Base S.GF Expr Val → S.iProp}
+  {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {D : OblIds} {L : Layer}
 
 /-- The depth of the secondary's way out of its loop: it calls nothing. -/
 abbrev exitDepth : Depth := Depth.above []
 
-/-- The secondary's way out of its loop, at the bill `B`: it gives the reservation back and jumps to
+/-- The secondary's way out of its loop, at the bill `D`: it gives the reservation back and jumps to
 its halt; the caller owes the halted hart. -/
 theorem spin_exit :
-    resvAlways g γs ⊢@{IProp GF} Budget.unit B L exitDepth -∗
-      wpHartAt γs g .secondary i c B .halt gh gh -∗
-      wpHartAt γs g .secondary i c B (.jump .spinExit) rh gh := by
+    resvAlways g γs ⊢ Budget.unit D L exitDepth -∗
+      S.wpHartAt G γs g .secondary i c D .halt gh gh -∗
+      S.wpHartAt G γs g .secondary i c D (.jump .spinExit) rh gh := by
   iintro #Hres HU Hhalt
   iapply wpThreadAt_fupd
   imod Budget.enter $$ HU with HG
@@ -50,27 +52,26 @@ theorem spin_exit :
 /-- The depth of the secondary's wait for the flag to become visible: its laps call nothing. -/
 abbrev spinDepth : Depth := Depth.above []
 
-/-- The secondary's wait for the flag, with a snapshot of the stores of era `g` at `[0, 1]` and an
-invariant whose content bounds the stores by `[0, 1]` (`hI`): a unit pays the boundary in front of
-the first load and a wait on the fairness witness `kw` of `visible i 1`, each pass of which has the
-gas of a lap. -/
-theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
-    (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
+/-- The secondary's wait for the flag, with a snapshot of the stores of era `g` at `[0, 1]` and the
+invariant of a code `p` whose meaning bounds the stores by `[0, 1]` (`hI`): a unit pays the boundary
+in front of the first load and a wait on the fairness witness `kw` of `visible i 1`, each pass of
+which has the gas of a lap. -/
+theorem spin_wait_inv (N : Namespace) (p : S.Code)
+    (hI : ∀ l, p.pred G ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     (kw : FairWitId) (e : Nat) (α : Fuel) :
     ∀ c : Idx → Nat, c (.visible i 1) = e →
-      storesSnap γs [0, 1] ⊢@{IProp GF} inv N I -∗ resvAlways g γs -∗
-        Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α ∅ -∗ Budget.unit B L spinDepth -∗
-        (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
-        wpHartAt γs g .secondary i c B (code .spin) rh gh := by
+      storesSnap γs [0, 1] ⊢ p.handle ↑N -∗ resvAlways g γs -∗
+        Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α ∅ -∗ Budget.unit D L spinDepth -∗
+        (∀ c', S.wpHartAt G γs g .secondary i c' D (.jump .spinExit) gh gh) -∗
+        S.wpHartAt G γs g .secondary i c D (code .spin) rh gh := by
   intro c he
-  have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hsn #Hst #Hres #Hw Hfu HU Hexit
   iapply wpThreadAt_fupd
   imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
   imod Budget.gas_fair_ind kw α
     iprop(∀ c' : Idx → Nat, ⌜c' (.visible i 1) = e⌝ -∗
-      (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit) gh gh) -∗
-      wpHartAt γs g .secondary i c' B (code .spinLoad) gh gh) $$ HW Hfu [] with HQ
+      (∀ c'', S.wpHartAt G γs g .secondary i c'' D (.jump .spinExit) gh gh) -∗
+      S.wpHartAt G γs g .secondary i c' D (code .spinLoad) gh gh) $$ HW Hfu [] with HQ
   · imodintro
     iintro IH
     imodintro
@@ -107,22 +108,21 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
   gas_jump HG
   iapply HQ $$ %c %he Hexit
 
-/-- The secondary's wait for the flag, at the bill `B`, with the stores of era `g` frozen at
-`[0, 1]` in an invariant: `spin_wait_inv` from the invariant alone. -/
+/-- The secondary's wait for the flag, at the bill `D`, with the stores of era `g` frozen at
+`[0, 1]` by the invariant of a code: `spin_wait_inv` from the invariant alone. -/
 theorem spin_wait_exit (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
     (he : c (.visible i 1) = e) :
-    inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α ∅ -∗ Budget.unit B L spinDepth -∗
-      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
-      wpHartAt γs g .secondary i c B (code .spin) rh gh := by
-  have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+    (code(storesHalf γs [0, 1]) : S.Code).handle ↑N ⊢ resvAlways g γs -∗
+      Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α ∅ -∗ Budget.unit D L spinDepth -∗
+      (∀ c', S.wpHartAt G γs g .secondary i c' D (.jump .spinExit) gh gh) -∗
+      S.wpHartAt G γs g .secondary i c D (code .spin) rh gh := by
   iintro #Hst #Hres #Hw Hfu HU Hexit
   iapply wpThreadAt_fupd
-  imod inv_acc hN $$ Hst with ⟨Hs, Hclose⟩
+  iinv Hst with Hs Hclose
   ihave #Hsn := storesHalf_snap $$ Hs
   imod Hclose $$ Hs with -
   imodintro
-  have hI : ∀ l, storesHalf γs [0, 1] ⊢@{IProp GF}
+  have hI : ∀ l, (code(storesHalf γs [0, 1]) : S.Code).pred G ⊢
       storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝ := fun l => by
     iintro Hs - #Hsl
     iapply storesHalf_snap_prefix _ _ _ $$ Hs Hsl
@@ -131,8 +131,9 @@ theorem spin_wait_exit (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
 /-- The wait at the empty bill, to the halt. -/
 theorem spin_wait (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
     (he : c (.visible i 1) = e) :
-    inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α ∅ -∗ wpHartAt γs g .secondary i c ∅ (code .spin) rh gh := by
+    (code(storesHalf γs [0, 1]) : S.Code).handle ↑N ⊢ resvAlways g γs -∗
+      Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α ∅ -∗
+      S.wpHartAt G γs g .secondary i c ∅ (code .spin) rh gh := by
   iintro #Hst #Hres #Hw Hfu
   iapply spin_wait_exit (L := 0) N α he $$ Hst Hres Hw Hfu []
   · iapply Budget.unit_empty
