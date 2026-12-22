@@ -12,29 +12,36 @@ public import Lantana.ToyMach.System.Programs
 
 `power_spec` is the power thread of `ToyMach.power_spec_of_threads` with the harts and the device
 of the proofs with units: their promises carry a unit of the depth of each (`primaryDepth`,
-`secondaryDepth`, `deviceDepth`) as the reserve.  `toy_start` is the
-premise of `toy_adequacy` from it.
-See `docs/budget.md`, §10. -/
+`secondaryDepth`, `deviceDepth`) as the reserve.  `toy_start` is the premise of `toy_adequacy`
+from it. Every statement is at a signature `S` and a knowledge `G`.
+See `docs/budget.md`, §10.
+
+## Main statements
+`power_spec`, `toy_start` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.ToyMach.Budgeted
 
-open Iris Iris.BI Iris.ProofMode
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana.Model
 open scoped Lantana.TrProp
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
+variable {S : Sig} {G : S.Know} {rh gh : LConf S.Base S.GF Expr Val → S.iProp}
+  [Component (GenMap (GhostVarR (List CrashRegistry.Member))) S.Base]
+  [GhostMapIn Parent OblIds ParentMap S.Base] [GhostMapIn OblId (Promise × Parent) OblMap S.Base]
+  [Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) S.Base]
+  [Component (GenMap (GhostVarR (List Nat))) S.Base]
 
 /-- The power thread, with the specifications `primary_spec`, `secondary_spec` and `dev_spec_era` of
 the proofs with units. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
-    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh :=
+    toyAlways ⊢ powerVar g false -∗ S.wpPower G i rh gh :=
   ToyMach.power_spec_of_threads primaryDepth.unit secondaryDepth.unit deviceDepth.unit
     primary_spec secondary_spec dev_spec_era i g
 
 /-- The start, with the power thread of `power_spec`. -/
-theorem toy_start : ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec) :=
+theorem toy_start : ⊢ powerVar 0 false -∗ eventsVar [] -∗ toyStart G (□ₜ toySpec) :=
   ToyMach.toy_start_of_power (power_spec 0 0)
 
 end Lantana.ToyMach.Budgeted
