@@ -8,7 +8,7 @@
 #   2. no sorry, admit, axiom, native_decide, disabled kernel check or unlimited heartbeats
 #      (scripts/audit.sh);
 #   3. the layering of the library and of the tests, with the two rules that bind Lantana to
-#      the package (scripts/check-imports.sh);
+#      the package, and the root modules that list every file (scripts/check-imports.sh);
 #   4. the tests (`lake test`);
 #   5. the closed statements are those of the base scripts/statements/
 #      (scripts/check-statements.sh);

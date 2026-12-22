@@ -29,6 +29,11 @@
 # Lantana and of the tests and, of the package, what a module above the critical path imports
 # (the first rule binds it, the second does not). No module of Lantana imports a test. Every
 # import of a module of Lantana, LantanaTest or NoStepIndex names a file of the repository.
+#
+# The root modules list every file. LantanaTest.lean, which the build does not compile (the
+# globs of the test library are LantanaTest.+), imports every file of LantanaTest/. Lantana.lean
+# reaches every file of Lantana/ through imports, and so does every module D.lean of Lantana/ for
+# the files under the directory D/ beside it (Lantana/X.lean for the layer X).
 # Usage: scripts/check-imports.sh [dir]   (default: the package root)
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
@@ -160,9 +165,14 @@ import_rule() {
 
 status=0
 count=0
+# The modules, and the imports of each of the modules of Lantana, LantanaTest and NoStepIndex.
+mods=()
+declare -A deps
 while IFS= read -r file; do
   rel=${file#"$root"/}
   mod=$(module_of "$file")
+  mods+=("$mod")
+  deps[$mod]=
   case "$mod" in
     Lantana) own= ;;
     LantanaTest|LantanaTest.*) own=$tests ;;
@@ -177,6 +187,7 @@ while IFS= read -r file; do
   # `all` modifiers allowed)
   while IFS= read -r imp; do
     count=$((count + 1))
+    deps[$mod]+=" $imp"
     if [ ! -f "$root/$(file_of "$imp")" ]; then
       echo "check-imports: $rel: imports $imp, which is no file of the repository"; status=1
       continue
@@ -197,8 +208,40 @@ while IFS= read -r file; do
 done < <(find "$root/Lantana" "$root/Lantana.lean" "$root/LantanaTest" "$root/LantanaTest.lean" \
   "$root/no-step-index/NoStepIndex" "$root/no-step-index/NoStepIndex.lean" -name '*.lean' | sort)
 
+# The modules that the module $1 reaches through imports, itself included, one per line.
+reach() {
+  local -A seen=()
+  local todo=("$1") m d
+  while [ ${#todo[@]} -gt 0 ]; do
+    m=${todo[-1]}
+    unset 'todo[-1]'
+    [ -n "${seen[$m]+x}" ] && continue
+    seen[$m]=1
+    for d in ${deps[$m]-}; do todo+=("$d"); done
+  done
+  printf '%s\n' "${!seen[@]}"
+}
+
+listed=" ${deps[LantanaTest]-} "
+nroots=0
+for m in "${mods[@]}"; do
+  if [[ "$m" == LantanaTest.* ]] && [[ "$listed" != *" $m "* ]]; then
+    echo "check-imports: LantanaTest.lean does not import $m"; status=1
+  fi
+  if [[ "$m" == Lantana || "$m" == Lantana.* ]] && [ -d "$root/${m//.//}" ]; then
+    nroots=$((nroots + 1))
+    reached=" $(reach "$m" | tr '\n' ' ') "
+    for f in "${mods[@]}"; do
+      if [[ "$f" == "$m".* ]] && [[ "$reached" != *" $f "* ]]; then
+        echo "check-imports: $(file_of "$m") does not reach $f"; status=1
+      fi
+    done
+  fi
+done
+
 if [ $status = 0 ]; then
   echo "check-imports: ok ($count imports of Lantana, LantanaTest and NoStepIndex modules" \
-    "checked)"
+    "checked; LantanaTest.lean imports every test, $nroots root modules of Lantana reach their" \
+    "files)"
 fi
 exit $status
