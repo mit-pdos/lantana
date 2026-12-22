@@ -15,6 +15,12 @@ first guard.** The names, file boundaries and implementation order below
 are suggestions. Changing canonical knowledge, rewriting the physical
 WP and porting xv6 are separate decisions.
 
+**Revised on 2026-12-22** after the [evaluation](Evaluation.md): step 2 of the
+first implementation no longer adds judgments to `Sig`, the acceptance tests gain
+a client that calls library triples, and the package modules go under
+`Extensions/`. The [plan](Alternatives.md#plan-and-milestones) schedules this as
+milestone M3.
+
 [First implementation](#first-implementation) · [Tests](#acceptance-tests) ·
 [Research map](#research-map) · [Checked Lean starting point](#checked-lean-starting-point)
 
@@ -97,40 +103,39 @@ supply that guard. A value still owes its postcondition.
   `Claims.AtRank.fits_known` for storage. The licence and general `J`
   remain available as independent ways of supplying operations.
 
-### 2. Expose the same rule through formulas and the HeapLang signature
+### 2. Keep the public signature as it is
 
-The actual example clients use `Sig`. A raw `Claims` theorem alone
-will leave their proof obligations unchanged.
+The first version of this handoff defined new judgments at `Sig` through
+`S.level.gwpAt G ∅`. **Do not add them.** The library's triples are stated at the
+licensed judgment `S.gwpAt G`, and a weakest precondition at the library `∅` embeds
+in one at a larger library but not conversely, so a proof at a judgment with
+`J = ∅` cannot call them. `tick_known` in
+[Examples/LockedCallback.lean](../../no-step-index/NoStepIndex/Examples/LockedCallback.lean)
+calls `acquire_spec` and `release_spec` inside the proof of a claim and would not
+port; `StoredTask` calls no library triple and does not show the problem.
 
-1. In [Formula/Calls.lean](../../no-step-index/NoStepIndex/ProgramLogic/Formula/Calls.lean),
-   freeze the family as `callsClaims L G`. Pass the local token table
-   `fun a => G (Claim.inject a)` to its obligations. Apply `Theory.valid_call`
-   at this **same** `G`, then `Claims.valid_of_guarded`. The second
-   Lean block checks this step. Use the theory's generated proposals
-   and coinduction for the full set of fragments. A projected call table
-   need not be generated independently.
-2. In [Sig/Basic.lean](../../no-step-index/NoStepIndex/HeapLang/Sig/Basic.lean),
-   `S.gwpAt G` already uses `S.callsAt G`, which includes the local licence.
-   Define the new judgments through `S.level.gwpAt G ∅` with the two
-   hypothesis pairs above. Keep the old licensed judgments usable.
-   The distinction is easy to miss because both can hide `J`.
-3. In [Sig/Claims.lean](../../no-step-index/NoStepIndex/HeapLang/Sig/Claims.lean),
-   use `Means` to present the precondition and postcondition. Expose a
-   guarded introduction and a post-step application rule usable with
-   `wp_apply`. Keep the library and configuration family out of ordinary
-   proof scripts. Check that existing `wp_bind`, `wp_pures` and invariant
-   access work before considering new tactics.
-4. Port [Examples/StoredTask.lean](../../no-step-index/NoStepIndex/Examples/StoredTask.lean)
-   through that API. Its existing `storeSelf_known` and `callCell_known`
-   separate storage and invocation. Keep an explicit licence example
-   alongside the default path for comparison.
+1. `valid_of_guarded` holds for every `J`. At `J = S.callsAt G` its premise is the
+   existing `S.gwpAt G ⊥ O` with the claims as the guarded hypothesis `O`. The
+   licence inside `S.callsAt G` already runs a token at any point, so `Sig` needs
+   no new rule: `Sig.known_cofix_pure_step` and `Sig.known_wp` are the interface.
+2. The formula bridge `Theory.valid_of_guarded_triple` of the
+   [second Lean block](#bridgelean) stays available below `Sig`, for a client of
+   the formula layer that works at `J = ∅`.
+3. For a language with no return value, state the equality of the guarded form
+   and validity (`tail_valid`, `empty_valid`, `empty_known`, `empty_fits` of
+   [Tail.lean](CallStudy/Tail.lean)) next to the rule. That client needs neither a
+   `CallSpec` nor a licence.
+4. Place the modules under `Extensions/` unless `HeapLang/Sig` comes to import
+   them: rule R9 of the layering asks that every file of the critical path be one
+   the interface rests on.
 
 ## Acceptance tests
 
 | Check | What must work |
 |---|---|
 | Raw client | Adapt [Stored](CallStudy/Stored.lean) as described below. `task_eq` is reflexive. Preserve `storable`, `swap_task`, `execute`, `client_wp` and `safe`. |
-| Actual public interface | The `Sig` client needs no library argument, manual licence inclusion or coinduction lattice proof. Check the inferred WP parameters to exclude accidental use of `S.callsAt G`. |
+| Actual public interface | Unchanged. `Examples/StoredTask.lean` and `Examples/LockedCallback.lean` build as they are; the second calls library triples inside the proof of a claim. |
+| No return value | A client over a language with `Val = Empty` proves and runs its claims with no `CallSpec` and no licence, and its knowledge equals the canonical one. |
 | Guard | Exercise a state-dependent or nondeterministic first step as in [Suspension.move](CallStudy/Suspension.lean). Retain the stuck-program boundary in [UnguardedImport](../../no-step-index/NoStepIndex/Limits/ProgramLogic/UnguardedImport.lean). |
 | Mixed variance | Preserve both proofs and the same-rank accessor in [Mixed](CallStudy/Mixed.lean). Preserve the failure of unrestricted replacement in [Boundary](CallStudy/Boundary.lean). |
 | Compatibility | Keep a nonempty ambient library possible. Check [guarded_body_le](CallStudy/Tail.lean) and the returning-language separation [Separation.different](CallStudy/Separation.lean). |

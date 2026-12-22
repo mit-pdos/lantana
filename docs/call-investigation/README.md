@@ -6,7 +6,14 @@ and its build configuration are unchanged.
 
 **Implementing the guarded interface?** Start with the
 [agent handoff](Handoff.md). It includes two checked Lean examples,
-a callback test and the remaining work at the public signature.
+a callback test and the remaining work.
+
+**Evaluated on 2026-12-22.** [Evaluation.md](Evaluation.md) reviews this study for
+mathematical generality and for usability, and narrows the decision below.
+[Alternatives.md](Alternatives.md) sorts the ways of supporting impredicative proofs
+without a step index into four families, proposes one that this study did not try
+(a continuation's proof parked in the weakest precondition's own pool), and
+holds the plan of the work that follows. [Results.md](Results.md) records its outcome.
 
 ## Accepted interface decision
 
@@ -42,6 +49,26 @@ asks what a port needs when the callers can change. It separates immediate
 creation of saved work from guarded execution, tests nested suspension,
 and gives a criterion for ruling out a proposed division of ownership.
 It recommends two MachCSL experiments before a full port.
+
+### Revision after the evaluation
+
+The decision stands in substance: `known`, validity and the guard keep their
+meaning, and a claim may be proved as an ordinary weakest precondition with the
+claims as guarded hypotheses. Its form is narrowed
+([reasons](Evaluation.md#usability)).
+
+* **No second judgment at `Sig`.** The guarded rule is a derived introduction at
+  `Claims`, for every `J`. At `Sig` its premise is the existing judgment
+  `S.gwpAt G ⊥ O`, where the licence already runs a token anywhere, so the public
+  interface is unchanged. A judgment at `J = ∅` could not call the library's
+  triples, which are stated at the licensed judgment.
+* **The default path that hides `J` is for languages with no return value.** There
+  the guarded form equals validity (`tail_valid`), and neither a `CallSpec` nor a
+  licence is needed.
+* **The retained knowledge `E` is recommended for the second review's decision D1**,
+  as a library beside `known` until the theory lane decides.
+* **The xv6 port is not committed to tickets and wrappers** before the parked-proof
+  alternative has been tested.
 
 ## Conclusions
 
@@ -467,7 +494,9 @@ For the publication branch I would prioritize three changes, in order.
    to the existing pointwise corollary. Give `triples_target_iff` as the first user
    example. Keep the source test for interfaces inspecting callbacks, with
    `forward` and `gate` as regression tests.
-2. Offer the direct obligation rule at the knowledge layer. Keep the general
+2. Offer the direct obligation rule at the knowledge layer, as a rule about
+   `Claims` and not as a judgment of the public signature
+   ([revision](#revision-after-the-evaluation)). Keep the general
    licence for semantic closure, guarded import, and ambient libraries. Moving the
    direct rule into the definition of `known` would change accepted claims.
 3. Keep the general comparison and factorization in a theory or design section.
