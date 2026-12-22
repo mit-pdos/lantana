@@ -107,16 +107,18 @@ What changed, line by line:
 
 ### 1.3 The checks at the end
 
-`scripts/check-all.sh` (its steps: `README.md`, "Build and check") exits 0 at every step at
-`faf9dd2a`, on a build of the three libraries from scratch; it ran without `--package`, so
-without the package's own checks. The steps: the build of `Lantana`, the package and the tests
-with warnings as errors (939 jobs); the audit (no `sorry`, `admit`, `axiom`, `native_decide`,
-and only the options of its list); the layering (2065 imports); `lake test`; the statement base
-(91 closed statements, `scripts/statements/`); the axioms (no declaration is an axiom; the 28
-main theorems and the 13 budgeted twins depend on `propext`, `Classical.choice` and
-`Quot.sound` only); the naming lint (0 violations); the file map (`docs/review-guide.md`, a row
-for each of the 473 Lean files); the citations of the documents and of the comments (none not
-found). The commits after `faf9dd2a` change this document only.
+`scripts/check-all.sh --package` (its steps: `README.md`, "Build and check") exits 0 at every
+step at `34e1d61b`, the package's own checks included; the build from scratch of the three
+libraries was made at `faf9dd2a`, and only this document and the two scripts of the naming lint
+have changed since. The steps: the build of `Lantana`, the package and the tests with warnings
+as errors (939 jobs); the audit (no `sorry`, `admit`, `axiom`, `native_decide`, and only the
+options of its list); the layering (2065 imports); `lake test`; the statement base (91 closed
+statements, `scripts/statements/`); the axioms (no declaration is an axiom; the 28 main
+theorems and the 13 budgeted twins depend on `propext`, `Classical.choice` and `Quot.sound`
+only); the naming lint (0 violations); the file map (`docs/review-guide.md`, a row for each of
+the 473 Lean files); the citations of the documents and of the comments (none not found); the
+package's nine checks (`no-step-index/scripts/check-all.sh`). The commits after `34e1d61b`
+change this document only.
 
 Three things the port must not touch were compared with the tree before it: `lakefile.toml`,
 `lake-manifest.json` and `lean-toolchain` do not differ from `port-before-sig`; `no-step-index/`
@@ -734,6 +736,18 @@ compared a name with a set that held it; it fires, and the one name it found is 
 (`Model.ModelHistoryWf.of_isPrefix`). The letters that still name two kinds of object are
 kept and listed (§5.2, item 17). Where: `c01f06ac`; `docs/naming.md` §2, "Letters".
 
+**58. Which rules of the naming lint apply to the package?** Those the package's own list was
+written against. The package's naming check runs the repository's lint
+(`scripts/naming/lint.py`) on the package's declarations and compares the findings with its
+list (`no-step-index/scripts/naming-lint.sh`). The port changed that lint for Lantana: its
+exceptions are findings of Lantana's tree, and the rule for a theorem named in lowerCamelCase
+reads the sources of the tree. Both now apply only when Lantana's wrapper asks for them
+(`--tree`); without it the lint gives the package the findings of its list, and the package's
+check passes. Why: D1 forbids changing the package's list, and between the change of the
+lint's exceptions and this repair the package's naming check failed without anyone running it.
+Otherwise: a copy of the lint for the package. The names the repaired rule finds in the
+package are item 28 of §6. Where: `34e1d61b`.
+
 ## 4. What is given up or proves less
 
 Each item says what covers it, or that nothing does.
@@ -876,3 +890,4 @@ or shorten a file of Lantana, the last column says which.
 | 25 | an invariant's allocation at a level over what a code means | `Code.handle_alloc` gives the predicate of `ofHasCode P`, which the proof mode does not match with `P`; HeapLang's `Sig.inv_alloc` is this law at one signature | |
 | 26 | the claim of a triple whose step is preceded by a basic update | Lantana states it at HeapLang's signature for the budget | `Sig.known_cofix_map_bupd_pure_step_triple` in `Lantana/HeapLang/Sig/Claims.lean` |
 | 27 | the consequence rule of a known triple usable by `iapply` without its frame written out | | `Lantana/HeapLang/Sig/Claims.lean` |
+| 28 | the rule of the naming lint for a theorem named in lowerCamelCase, applied to the package: it finds `Fits.intuitionisticallyIf`, `Formula.Level.Above.fupdLe` and `InfiniteNames.predInfinite` (and two generated names it would have to exempt, a `brecOn` and an instance of the tests) | the rule never fired before the port repaired it; for the package it is off (decision 58) | `scripts/naming/lint.py` |
