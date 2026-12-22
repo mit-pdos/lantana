@@ -135,6 +135,7 @@ public import LantanaTest.Budget.Core.Fund
 public import LantanaTest.Budget.Core.Gas
 public import LantanaTest.Budget.HeapLang.Tactics
 public import LantanaTest.Budget.HeapLang.Lib.Flag
+public import LantanaTest.Budget.HeapLang.Lib.FlagStable
 public import LantanaTest.Budget.ToyMach.Rules
 public import LantanaTest.Budget.ToyMach.EraRegistry
 public import LantanaTest.Budget.ToyMach.Wait
