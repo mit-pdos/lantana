@@ -107,15 +107,23 @@ What changed, line by line:
 
 ### 1.3 The checks at the end
 
-`scripts/check-all.sh` (its steps: `README.md`, "Build and check") exited 0 at every step at
-`5f5b602f`, as the port's log records; it ran without `--package`, so without the package's own
-checks. The steps: the build of `Lantana`, the package and the tests with warnings as errors
-(939 jobs); the audit (no `sorry`, `admit`, `axiom`, `native_decide`, and only the options of
-its list); the layering (2068 imports); `lake test`; the statement base (91 closed statements,
-`scripts/statements/`); the axioms (no declaration is an axiom; the 28 main theorems and the 13
-budgeted twins depend on `propext`, `Classical.choice` and `Quot.sound` only); the naming lint
-(0 violations). The commits after `5f5b602f` change documents only: no `.lean` file and no
-script differs between `5f5b602f` and `19c93b75`.
+`scripts/check-all.sh` (its steps: `README.md`, "Build and check") exits 0 at every step at
+`faf9dd2a`, on a build of the three libraries from scratch; it ran without `--package`, so
+without the package's own checks. The steps: the build of `Lantana`, the package and the tests
+with warnings as errors (939 jobs); the audit (no `sorry`, `admit`, `axiom`, `native_decide`,
+and only the options of its list); the layering (2065 imports); `lake test`; the statement base
+(91 closed statements, `scripts/statements/`); the axioms (no declaration is an axiom; the 28
+main theorems and the 13 budgeted twins depend on `propext`, `Classical.choice` and
+`Quot.sound` only); the naming lint (0 violations); the file map (`docs/review-guide.md`, a row
+for each of the 473 Lean files); the citations of the documents and of the comments (none not
+found). The commits after `faf9dd2a` change this document only.
+
+Three things the port must not touch were compared with the tree before it: `lakefile.toml`,
+`lake-manifest.json` and `lean-toolchain` do not differ from `port-before-sig`; `no-step-index/`
+does not differ from the merge `eb10e816` nor from the tip of the theory branch (`2d95a1e6`),
+whose commits after `c82abbd7` add documents only; the files of `docs/` that the port was told
+to leave alone were changed since the tag only by the owner's two commits that came in with
+that merge.
 
 ## 2. Old to new
 
