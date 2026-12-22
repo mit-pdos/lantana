@@ -13,7 +13,8 @@ public import Lantana.Upstream.RankZero
 `GuarOfAt β d s P G` (inference, `G` an output) and `IntoGuarAt β d s P G` (checking against a
 target) prove the guarantee `guarAt β d s P G` from the shape of `P`, under the bound `β` at the
 decoder `d`, at the level `s`. The instances of the connectives pass the level to the parts
-unchanged; an existential is ghost or trace-visible (`SimplExistsAt`). A token reads a level
+unchanged; an existential is ghost or trace-visible (`SimplExistsAt`); a part that no instance
+reads is inferred as the true property named after it (`TrProp.unread`). A token reads a level
 below the level of the guarantee, which instance search compares (`RankLe` at the levels
 `Ordinal.{0}`, the comparison of the package's ranks: numerals, successors, maxima).
 
@@ -24,7 +25,7 @@ that a content that mixes formulas, propositions and stored codes is inferred; a
 registered with a chosen property guarantees that property. See `docs/adequacy.md`, §3.
 
 ## Main statements
-`GuarOfAt`, `IntoGuarAt`, `SimplExistsAt`, `guarOfAt_exists`, `guarOfAt_sep`,
+`GuarOfAt`, `IntoGuarAt`, `TrProp.unread`, `SimplExistsAt`, `guarOfAt_exists`, `guarOfAt_sep`,
 `intoGuarAt_canonAt`, `guarOfAt_alwaysIGuarAt`, `guarOfAt_untilIDone`, `GuarOfAt.mono_level`,
 `IsConst`, `guarOfAt_pred`, `intoGuarAt_canon`, `guarOfAt_alwaysIAs`, `guarOfAt_alwaysI`,
 `guarOfAt_untilI`, `guarOfAt_finallyI`, `guarAt_inferred` -/
@@ -72,9 +73,15 @@ instance (priority := low) intoGuarAt_of_guarOfAt (s : Ordinal.{0}) (P : iProp B
     (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] : IntoGuarAt β d s P G :=
   ⟨GuarOfAt.guar_of⟩
 
-/-- Inference is total: what has no other instance guarantees the true property. -/
+/-- The property inferred for a part that no instance reads: the true property, named after the
+part, so that an inferred property shows the parts that were not read. -/
+abbrev TrProp.unread (_P : iProp B GF) : TrProp (EventCfg Expr State Event) :=
+  ⌜True⌝ₜ
+
+/-- Inference is total: what has no other instance guarantees the true property, written
+`TrProp.unread P`. -/
 instance (priority := low) guarOfAt_default (s : Ordinal.{0}) (P : iProp B GF) :
-    GuarOfAt β d s P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+    GuarOfAt β d s P (TrProp.unread (Expr := Expr) (State := State) (Event := Event) P) :=
   ⟨guarAt_true⟩
 
 /-! ## Existentials -/

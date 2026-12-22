@@ -19,8 +19,9 @@ given as a local instance, a done until, the parts of a whole checked at its lev
 the level of an instance. At a level given as a variable, with handles and the standard
 connectives: an always over a code with a binder, an always over a stored code, a finally beside
 a stored code, an existential over codes, checking against canonical properties, a done until of
-a stored code, the flag by inference, the commitments of a main thread, and the words of a
-signature as reducible abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
+a stored code, the flag by inference, a stable flag, a part that no instance reads, the
+commitments of a main thread, with two obligations bound around a finally that names one, and
+the words of a signature as reducible abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -318,6 +319,25 @@ example (C : OblId → OblId → iProp B GF) (F : iProp B GF) [HasRank F Rank.ze
         (C kr kc ∗ C kc kr ∗ C kr kr ∗ C kc kc ∗ ⌜kr ≠ kc⌝ ∗ C kr kc))
       (◇ₜ TrProp.state φ ∧ₜ ◇ₜ ρ ∧ₜ ⌜True⌝ₜ) :=
   IntoGuarAt.into_guar
+
+/-- The content of a stable flag: an until whose right code is an always, or the discharge with
+the same always. -/
+abbrev stable : Code L :=
+  code(L.untilI 1 N' k q PA (L.alwaysI 0 N PB) ∨ Obl.discharged k ∗ L.alwaysI 0 N PB)
+
+/-- Each formula reads its content once, so the answer for the stable flag stays below
+`synthInstance.maxSize` and its inferred property keeps the always of the second disjunct. -/
+example :
+    TrProp.inferredAt L.bound (L.dec G) 3 (L.alwaysI 2 N (stable N N' PA PB k q)) =
+      □ₜ ((TrProp.state φ Uₜ □ₜ TrProp.state ψ) ∨ₜ (⌜True⌝ₜ ∧ₜ □ₜ TrProp.state ψ)) :=
+  rfl
+
+/-- A part that no instance reads is named in the inferred property: a resource whose state
+fact is not in scope (its instance not imported, say) is inferred as `TrProp.unread` of it. -/
+example (PC : iProp B GF) [HasRank PC Rank.zero] : True := by
+  have h := (inferInstance : GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) _)
+  guard_hyp h :ₛ GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) (◇ₜ TrProp.unread PC)
+  trivial
 
 /-- A content with formulas nested in it: a state fact, an always and a finally on `kf`. -/
 abbrev nested (kf : OblId) : Code L :=
