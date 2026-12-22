@@ -19,10 +19,10 @@ stated over any flag (`FlagSpec`), so the client over the stable flag
 
 The runs of the task at every argument are known together, by coinduction on their claims
 (`decrReentrant_spec`): at `n > 0` the task puts itself at `n - 1`, whose runs the hypothesis of
-the coinduction gives at the knowledge of the step. Each run holds the resources of its argument
-(`decrRes`), among them the fuel of the flag's obligation `k`, `n` units at its layer: the measure
-of a stored task is fixed outside its code, so the reentrancy is paid by `k`. Its fuel is made
-`ℵ` before `n` is chosen, lowered to `n` once it is known, and each re-enqueue pays one unit.
+the coinduction gives at the knowledge of the step. What is known holds the resources of the
+argument (`decrRes`), among them `n` units of fuel of the flag's obligation `k` at the layer `ℓf`;
+each `putTask` moves `k` into the queue at the price of one of them. That fuel is made `ℵ` before
+`n` is chosen and lowered to `n` once it is known.
 
 ## Main statements
 `decrReentrant_spec`, `main_spec`, `main_pre`, `gMain_of_isBehavior`, `adequacy`,
@@ -36,7 +36,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag (isFlagTr v1)
 open Lantana.HeapLang.Queue (QueueName)
 open Lantana.HeapLang.TaskQueue (isTaskQueue taskQueueTrSpec)
-open Lantana.HeapLang.Task (knownRuns isTask)
+open Lantana.HeapLang.Task (knownRuns)
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap releaseProgress)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
@@ -80,7 +80,7 @@ abbrev ℓf : Layer := ℓq.succ.succ
 
 /-! ## The task -/
 
-section Task
+section Spec
 variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
   [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
@@ -167,17 +167,7 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
   iapply HΦ
   iframe HT HKi HD HP
 
-end Task
-
 /-! ## The main thread -/
-
-section Spec
-variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
-  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
-  [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
-  [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
-  [Component (GenMap (GhostVarR OblId)) S.Base]
-  {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)} (F : FlagSpec S flagTr tokenTr)
 
 /-- The level of the commitment to make a flag and a task queue: that of the guarantees of the
 flag's handle and of the queue's. -/
@@ -316,7 +306,7 @@ def mainRes (i : ThreadId) (μ : Measure) : S.iProp :=
 
 end Spec
 
-/-! ## The runs and the guarantee -/
+/-! ## The runs -/
 
 /-- The main thread `i` returns `1`, and a flag is made that is always `0` until `1`, or `1`; in
 particular, the chain of tasks run by the worker sets it. -/
@@ -343,24 +333,7 @@ theorem gMain_external_subset (i : ThreadId) :
   exact ⟨⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
     ⟨next, curr, hrp⟩, hbef⟩
 
-section Guarantee
-variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
-  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
-  [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
-  [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
-  [Component (GenMap (GhostVarR OblId)) S.Base]
-  {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
-
-/-- Checked at the level above the finallys, the guarantees of the flag and of the task queue at
-the level of the content of their finally. -/
-theorem guar_mainRes (F : FlagSpec S flagTr tokenTr) (i : ThreadId) (μ : Measure) :
-    ⊢ mainRes F i μ ⊨ₜ[Rank.succ (flagAndQueueLevel F)] gMain flagTr i := by
-  unfold mainRes gMain
-  exact IntoGuarAt.into_guar
-
-end Guarantee
-
-/-! ## The premise of the adequacy theorems -/
+/-! ## The guarantee and the premise of the adequacy theorems -/
 
 /-- The initial pool: the main thread `0`. -/
 abbrev tp0 : ThreadPool Exp := [hl(v(&main) #())]
@@ -375,6 +348,13 @@ variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
   [Component (GenMap (GhostVarR OblId)) S.Base]
   {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+
+/-- Checked at the level above the finallys, the guarantees of the flag and of the task queue at
+the level of the content of their finally. -/
+theorem guar_mainRes (F : FlagSpec S flagTr tokenTr) (i : ThreadId) (μ : Measure) :
+    ⊢ mainRes F i μ ⊨ₜ[Rank.succ (flagAndQueueLevel F)] gMain flagTr i := by
+  unfold mainRes gMain
+  exact IntoGuarAt.into_guar
 
 /-- The premise of the main thread at the initial state, over any flag, when the main thread has
 no fair choice: the commitments are allocated as finallys, their resource guarantees `gMain`, and
