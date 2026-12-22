@@ -220,6 +220,12 @@ The instances follow the shape of the target; the fallback is inference
 section Check
 variable {P Q : iProp B GF} {s : Ordinal.{0}}
 
+/-- The true property is guaranteed by every resource, which is then not read: a library that
+holds its client's resource states `⌜True⌝ₜ` for it. -/
+instance (priority := high) intoGuarAt_true :
+    IntoGuarAt β d s P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+  ⟨guarAt_true⟩
+
 /-- The canonical trace property at the same level is always guaranteed. -/
 instance intoGuarAt_canonAt : IntoGuarAt β d s P (TrProp.canonAt β d s P) :=
   ⟨guarAt_canon s P⟩

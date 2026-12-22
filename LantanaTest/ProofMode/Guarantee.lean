@@ -20,9 +20,10 @@ given as a local instance, a done until, the parts of a whole checked at its lev
 the level of an instance. At a level given as a variable, with handles and the standard
 connectives: an always over a code with a binder, an always over a stored code, a finally beside
 a stored code, an existential over codes, checking against canonical properties, a done until of
-a stored code, the flag by inference, a stable flag, a part that no instance reads, the
-commitments of a main thread, with two obligations bound around a finally that names one, and
-the words of a signature as reducible abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
+a stored code, the flag by inference, a stable flag, a part that no instance reads, a client's
+code in a finally (inferred, and checked against `⌜True⌝ₜ`), the commitments of a main thread,
+with two obligations bound around a finally that names one, and the words of a signature as
+reducible abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -368,6 +369,19 @@ example (PC : iProp B GF) [HasRank PC Rank.zero] : True := by
   have h := (inferInstance : GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) _)
   guard_hyp h :ₛ GuarOfAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 PC) (◇ₜ TrProp.unread PC)
   trivial
+
+/-- A finally over a state fact and a client's code `R`: inferred, `R` guarantees its canonical
+property. -/
+example (R : Code L) :
+    TrProp.inferredAt L.bound (L.dec G) 1 (L.finallyI 0 N k 1 code(PA ∗ R)) =
+      ◇ₜ (TrProp.state φ ∧ₜ L.canon 0 R) :=
+  rfl
+
+/-- A library that holds its client's code states `⌜True⌝ₜ` for it, which a check accepts
+without reading the code. -/
+example (R : Code L) :
+    ⊢ L.guarAt G 1 (L.finallyI 0 N k 1 code(PA ∗ R)) (◇ₜ (TrProp.state φ ∧ₜ ⌜True⌝ₜ)) :=
+  IntoGuarAt.into_guar
 
 /-- A content with formulas nested in it: a state fact, an always and a finally on `kf`. -/
 abbrev nested (kf : OblId) : Code L :=
