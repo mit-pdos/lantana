@@ -128,7 +128,10 @@ rule(r'^Model\.Combined\.KnownFits$', None, 'decide', 'the combination has no co
 # ---------------------------------------------------------------- Model/Formula
 rule(r'^Model\.Formula\.Syntax$', r'instCoeOutArgsFormClaimOfFragmentIn', 'test', 'a coercion that nothing uses')
 rule(r'^Model\.Formula\.Syntax$', r'Level\.fits_eval|Level\.stratified|Level\.interp_of_ne', 'decide', None, reaches=['PF'])
-rule(r'^Model\.Formula\.Single$', r'extendLocal_inject|restrictLocal_extendLocal|Theory\.generated_restrictLocal|Theory\.generated_extendLocal', 'drop', 'no user')
+rule(r'^Model\.Formula\.Single$', r'Theory\.generated_restrictLocal|Theory\.generated_extendLocal', 'drop', 'no user')
+rule(r'^Model\.Formula\.Single$', r'restrictLocal_extendLocal', 'move',
+     'used by the bridge `callsView_valid` of `ProgramLogic/Formula/CallsAlone.lean` and by a dropped lemma: with the bridge, to `Extensions/` (E21)')
+rule(r'^Model\.Formula\.Single$', r'extendLocal_inject', 'move', 'used by `restrictLocal_extendLocal` only: with it, to `Extensions/` (E21)')
 rule(r'^Model\.Formula\.Single$', None, 'move', 'the one-fragment view of a theory: tests only: `Extensions/` (T8)', reaches=['T', 'E', 'L', '–'])
 rule(r'^Model\.Formula\.Sum$', r'AlgebraFor|AlgebrasFor(\..*)?|ValidityFor|ValiditiesFor(\..*)?|Level\.declared|Theory\.declared', 'move',
      'the declared families: one test uses them: `Extensions/` or drop (T8)')
@@ -182,7 +185,10 @@ rule(r'^ProgramLogic\.Formula\.Calls$', r'Theory\.Generated\.valid_of_fupdLe|The
 rule(r'^ProgramLogic\.Formula\.Calls$', r'Theory\.known_of_fupdLe', 'merge',
      'one of the pair with `known_of_fupdLe_triple`, which goes to `Extensions/ProgramLogic/Formula/` (M5); tests only (P2)')
 rule(r'^ProgramLogic\.Formula\.Calls$', None, 'merge', 'one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6)', reaches=['T'])
-rule(r'^ProgramLogic\.Formula\.CallsAlone$', r'callsView.*', 'drop', 'no user')
+rule(r'^ProgramLogic\.Formula\.CallsAlone$', r'callsView.*', 'move',
+     '`callsView_known`, the one statement that connects the two knowledge interfaces, has no user; with the one-fragment view '
+     'of `Model/Formula/Single.lean` that it is stated with, to `Extensions/`; it wants a test if `Claims.known` is published, '
+     'else drop (E21, T6)')
 rule(r'^ProgramLogic\.Formula\.CallsAlone$', None, 'move', 'the theory with calls only is a fixture of tests and limits (T6)', reaches=['L', 'T', 'E'])
 rule(r'^ProgramLogic\.Formula\.TotalCalls$', r'Code\.eval_totalCallPost_totalCallClaim|Code\.totalCall', 'drop', 'no user')
 rule(r'^ProgramLogic\.Formula\.TotalCalls$', r'TotalCallOp|TotalCallsLt|totalCallsLt_wf', 'decide', 'the measure is `Nat` (T4)')

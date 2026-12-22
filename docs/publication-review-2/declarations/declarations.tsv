@@ -1387,8 +1387,8 @@ Model.Formula.Single	34	Formula.Claim.project	def	7 (path 7)	T	D	move	rule	the o
 Model.Formula.Single	40	Formula.Claim.project_inject	theorem	2 (path 2)	T		move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	45	Formula.Claim.inject_project	theorem	2 (path 2)	T		move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	53	Formula.extendLocal	abbrev	8 (path 8)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
-Model.Formula.Single	58	Formula.extendLocal_inject	theorem	1 (path 1)	–		drop	rule	used only by `Formula.restrictLocal_extendLocal`, dropped too
-Model.Formula.Single	62	Formula.restrictLocal_extendLocal	theorem	2 (path 2)	–	D	drop	rule	used only by `Formula.Theory.generated_extendLocal`, `Formula.callsView_valid`, dropped too
+Model.Formula.Single	58	Formula.extendLocal_inject	theorem	1 (path 1)	–		move	rule	used by `restrictLocal_extendLocal` only: with it, to `Extensions/` (E21)
+Model.Formula.Single	62	Formula.restrictLocal_extendLocal	theorem	2 (path 2)	–	D	move	rule	used by the bridge `callsView_valid` of `ProgramLogic/Formula/CallsAlone.lean` and by a dropped lemma: with the bridge, to `Extensions/` (E21)
 Model.Formula.Single	66	Formula.extendLocal_restrictLocal	theorem	2 (path 2)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	80	Formula.Validity.onLocal	def	7 (path 6, tests 1)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	88	Formula.Theory.restrictLocal_valid	theorem	3 (path 3)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
@@ -2376,9 +2376,9 @@ ProgramLogic.Formula.Calls	628	Formula.pwp_of_callClaim_wand	theorem	1 (tests 1)
 ProgramLogic.Formula.CallsAlone	20	Formula.callsOnly	abbrev	21 (path 2, sig 4, tests 15)	C		keep	default	
 ProgramLogic.Formula.CallsAlone	32	Formula.callsTheory	abbrev	8 (path 1, tests 7)	L	D	move	rule	the theory with calls only is a fixture of tests and limits (T6)
 ProgramLogic.Formula.CallsAlone	37	Formula.callsTheory_calls	instance	47 (tests 31, limits 16)	L	D	move	rule	the theory with calls only is a fixture of tests and limits (T6)
-ProgramLogic.Formula.CallsAlone	50	Formula.callsView	abbrev	2 (path 2)	–	D	drop	rule	used only by `Formula.callsView_known`, `Formula.callsView_valid`, dropped too
-ProgramLogic.Formula.CallsAlone	62	Formula.callsView_valid	theorem	1 (path 1)	–	D	drop	rule	used only by `Formula.callsView_known`, dropped too
-ProgramLogic.Formula.CallsAlone	69	Formula.callsView_known	theorem	0	–	D	drop	rule	no user
+ProgramLogic.Formula.CallsAlone	50	Formula.callsView	abbrev	2 (path 2)	–	D	move	rule	`callsView_known`, the one statement that connects the two knowledge interfaces, has no user; with the one-fragment view of `Model/Formula/Single.lean` that it is stated with, to `Extensions/`; it wants a test if `Claims.known` is published, else drop (E21, T6)
+ProgramLogic.Formula.CallsAlone	62	Formula.callsView_valid	theorem	1 (path 1)	–	D	move	rule	`callsView_known`, the one statement that connects the two knowledge interfaces, has no user; with the one-fragment view of `Model/Formula/Single.lean` that it is stated with, to `Extensions/`; it wants a test if `Claims.known` is published, else drop (E21, T6)
+ProgramLogic.Formula.CallsAlone	69	Formula.callsView_known	theorem	0	–	D	move	rule	`callsView_known`, the one statement that connects the two knowledge interfaces, has no user; with the one-fragment view of `Model/Formula/Single.lean` that it is stated with, to `Extensions/`; it wants a test if `Claims.known` is published, else drop (E21, T6)
 ProgramLogic.Formula.TotalCalls	28	Formula.TotalCallOp	structure	10 (path 7, examples 3)	C		decide	rule	the measure is `Nat` (T4)
 ProgramLogic.Formula.TotalCalls	38	Formula.totalCalls	abbrev	41 (path 25, sig 13, examples 3)	C	D	keep	default	
 ProgramLogic.Formula.TotalCalls	48	Formula.totalTripleClaim	abbrev	4 (path 1, examples 3)	C	D	keep	default	

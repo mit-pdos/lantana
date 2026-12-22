@@ -88,9 +88,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 20 | `Formula.callsOnly` | abbrev | 21 (path 2, sig 4, tests 15) | C |  | keep· |  |
 | 32 | `Formula.callsTheory` | abbrev | 8 (path 1, tests 7) | L | D | move | the theory with calls only is a fixture of tests and limits (T6) |
 | 37 | `Formula.callsTheory_calls` | instance | 47 (tests 31, limits 16) | L | D | move | the theory with calls only is a fixture of tests and limits (T6) |
-| 50 | `Formula.callsView` | abbrev | 2 (path 2) | – | D | drop | used only by `Formula.callsView_known`, `Formula.callsView_valid`, dropped too |
-| 62 | `Formula.callsView_valid` | theorem | 1 (path 1) | – | D | drop | used only by `Formula.callsView_known`, dropped too |
-| 69 | `Formula.callsView_known` | theorem | 0 | – | D | drop | no user |
+| 50 | `Formula.callsView` | abbrev | 2 (path 2) | – | D | move | `callsView_known`, the one statement that connects the two knowledge interfaces, has no user; with the one-fragment view of `Model/Formula/Single.lean` that it is stated with, to `Extensions/`; it wants a test if `Claims.known` is published, else drop (E21, T6) |
+| 62 | `Formula.callsView_valid` | theorem | 1 (path 1) | – | D | move | `callsView_known`, the one statement that connects the two knowledge interfaces, has no user; with the one-fragment view of `Model/Formula/Single.lean` that it is stated with, to `Extensions/`; it wants a test if `Claims.known` is published, else drop (E21, T6) |
+| 69 | `Formula.callsView_known` | theorem | 0 | – | D | move | `callsView_known`, the one statement that connects the two knowledge interfaces, has no user; with the one-fragment view of `Model/Formula/Single.lean` that it is stated with, to `Extensions/`; it wants a test if `Claims.known` is published, else drop (E21, T6) |
 
 ## `ProgramLogic/Formula/TotalCalls.lean` — 263 lines, 30 declarations
 

@@ -236,7 +236,10 @@ on: 28 of the 73 declarations.
 
 ### `Formula/CallsAlone.lean` (79)
 The theory whose only fragment is the calls. `callsTheory` and its instance are used by tests (30
-uses) and limits (16): a fixture. `callsView`, `callsView_valid`, `callsView_known` have no user.
+uses) and limits (16): a fixture. `callsView`, `callsView_valid`, `callsView_known` have no user;
+the last is the one statement that connects the two knowledge interfaces, and it is stated with
+the one-fragment view of `Model/Formula/Single.lean`, which only tests use (T8). It goes with that
+view, and it wants a test if `Claims.known` is published (E21).
 
 ### `Formula/TotalCalls.lean` (263)
 The fragment of total calls. P6, T4. `Code.totalCall` and one `eval` lemma have no user.

@@ -139,8 +139,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 40 | `Formula.Claim.project_inject` | theorem | 2 (path 2) | T |  | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 45 | `Formula.Claim.inject_project` | theorem | 2 (path 2) | T |  | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 53 | `Formula.extendLocal` | abbrev | 8 (path 8) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
-| 58 | `Formula.extendLocal_inject` | theorem | 1 (path 1) | – |  | drop | used only by `Formula.restrictLocal_extendLocal`, dropped too |
-| 62 | `Formula.restrictLocal_extendLocal` | theorem | 2 (path 2) | – | D | drop | used only by `Formula.Theory.generated_extendLocal`, `Formula.callsView_valid`, dropped too |
+| 58 | `Formula.extendLocal_inject` | theorem | 1 (path 1) | – |  | move | used by `restrictLocal_extendLocal` only: with it, to `Extensions/` (E21) |
+| 62 | `Formula.restrictLocal_extendLocal` | theorem | 2 (path 2) | – | D | move | used by the bridge `callsView_valid` of `ProgramLogic/Formula/CallsAlone.lean` and by a dropped lemma: with the bridge, to `Extensions/` (E21) |
 | 66 | `Formula.extendLocal_restrictLocal` | theorem | 2 (path 2) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 80 | `Formula.Validity.onLocal` | def | 7 (path 6, tests 1) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 88 | `Formula.Theory.restrictLocal_valid` | theorem | 3 (path 3) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
