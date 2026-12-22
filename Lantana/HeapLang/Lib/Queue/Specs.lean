@@ -84,6 +84,67 @@ theorem init_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblId
   ipureintro
   rfl
 
+/-- `enqueue ql x` puts `x` at the end of the queue: its obligations `B`, children of `p`, move
+into the worker's inbox, each paying one unit of fuel at the layer `ℓ.succ.succ`. -/
+theorem enqueue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblIds) (ql x : Val)
+    (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code)
+    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)] (p : Parent)
+    (K B : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 1 μ) ∗ thKids i D ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
+        ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ Φ x B G ∗ isQueue ql γ ℓ φ }}
+      hl(v(&enqueue) v(&ql) v(&x)) @ G ; i ; ⊤
+    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K \ B) }} := by
+  obtain ⟨μa, hacq⟩ := TicketLock.acquire_spec (S := S)
+  obtain ⟨μr, hrel⟩ := TicketLock.release_spec (S := S)
+  refine ⟨6 + μa + (21 + μr), fun G i D ql x γ ℓ φ Φ _ p K B => ?_⟩
+  rw [Ordinal.one_eq_succ_zero]
+  lwp_start
+  iintro ⟨HD, Fs, HKi, HK, %hBK, HFB, Hφ, #IQ⟩ HΦ
+  icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨Fs, Fsr⟩
+  icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨HF, Fsa⟩
+  ihave HF := Obl.fuels_init _ _ _ $$ HF
+  imod Obl.fuel_layer_mono_set D (ℓ₁ := 0) _ (Ordinal.zero_le _) $$ Fsr with Fsr
+  unfold isQueue
+  icases IQ with ⟨%lhptr, %ltptr, %tl, %hql, #I, #AL, #CF, #IFLA⟩
+  subst hql
+  ihave #IFL := TicketLock.isFairLockAliveWith_isFairLockWith _ _ _ _ $$ IFLA
+  unfold enqueue
+  lwp_pures
+  lwp_apply hacq (21 + μr) i D tl γ.tl .discard .discard 0 (queueLock φ γ.γq lhptr ltptr) G $$
+    [$HD $Fsa $HKi $AL $CF $IFL] with %κu ⟨HT, %hκu, HD, HKi, Kk, Fk, -, -, Tk, HR⟩
+  ihave Fs := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g 0 (21 + μr)) hκu).2 $$ [Fk Fsr]
+  · iframe Fk Fsr
+  icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨HF, Fsr⟩
+  ihave HF := Obl.fuels_init _ _ _ $$ HF
+  icases HR with ⟨%lh, %lt, %vs, Plh, Plt, Q, QC⟩
+  lwp_pures
+  lwp_load
+  lwp_pures
+  lwp_alloc newt with Pnewt
+  lwp_pures
+  icases contents_enqueue φ vs lh lt G $$ QC with ⟨Plt', QC⟩
+  lwp_store
+  ihave QC := QC $$ %x %B %newt Plt' Hφ Pnewt
+  lwp_pures
+  lwp_store
+  lwp_pures
+  imod queueInv_enqueue (G := G) (E := ⊤) ℓ γ.γq γ.γd vs x p K B hBK $$ I Q HK HFB with ⟨Q, HK⟩
+  lwp_apply hrel i (D.insert κu) (.thread i) (D.insert κu) tl γ.tl .discard κu
+      (queueLock φ γ.γq lhptr ltptr) G $$ [$HD $Fsr $HKi $Kk $Tk $AL $IFL Plh Plt Q QC] with
+    ⟨HT, HD, HKi, -⟩
+  · isplitr
+    · ipureintro
+      exact OblIds.mem_insert.2 (.inl rfl)
+    iexists lh, newt, vs ++ [(x, B)]
+    iframe Plh Plt Q QC
+  have hD : ∀ z, z ∈ (D.insert κu).erase κu ↔ z ∈ D := fun z => by
+    rw [OblIds.mem_erase, OblIds.mem_insert]
+    exact ⟨fun ⟨hz, hz'⟩ => hz'.resolve_left hz, fun hz => ⟨fun h => hκu (h ▸ hz), .inr hz⟩⟩
+  iapply HΦ
+  ihave HD := Th.carriers_congr hD $$ HD
+  ihave HKi := Par.kids_congr hD $$ HKi
+  iframe HT HD HKi HK
+
 end Specs
 
 end Lantana.HeapLang.Queue

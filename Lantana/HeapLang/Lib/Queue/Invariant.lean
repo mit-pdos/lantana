@@ -179,6 +179,187 @@ abbrev queueLock (φ : Val → OblIds → S.Code) (γq : GName) (lhptr ltptr : L
 
 end Invariant
 
+/-- The fuel of the elements behind the first, which move up one position: one unit each pays
+for their move to a new inbox. -/
+theorem queueFuels_shift {S : Sig} (L : List OblIds) (ℓ : Layer) :
+    ([∗list] n ↦ B ∈ L, [∗set] b ∈ B,
+        (Obl.fuel b ℓ ((n + 1 + 1 : Nat) : Measure) : S.iProp)) ⊢
+      ([∗list] n ↦ B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ ((n + 1 : Nat) : Measure)) ∗
+      ([∗list] B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ 1) :=
+  (BigSepL.bigSepL_mono_of_forall fun {n _} =>
+    (BigSepS.bigSepS_mono fun {b} _ =>
+      (Obl.fuel_add_nat b ℓ (m₁ := n + 1) (m₂ := 1) rfl).mp).trans
+      BigSepS.bigSepS_sep.mp).trans BigSepL.bigSepL_sep_eqv.mp
+
+/-! ## The invariant when the queue changes
+
+The three changes of the invariant that the specifications make, each from the lock's half of the
+list: enqueuing, dequeuing the first element, and the worker's change of inbox. -/
+
+section Changes
+variable {S : Sig} [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
+  [Component (GenMap (GhostVarR OblId)) S.Base]
+
+/-- Enqueuing `x`: its obligations `B` move from their parent `p` into the inbox, each paying one
+unit of fuel at the layer `ℓ.succ.succ`, which gives it, at the last position, a unit of fuel at
+the layer `ℓ.succ` for each move ahead of it. -/
+theorem queueInv_enqueue {G : S.Know} {E : NSet Name} (ℓ : Layer) (γq γd : GName)
+    (vs : List (Val × OblIds)) (x : Val) (p : Parent) (K B : OblIds) (hBK : B ⊆ K)
+    (hE : ↑invN ⊆ E := by solve_ndisj) :
+    inv invN (queueInv ℓ γq γd) ⊢ (γq ↪VAR{.own (Qp.half 1)} vs) -∗ Par.kids p K -∗
+      ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) -∗
+      |={E}=>m[G] (γq ↪VAR{.own (Qp.half 1)} (vs ++ [(x, B)])) ∗ Par.kids p (K \ B) := by
+  iintro #I Q HP HFB
+  imod Sig.inv_acc (G := G) hE $$ I with ⟨⟨%vs0, %g, Q0, Gd, %hdis, Kg, #Wg, Fq⟩, Hclose⟩
+  icombine Q Q0 gives %⟨-, h⟩
+  subst h
+  imod ghostVar_update_halves (vs ++ [(x, B)]) $$ [Q Q0] with ⟨Q, Q0⟩
+  · iframe Q Q0
+  imod Obl.fuel_extend_set B (Ordinal.lt_succ ℓ.succ) (1 + ℵ) $$ HFB with HFB
+  icases (Obl.fuel_add_set B _ 1 ℵ).1 $$ HFB with ⟨HFB1, HFBq⟩
+  imod Obl.move_obl_set (E \ ↑invN) p g K _ B ℓ hBK $$ Wg HP Kg [HFB1] with ⟨%hdisB, HP, Kg⟩
+  · iapply BigSepS.bigSepS_impl $$ HFB1
+    imodintro
+    iintro %b %_ Hb
+    iexists ℓ.succ
+    iframe Hb
+    ipureintro
+    exact Ordinal.lt_succ ℓ
+  imod Obl.fuel_mono_set B ℓ.succ (μ₁ := (((vs.map Prod.snd).length + 1 : Nat) : Measure))
+    (Ordinal.le_of_lt (Measure.rep_embed_lt_rep_large _ _ _)) $$ HFBq with HFBq
+  imod Hclose $$ [Q0 Gd Kg Fq HFBq] with -
+  · iexists vs ++ [(x, B)], g
+    iframe Q0 Gd Wg
+    rw [List.map_append, unionList_append, List.map_singleton, unionList_singleton]
+    isplitr
+    · ipureintro
+      refine disjointList_append_disjoint_iff.mpr ⟨hdis, disjointList_singleton B, ?_⟩
+      rw [unionList_singleton]
+      exact LawfulSet.disjoint_symm hdisB
+    isplitl [Kg]
+    · iapply Par.kids_congr _ $$ Kg
+      intro z
+      rw [LawfulSet.mem_union, LawfulSet.mem_union]
+      exact Or.comm
+    iapply BigSepL.bigSepL_snoc.mpr
+    iframe Fq HFBq
+  imodintro
+  iframe Q HP
+
+/-- Dequeuing the first element `v`: its obligations `B` move from the inbox into a new container
+`g`, a child of the thread with the fuel `μ` at the layer `ℓ`, and the other elements move up one
+position, which leaves each of them a unit of fuel at the layer `ℓ.succ` for a move to a new
+inbox. -/
+theorem queueInv_dequeue {G : S.Know} {E : NSet Name} (ℓ : Layer) (γq γd : GName) (v : Val)
+    (B : OblIds) (vs : List (Val × OblIds)) (i : ThreadId) (D : OblIds) (μ : Measure)
+    (hE : ↑invN ⊆ E := by solve_ndisj) :
+    inv invN (queueInv ℓ γq γd) ⊢ (γq ↪VAR{.own (Qp.half 1)} ((v, B) :: vs)) -∗ thKids i D -∗
+      thCarriers i D -∗
+      |={E}=>m[G] ∃ g : OblId, ⌜g ∉ D⌝ ∗ thKids i (D.insert g) ∗ thCarriers i (D.insert g) ∗
+        oblKids g B ∗ Obl.assigned g 1 ∗ Obl.fuel g ℓ μ ∗ (γq ↪VAR{.own (Qp.half 1)} vs) ∗
+        [∗list] B' ∈ vs.map Prod.snd, [∗set] b ∈ B', Obl.fuel b ℓ.succ 1 := by
+  iintro #I Q HK HD
+  imod Sig.inv_acc (G := G) hE $$ I with ⟨⟨%vs0, %g0, Q0, Gd, %hdis, Kg0, #Wg0, Fq⟩, Hclose⟩
+  icombine Q Q0 gives %⟨-, h⟩
+  subst h
+  obtain ⟨hdisB, hdis⟩ := disjointList_cons_iff.mp hdis
+  imod ghostVar_update_halves vs $$ [Q Q0] with ⟨Q, Q0⟩
+  · iframe Q Q0
+  imod Obl.new (E \ ↑invN) (.thread i) D D ℓ μ $$ [] HK HD with
+    ⟨%g, %hg, HK, HD, Kg, Ag, Fg, #Wg⟩
+  · iapply Par.le_thread
+  simp only [List.map_cons, unionList_cons]
+  icases BigSepL.bigSepL_cons.mp $$ Fq with ⟨FB, Fq⟩
+  icases queueFuels_shift (vs.map Prod.snd) ℓ.succ $$ Fq with ⟨Fq, F1⟩
+  imod Obl.move_obl_set (E \ ↑invN) (.obl g0) g (B ∪ unionList (vs.map Prod.snd)) ∅ B ℓ
+    LawfulSet.union_subset_left $$ Wg Kg0 Kg [FB] with ⟨-, Kg0, Kg⟩
+  · iapply BigSepS.bigSepS_impl $$ FB
+    imodintro
+    iintro %b %_ Hb
+    iexists ℓ.succ
+    iframe Hb
+    ipureintro
+    exact Ordinal.lt_succ ℓ
+  imod Hclose $$ [Q0 Gd Kg0 Fq] with -
+  · iexists vs, g0
+    iframe Q0 Gd Wg0 Fq
+    isplitr
+    · ipureintro
+      exact hdis
+    iapply Par.kids_congr _ $$ Kg0
+    intro z
+    rw [LawfulSet.mem_diff, LawfulSet.mem_union]
+    constructor
+    · rintro ⟨h | h, hn⟩
+      · exact absurd h hn
+      · exact h
+    · intro h
+      exact ⟨.inr h, fun hB => hdisB z ⟨hB, h⟩⟩
+  imodintro
+  iexists g
+  iframe HK HD Ag Fg Q F1
+  isplitr
+  · ipureintro
+    exact hg
+  iapply Par.kids_congr _ $$ Kg
+  intro z
+  rw [LawfulSet.union_empty_right]
+
+/-- The worker's change of inbox: the obligations of the elements move from its inbox `wg` into a
+new inbox `ng`, a child of the thread with the fuel `μ` at the layer `ℓ`, each paying one unit of
+fuel at the layer `ℓ.succ`; the worker gets back `wg` without children. -/
+theorem queueInv_renew {G : S.Know} {E : NSet Name} (ℓ : Layer) (γq γd : GName)
+    (vs : List (Val × OblIds)) (wg : OblId) (i : ThreadId) (D : OblIds) (μ : Measure)
+    (hE : ↑invN ⊆ E := by solve_ndisj) :
+    inv invN (queueInv ℓ γq γd) ⊢ (γq ↪VAR{.own (Qp.half 1)} vs) -∗
+      (γd ↪VAR{.own (Qp.half 1)} wg) -∗ thKids i D -∗ thCarriers i D -∗
+      ([∗list] B ∈ vs.map Prod.snd, [∗set] b ∈ B, Obl.fuel b ℓ.succ 1) -∗
+      |={E}=>m[G] ∃ ng : OblId, ⌜ng ∉ D⌝ ∗ thKids i (D.insert ng) ∗ thCarriers i (D.insert ng) ∗
+        oblKids wg ∅ ∗ (γd ↪VAR{.own (Qp.half 1)} ng) ∗ Obl.assigned ng 1 ∗ Obl.fuel ng ℓ μ ∗
+        (γq ↪VAR{.own (Qp.half 1)} vs) := by
+  iintro #I Q Gw HK HD F1
+  imod Sig.inv_acc (G := G) hE $$ I with ⟨⟨%vs0, %g0, Q0, Gd, %hdis, Kg0, #Wg0, Fq⟩, Hclose⟩
+  icombine Q Q0 gives %⟨-, h⟩
+  subst h
+  icombine Gw Gd gives %⟨-, h⟩
+  subst h
+  imod Obl.new (E \ ↑invN) (.thread i) D D ℓ μ $$ [] HK HD with
+    ⟨%ng, %hng, HK, HD, Kng, Ang, Fng, #Wng⟩
+  · iapply Par.le_thread
+  ihave F1 := bigSepL_bigSepS_unionList (vs.map Prod.snd) (fun b => Obl.fuel b ℓ.succ 1) $$ F1
+  imod Obl.move_obl_set (E \ ↑invN) (.obl wg) ng (unionList (vs.map Prod.snd)) ∅
+    (unionList (vs.map Prod.snd)) ℓ LawfulSet.subset_refl $$ Wng Kg0 Kng [F1] with
+    ⟨-, Kg0, Kng⟩
+  · iapply BigSepS.bigSepS_impl $$ F1
+    imodintro
+    iintro %b %_ Hb
+    iexists ℓ.succ
+    iframe Hb
+    ipureintro
+    exact Ordinal.lt_succ ℓ
+  imod ghostVar_update_halves ng $$ [Gw Gd] with ⟨Gw, Gd⟩
+  · iframe Gw Gd
+  imod Hclose $$ [Q0 Gd Kng Fq] with -
+  · iexists vs, ng
+    iframe Q0 Gd Wng Fq
+    isplitr
+    · ipureintro
+      exact hdis
+    iapply Par.kids_congr _ $$ Kng
+    intro z
+    rw [LawfulSet.union_empty_right]
+  imodintro
+  iexists ng
+  iframe HK HD Gw Ang Fng Q
+  isplitr
+  · ipureintro
+    exact hng
+  iapply Par.kids_congr _ $$ Kg0
+  intro z
+  rw [LawfulSet.diff_all]
+
+end Changes
+
 /-! ## The handles -/
 
 section Worker
@@ -293,18 +474,6 @@ theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (D
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
 end Dequeue
-
-/-- The fuel of the elements behind the first, which move up one position: one unit each pays
-for their move to a new inbox. -/
-theorem queueFuels_shift {S : Sig} (L : List OblIds) (ℓ : Layer) :
-    ([∗list] n ↦ B ∈ L, [∗set] b ∈ B,
-        (Obl.fuel b ℓ ((n + 1 + 1 : Nat) : Measure) : S.iProp)) ⊢
-      ([∗list] n ↦ B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ ((n + 1 : Nat) : Measure)) ∗
-      ([∗list] B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ 1) :=
-  (BigSepL.bigSepL_mono_of_forall fun {n _} =>
-    (BigSepS.bigSepS_mono fun {b} _ =>
-      (Obl.fuel_add_nat b ℓ (m₁ := n + 1) (m₂ := 1) rfl).mp).trans
-      BigSepS.bigSepS_sep.mp).trans BigSepL.bigSepL_sep_eqv.mp
 
 end Lantana.HeapLang.Queue
 
