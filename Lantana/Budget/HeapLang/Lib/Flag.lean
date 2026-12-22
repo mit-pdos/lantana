@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Lib.Flag
-public import Lantana.Budget.HeapLang.Tactics
+public import Lantana.Budget.HeapLang.Claims
 
 /-! # The flag, paid by units
 
@@ -17,58 +17,11 @@ paid by a unit of its own depth (`setBodyDepth`), and gives the triple of `set` 
 obligation of a new flag carries a unit of a depth that the caller of `init` chooses, at its own
 layer. The programs, the handle, the token, the guarantees and the allocation are the flag's.
 
-A claim paid by a unit is introduced at the cost that the unit pays
-(`Budget.known_intro_pure_step_triple`).
-
 ## Main statements
-`Budget.known_intro_pure_step_triple`, `initDepth`, `setBodyDepth`, `setDepth`, `waitDepth`,
+`initDepth`, `setBodyDepth`, `setDepth`, `waitDepth`,
 `init_spec`, `init_thread_spec`, `set_body_spec`, `set_spec`, `set_known`, `wait_spec` -/
 
 @[expose] public noncomputable section
-
-/-! ## A claim paid by a unit -/
-
-namespace Lantana.Budget
-open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
-open Lantana.Model Lantana.HeapLang
-open Iris.ProgramLogic.ToVal (ofVal)
-open Iris.ProgramLogic.Language.Notation
-
-section Claims
-variable {S : Sig}
-
-/-- `Sig.known_intro_pure_step_triple` at a claim paid by a unit: the triple claim whose
-precondition is the bill `D` of the thread, a unit of the depth `d` for it and `p` is known from
-the proof of its pure first step with the cost `κ`, below `d`, in place of the unit. The
-introduction pays the step with no update before it, and a unit gives fuel only through one
-(`Budget.pay`): the claim is known at the cost, then at the unit. -/
-theorem known_intro_pure_step_triple {E : NSet Name} {e e' : Exp} {D : OblIds} {L : Layer}
-    {d : Depth} (κ : Cost) (hκ : κ.Below d) {p : ThreadId → S.Code}
-    {q : ThreadId → Val → S.Code} {P : ThreadId → S.Know → S.iProp}
-    {Q : ThreadId → Val → S.Know → S.iProp} [∀ i, (p i).Means (P i)]
-    [∀ i v, (q i v).Means (Q i v)] {R : S.iProp}
-    (hR : ∀ G [S.Generated G] (C : List ECtxItem) (i : ThreadId)
-      {r g : LConf S.Base S.GF Exp Val → S.iProp},
-      ⊢ ∀ Φ, R ∗ (thCarriers i D ∗ paid D L κ ∗ P i G) -∗
-        (∀ v, threadExpr i C (ofVal v) ∗ Q i v G -∗ Φ v) -∗
-        ∃ D' W, stepPre i D' W ∗
-          (threadExpr i C e' ∗ stepPost i D' W -∗ S.glwpAt G r g i E e' Φ))
-    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx (by first | trivial | decide)) :
-    R ⊢ S.knownTriple S.known E e (fun i => code(thCarriers i D ∗ unit D L d ∗ p i)) q := by
-  refine (Sig.known_intro_pure_step_triple (p := fun i => code(thCarriers i D ∗ paid D L κ ∗ p i))
-    (q := q) hR hstep).trans (emp_sep.2.trans (wand_elim
-      (Sig.known_consequence_triple fun G _ i => ?_)))
-  iintro ⟨-, HD, HB, HP⟩
-  imod pay κ hκ $$ HB with HB
-  imodintro
-  iframe HD HB HP
-  iintro %v HQ
-  imodintro
-  iexact HQ
-
-end Claims
-
-end Lantana.Budget
 
 namespace Lantana.HeapLang.Flag.Budgeted
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
