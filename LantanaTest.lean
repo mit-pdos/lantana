@@ -90,6 +90,7 @@ public import LantanaTest.HeapLang.Lib.FlagStable
 public import LantanaTest.HeapLang.Lib.Handoff
 public import LantanaTest.HeapLang.Lib.Queue
 public import LantanaTest.HeapLang.Lib.Task
+public import LantanaTest.HeapLang.Lib.TaskQueue
 public import LantanaTest.HeapLang.Lib.TicketLock
 public import LantanaTest.HeapLang.Lib.TicketLock2
 public import LantanaTest.HeapLang.Lib.TicketLockMono
