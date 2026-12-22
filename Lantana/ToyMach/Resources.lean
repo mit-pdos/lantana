@@ -525,6 +525,13 @@ theorem resvVar_agree (γs : EraNames) (r₁ r₂ : Option HartId) :
   iintro H₁ H₂
   iapply ghostVar_agree $$ [$H₁ $H₂]
 
+/-- Two halves of an era's queue agree. -/
+theorem queueVar_agree (γs : EraNames) (q₁ q₂ : List Nat) :
+    queueVar γs q₁ ⊢@{iProp B GF} queueVar γs q₂ -∗ ⌜q₁ = q₂⌝ := by
+  unfold queueVar
+  iintro H₁ H₂
+  iapply ghostVar_agree $$ [$H₁ $H₂]
+
 /-- Two halves of the events agree, and update together. -/
 theorem eventsVar_update (es₁ es₂ es : List Event) :
     eventsVar es₁ ⊢@{iProp B GF} eventsVar es₂ ==∗
