@@ -23,7 +23,7 @@ any, finds the lock free with its acknowledgement pending.
 namespace Lantana.HeapLang.TicketLock2
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
-open Lantana.HeapLang.TicketLock (IntMap)
+open Lantana.HeapLang.TicketLock (IntMap vLock)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Iris.Std.PartialMap
 

@@ -23,7 +23,7 @@ lowered to `ℓ + ω`, above the layers of all tickets.
 namespace Lantana.HeapLang.TicketLock2
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
-open Lantana.HeapLang.TicketLock (IntMap dom_insert_succ dom_insert_same)
+open Lantana.HeapLang.TicketLock (IntMap vLock dom_insert_succ dom_insert_same)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal Iris.Std.PartialMap
 

@@ -23,7 +23,7 @@ namespace LantanaTest.HeapLang.Lib.TicketLock2
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock2
-open Lantana.HeapLang.TicketLock (IntMap starvationFree)
+open Lantana.HeapLang.TicketLock (IntMap starvationFree vLock)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 

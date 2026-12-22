@@ -8,13 +8,13 @@ public import Lantana.HeapLang.Lib.TicketLock.Invariant
 
 /-! # The starvation-free ticket lock: program, ghost state and invariant
 
-The program is the ticket lock's on the pair `(next, curr)`, without `delete`. Its ghost state
-is a map of the tickets' obligations, a map of their acknowledgements and the level of the lock;
-the library asks the signature for each of them (`GhostMapIn`, `Component`) on the declarations
-that use them. The invariant holds `next ↦ n`, half of `curr ↦ c` and, for each ticket `t ≤ n`,
-its obligation with a witness at the layer `tkLayer ℓ t`: discharged if `t ≤ c`, and otherwise
-with half of a finally that says that `t` will be served (`served`). The protected resource is a
-code `R`.
+The lock is the pair `(next, curr)` of `vLock`, with the programs `init`, `acquire` and
+`release`. Its ghost state is a map of the tickets' obligations, a map of their acknowledgements
+and the level of the lock; the library asks the signature for each of them (`GhostMapIn`,
+`Component`) on the declarations that use them. The invariant holds `next ↦ n`, half of
+`curr ↦ c` and, for each ticket `t ≤ n`, its obligation with a witness at the layer
+`tkLayer ℓ t`: discharged if `t ≤ c`, and otherwise with half of a finally that says that `t`
+will be served (`served`). The protected resource is a code `R`.
 
 The invariant is a code. Its entries, nested under the big separating conjunctions of the
 invariant, are propositions: an acknowledgement has a rank, and a ticket a code, which the big
@@ -31,7 +31,7 @@ file.
 namespace Lantana.HeapLang.TicketLock2
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
-open Lantana.HeapLang.TicketLock (IntMap)
+open Lantana.HeapLang.TicketLock (IntMap vLock)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal Iris.Std.PartialMap
 
@@ -50,9 +50,6 @@ def release : Val := hl_val(λ lnc, let curr := snd(lnc); curr ← !curr + #1)
 /-- The loop of `acquire`, waiting on `curr` for the ticket `my`. -/
 abbrev spin (curr : Loc) (my : Int) : Val :=
   hl_val(rec loop _ := if !#curr = #my then #() else loop #())
-
-/-- The lock `(next, curr)`. -/
-abbrev vLock (next curr : Loc) : Val := hl_val((#next, #curr))
 
 /-- The namespace of the lock. -/
 abbrev ticketLockN : Namespace := nroot.@"ticket_lock"
@@ -75,19 +72,23 @@ abbrev tkLayer (ℓ : Layer) (t : Int) : Layer := ℓ +ₕ Ordinal.ofNat t.toNat
 /-- A layer above `ω`, for the waiting of `acquire`. -/
 abbrev aleph : Layer := Ordinal.succ ω
 
+/-- The waiting's layer is below the thread's fuel. -/
 theorem omega_lt_aleph (ℓ : Layer) : ℓ +ₕ ω < ℓ +ₕ aleph :=
   Ordinal.nadd_lt_nadd_left (Ordinal.lt_succ ω) ℓ
 
+/-- A ticket after `0` is above the level. -/
 theorem lt_tkLayer (ℓ : Layer) {t : Int} (ht : 0 < t) : ℓ < tkLayer ℓ t := by
   have h := Ordinal.nadd_lt_nadd_left (a := ℓ)
     (Ordinal.ofNat_lt_ofNat_iff.mpr (show 0 < t.toNat by omega))
   rwa [Ordinal.ofNat_zero, Ordinal.nadd_zero] at h
 
+/-- A later ticket, at a level not below, is at a higher layer. -/
 theorem tkLayer_lt_tkLayer {ℓ ℓ' : Layer} {t t' : Int} (hℓ : ℓ ≤ ℓ') (ht : 0 ≤ t)
     (htt : t < t') : tkLayer ℓ t < tkLayer ℓ' t' :=
   Ordinal.lt_of_le_of_lt (Ordinal.nadd_le_nadd hℓ (Ordinal.le_refl _))
     (Ordinal.nadd_lt_nadd_left (Ordinal.ofNat_lt_ofNat_iff.mpr (by omega)) ℓ')
 
+/-- Every ticket is below the waiting's layer. -/
 theorem tkLayer_lt_omega (ℓ : Layer) (t : Int) : tkLayer ℓ t < ℓ +ₕ ω :=
   Ordinal.nadd_lt_nadd_left (Ordinal.ofNat_lt_omega _) ℓ
 
@@ -106,7 +107,7 @@ structure TicketLockName where
 
 /-- A big separating conjunction over a map has a code when its elements have one: the code of
 the big separating conjunction over the list of the bindings of the map. -/
-instance bigSepM_hasCode {S : Sig} {K V : Type} {M : Type → Type} [LawfulFiniteMap M K]
+instance bigSepM_hasCode {S : Sig} {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K]
     (Φ : K → V → S.iProp) [∀ k v, HasCode S.level (Φ k v)] (m : M V) :
     HasCode S.level iprop([∗map] k ↦ v ∈ m, Φ k v) :=
   ⟨Code.bigSepL (fun kv : K × V => Code.ofHasCode (Φ kv.1 kv.2)) (toList m), rfl⟩
@@ -131,6 +132,7 @@ def ticketEntry [GhostMapIn Int OblId IntMap S.Base] [Component (GenMap LockLeve
     ((⌜0 ≤ t ∧ t ≤ c⌝ ∗ Obl.discharged κ) ∨
       (⌜c + 1 ≤ t ∧ t ≤ n⌝ ∗ finallyI 0 eventuallyN κ (Qp.half 1) (served curr t R))))
 
+/-- A ticket is a code. -/
 instance ticketEntry_hasCode [GhostMapIn Int OblId IntMap S.Base]
     [Component (GenMap LockLevelR) S.Base] (γt γc : GName) (curr : Loc) (R : S.Code)
     (c n t : Int) (κ : OblId) : HasCode S.level (ticketEntry γt γc curr R c n t κ) := by
@@ -142,6 +144,7 @@ def ackEntry [GhostMapIn Int Bool IntMap S.Base] (γa : GName) (c n t : Int) : S
   iprop((⌜0 ≤ t ∧ t ≤ c⌝ ∗ (γa ↪◯MAP[t]{.discard} true)) ∨ ⌜t = c + 1⌝ ∨
     (⌜c + 1 < t ∧ t ≤ n⌝ ∗ (γa ↪◯MAP[t]{.own (Qp.half 1)} false)))
 
+/-- An acknowledgement is ghost state, of rank `0`. -/
 instance ackEntry_hasRank [GhostMapIn Int Bool IntMap S.Base] (γa : GName) (c n t : Int) :
     HasRank (ackEntry (S := S) γa c n t) Rank.zero := by
   unfold ackEntry; infer_instance
@@ -179,6 +182,7 @@ def lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : S.Code) : S.iP
     curr ↦{.own (Qp.half 1)} hl_val(#u) ∗ (γ.γt ↪◯MAP[u + 1]{.discard} κu) ∗
     finallyI 0 eventuallyN κu (Qp.half 1) (served curr (u + 1) R))
 
+/-- A lock token is a code. -/
 instance lockToken_hasCode (tl : Val) (γ : TicketLockName) (κu : OblId) (R : S.Code) :
     HasCode S.level (lockToken tl γ κu R) := by
   unfold lockToken; infer_instance
@@ -190,10 +194,12 @@ def isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) : S.iProp :=
   iprop(∃ next curr : Loc, ⌜tl = vLock next curr⌝ ∗
     alwaysI 1 invN (lockInv γ.γt γ.γa γ.γc next curr R))
 
+/-- The handle is persistent. -/
 instance isFairLock_persistent (tl : Val) (γ : TicketLockName) (R : S.Code) :
     Persistent (isFairLock tl γ R) := by
   unfold isFairLock; infer_instance
 
+/-- The handle is a code. -/
 instance isFairLock_hasCode (tl : Val) (γ : TicketLockName) (R : S.Code) :
     HasCode S.level (isFairLock tl γ R) := by
   unfold isFairLock; infer_instance
