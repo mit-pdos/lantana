@@ -215,7 +215,8 @@ end Infer
 /-! ## Checking against a target
 
 The instances follow the shape of the target; the fallback is inference
-(`intoGuarAt_of_guarOfAt`). -/
+(`intoGuarAt_of_guarOfAt`), and then a part of a separating conjunction that the target leaves
+out (`intoGuarAt_sep_drop_left`). -/
 
 section Check
 variable {P Q : iProp B GF} {s : Ordinal.{0}}
@@ -240,6 +241,19 @@ instance intoGuarAt_sep (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGu
     [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
   ⟨(IntoGuarAt.into_guar (P := Q)).trans
     (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_sep))⟩
+
+/-- A separating conjunction, against what its right part guarantees: the left part is not read.
+Tried last, after the fallback on inference, so that a target that leaves out parts of the
+resource is checked against the part it keeps. -/
+instance (priority := low - 1) intoGuarAt_sep_drop_left (G : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s Q G] : IntoGuarAt β d s iprop(P ∗ Q) G :=
+  ⟨IntoGuarAt.into_guar.trans guarAt_sep_drop_left⟩
+
+/-- A separating conjunction, against what its left part guarantees, as
+`intoGuarAt_sep_drop_left`. -/
+instance (priority := low - 1) intoGuarAt_sep_drop_right (G : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P G] : IntoGuarAt β d s iprop(P ∗ Q) G :=
+  ⟨IntoGuarAt.into_guar.trans guarAt_sep_drop_right⟩
 
 /-- A conjunction, against a conjunction. -/
 instance intoGuarAt_and (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]

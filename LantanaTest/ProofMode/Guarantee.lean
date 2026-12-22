@@ -11,19 +11,19 @@ public import Lantana.Prelude.Ordinal
 
 /-! # Tests of the inference of guarantees
 
-`GuarOfAt` and `IntoGuarAt` under any bound at any decoder, over any language. At the general
-layer: ghost and trace-visible existentials, checking mode and the inferred trace property, a big
-separating conjunction, a guarded state fact, a state predicate with an argument that plays no
-role (accepted by inference, refused by a check), the tokens over labels at a level above theirs
-(the comparison of levels by instance search, and its refusal pinned), an until over a label
-given as a local instance, a done until, the parts of a whole checked at its level, and raising
-the level of an instance. At a level given as a variable, with handles and the standard
-connectives: an always over a code with a binder, an always over a stored code, a finally beside
-a stored code, an existential over codes, checking against canonical properties, a done until of
-a stored code, the flag by inference, a stable flag, a part that no instance reads, a client's
-code in a finally (inferred, and checked against `⌜True⌝ₜ`), the commitments of a main thread,
-with two obligations bound around a finally that names one, and the words of a signature as
-reducible abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
+`GuarOfAt` and `IntoGuarAt` under any bound at any decoder, over any language. At the general layer:
+ghost and trace-visible existentials, checking mode and the inferred trace property, a big
+separating conjunction, a guarded state fact, a state predicate with an argument that plays no role
+(accepted by inference, refused by a check), the tokens over labels at a level above theirs (the
+comparison of levels by instance search, and its refusal pinned), an until over a label given as a
+local instance, a done until, the parts of a whole checked at its level, a target that leaves out
+parts, and raising the level of an instance. At a level given as a variable, with handles and the
+standard connectives: an always over a code with a binder, an always over a stored code, a finally
+beside a stored code, an existential over codes, checking against canonical properties, a done until
+of a stored code, the flag by inference, a stable flag, a part that no instance reads, a client's
+code in a finally (inferred, and checked against `⌜True⌝ₜ`), the commitments of a main thread, with
+two obligations bound around a finally that names one, and the words of a signature as reducible
+abbreviations. See `Lantana/ProofMode/Guarantee.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -228,6 +228,12 @@ example {X : Type} {C : X → iProp B GF} {H : X → TrProp (EventCfg Expr State
 /-- Nested. -/
 example [IntoGuarAt β d 3 R G₁] [StateFact A φ] [StateFact A' φ'] :
     ⊢ guarAt β d 3 iprop((A ∨ A') ∗ R) ((TrProp.state φ ∨ₜ TrProp.state φ') ∧ₜ G₁) :=
+  IntoGuarAt.into_guar
+
+/-- A target that leaves out parts of the resource, as the property of a handle leaves out its
+ghost state: the parts it leaves out are dropped. -/
+example (ψ : Prop) [IntoGuarAt β d 1 R G] :
+    ⊢ guarAt β d 1 iprop(⌜ψ⌝ ∗ A ∗ R ∗ A') (⌜ψ⌝ₜ ∧ₜ G) :=
   IntoGuarAt.into_guar
 
 /-- An instance given at the level `1`, raised to the level `3` of the whole. -/
