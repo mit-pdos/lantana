@@ -132,7 +132,7 @@ def findHeapRedex {α : Type} (tac : String) (what : MessageData)
   let (g, found) ← match ← find with
     | (_, none) =>
       try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
-      if pures then try evalTactic (← `(tactic| lwp_pures)) catch _ => pure ()
+      if pures then try evalPures findStepHyps runStep "lwp_pures" catch _ => pure ()
       find
     | r => pure r
   let some (e', a) := found | do

@@ -514,8 +514,8 @@ example (Φ : Val → iProp Base GF) :
 /-! ## A loop
 
 A counter that counts for ever: its bill is empty, so the fuel of each round comes from
-nothing; `lwp_pures` takes the two steps of a round and stops before the recursive call, for
-want of fuel. -/
+nothing; `lwp_pures` takes the two steps of a round and stops before the recursive call, where
+the coinduction hypothesis applies, with fuel left; `lwp_pure` steps on. -/
 
 /-- The counter. -/
 def counter : Val := hl_val(rec loop x := loop (x + #1))
@@ -526,11 +526,25 @@ theorem counter_spec (n : Int) (Φ : Val → iProp Base GF) :
       plwp β d J ⊥ i E hl(v(&counter) #n) Φ := by
   iintro ⟨HT, HD⟩
   lwp_cofix as IH generalizing %n
-  ihave HF : Obl.fuels ∅ 2 $$ []
+  ihave HF : Obl.fuels ∅ 5 $$ []
   · iapply Obl.fuels_empty
   unfold counter
   lwp_pures
   iapply IH $$ %(n + 1) HT HD
+
+/-- After the stop, `lwp_pure` takes the recursive call, and `lwp_pures` the next round. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(v(&counter) #n) ∗ thCarriers i ∅ ⊢
+      plwp β d J ⊥ i E hl(v(&counter) #n) Φ := by
+  iintro ⟨HT, HD⟩
+  lwp_cofix as IH generalizing %n
+  ihave HF : Obl.fuels ∅ 5 $$ []
+  · iapply Obl.fuels_empty
+  unfold counter
+  lwp_pures
+  lwp_pure
+  lwp_pures
+  iapply IH $$ %(n + 1 + 1) HT HD
 
 /-! ## An operation given by triples
 
