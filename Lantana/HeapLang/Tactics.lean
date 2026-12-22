@@ -28,10 +28,10 @@ and a plain goal stays plain.
   context, `threadExpr i (K ++ C) e`. At `r = ⊥` and `e` not a value the continuation is at
   `g g` (`tac_lwp_bind_guarded`).
 * `lwp_expr_simp`: computes the substitutions, the contexts, the negations, the comparisons of
-  closed values, the decided propositions, the results of the operations of HeapLang on literals
-  and the arithmetic of integer literals, in the goal and in the context; a token whose
-  expression returned to a value leaves the context of its bind (`threadExpr_append_ofVal`), so
-  that it is in step with the goal again.
+  closed values and of a value with itself, the decided propositions, the results of the
+  operations of HeapLang on literals and the arithmetic of integer literals, in the goal and in
+  the context; a token whose expression returned to a value leaves the context of its bind
+  (`threadExpr_append_ofVal`), so that it is in step with the goal again.
 
 The redex is found by instance search (`PureExecCtx`, `Lantana/HeapLang/TacticLemmas.lean`). The
 driver `evalStep find run` and its repetition `evalPures find run` take the search of the payer
@@ -65,7 +65,8 @@ macro "lwp_expr_simp_eval" : tactic =>
   `(tactic| simp (config := {decide := true}) only
       [Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte, EctxItemLanguage.fill_append,
         EctxItemLanguage.fill_nil, EctxItemLanguage.fill_cons, fillItem_eq, ECtxItem.fill,
-        Bool.not_true, Bool.not_false, reduceValBEq, _root_.decide_true, _root_.decide_false,
+        Bool.not_true, Bool.not_false, reduceValBEq, beq_self_eq_true, _root_.decide_true,
+        _root_.decide_false,
         UnOp.eval, BinOp.getD_eval_int, BinOp.getD_eval_bool, BinOp.getD_eval_loc,
         BinOp.evalInt, BinOp.evalBool, BinOp.evalLoc, Option.map_eq_map, Option.map_some,
         Option.getD_some, Bool.true_and, Bool.false_and, Bool.true_or, Bool.false_or,

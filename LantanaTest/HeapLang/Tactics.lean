@@ -151,6 +151,16 @@ example (Φ : Val → iProp Base GF) :
   iapply glwp_value
   iapply H $$ HT
 
+/-- A comparison of a value with itself, the value not closed, and the conditional on it. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #n = #n then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) ⊢
+      glwp β d J r g i E hl(if #n = #n then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply glwp_value
+  iapply H $$ HT
+
 /-- A literal written as a sum with a variable, as the sum prints. -/
 example (n : Int) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(#(n + 1) + #1) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗

@@ -144,8 +144,6 @@ theorem acquire_mine (i : ThreadId) (D : OblIds) (γ : TicketLockName) (dq₁ dq
   lwp_pures
   lwp_load
   lwp_pures
-  rw [beq_self_eq_true]
-  lwp_pures
   iapply acquire_end i D γ dq₁ dq₂ ℓ m curr R G my gu κu hgu C $$
     [HT AL CF HD HK Kgu Agu Kk Of PtrCurr0 HR HE0] HΦ
   iframe ITK GMEt GMEo HT AL CF HD HK Kgu Agu Kk Of PtrCurr0 HR HE0
@@ -246,8 +244,6 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
           iright
           iexact GMEt
       imodintro
-      lwp_pures
-      rw [beq_self_eq_true]
       lwp_pures
       iapply acquire_end i D γ dq₁ dq₂ ℓ m curr R G my gu κu hgu C $$
         [HT AL CF HD HK Gg Agu Kk Of PtrCurr0 HR HE] HΦ
