@@ -1,0 +1,8 @@
+theorem Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.HeapLang.Exp Lantana.HeapLang.State Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg =
+            (Lantana.HeapLang.Examples.TaskQueueClient.tp0, Lantana.HeapLang.Examples.TaskQueueClient.σ0) →
+          (Lantana.TrProp.exists fun x => Lantana.HeapLang.FlagStable.flagStaysTr x).eventually τ

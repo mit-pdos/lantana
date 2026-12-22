@@ -1,0 +1,10 @@
+theorem Lantana.ToyMach.Budgeted.toy_theorem :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.ToyMach.Expr Lantana.ToyMach.State Lantana.ToyMach.Event)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      Lantana.Fairness.Assumptions.hold (Lantana.Trace.map Lantana.EventCfg.cfg τ) →
+        τ.pos = 0 →
+          (τ.seq 0).cfg = (Lantana.ToyMach.initPool, Lantana.ToyMach.initState) →
+            Lantana.ToyMach.noStuck τ ∧
+              Lantana.ToyMach.eventsWellFormed τ ∧
+                Lantana.ToyMach.resvSafe τ ∧ Lantana.ToyMach.secHaltsLive τ ∧ Lantana.ToyMach.bytesLive τ

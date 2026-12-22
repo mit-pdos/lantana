@@ -1,0 +1,7 @@
+theorem Lantana.CrashGroup.adequacy :
+∀ (a b : Nat) (τ : Lantana.Trace (Lantana.EventCfg Lantana.CrashGroup.Exp Lantana.CrashGroup.St Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = (Lantana.CrashGroup.groupPool a b, true) →
+          Lantana.CrashGroup.eventuallyReturnedOrDead τ
