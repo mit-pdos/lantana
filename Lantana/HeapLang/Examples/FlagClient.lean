@@ -173,6 +173,28 @@ theorem guar_clientRes (F : FlagSpec S flagTr tokenTr) (μ₁ μ₂ : Measure) :
   unfold clientRes gClient
   exact IntoGuarAt.into_guar
 
+end Guarantee
+
+/-! ## The premise of the adequacy theorems -/
+
+section Premise
+variable {S : Sig} {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+
+/-- A thread `i` that has returned `v`, whose only child is its commitment `k` to return `v`,
+stored as a finally, discharges `k` and terminates. -/
+theorem terminate_finally {G : S.Know} (i : ThreadId) (E : NSet Name) (v : Val) (k : OblId)
+    (s : Ordinal.{0}) (N : Namespace) (hN : ↑N ⊆ E := by solve_ndisj) :
+    threadExpr i [] (ofVal v) ⊢@{S.iProp} thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
+      finallyI s N k 1 (exits v @ i) -∗ |={E}=>m[G] threadExpr i [] (ofVal v) ∗ Th.done i := by
+  iintro HT HA HK Hk HF
+  imod Level.finallyI_discharge_mupd (E := E) (.thread i) {k} (OblIds.mem_insert.2 (.inl rfl)) hN
+    $$ HK Hk HF [HT] with ⟨HT, HK, -⟩
+  · iexact HT
+  rw [OblIds.erase_singleton]
+  imod Th.terminate E i $$ HA HK with Hdone
+  imodintro
+  iframe HT Hdone
+
 /-- The premise of the adequacy theorems at the initial configuration, over any flag: from the
 initial resources, the flag and the commitments are allocated, their resource `clientRes`
 guarantees `gClient`, and from it each thread runs its program and terminates with its value. -/
@@ -218,12 +240,8 @@ theorem pre (F : FlagSpec S flagTr tokenTr) :
     iapply hw 0 k kl₁ [] $$ [$HT0 $HD0 $Fs $HK0 $Hk $Htk $Hflag]
     · ipureintro
       exact hne
-    iintro ⟨HT, HD, HK⟩
-    imod Level.finallyI_discharge_mupd (E := ⊤) (.thread 0) {kl₁}
-      (OblIds.mem_insert.2 (.inl rfl)) $$ HK Hkl₁ U₁ [HT] with ⟨HT, HK, -⟩
-    · iexact HT
-    rw [OblIds.erase_singleton]
-    imod Th.terminate ⊤ 0 $$ HA0 HK with Hdone
+    iintro ⟨HT, -, HK⟩
+    imod terminate_finally 0 ⊤ vUnit kl₁ 0 returnN $$ HT HA0 HK Hkl₁ U₁ with ⟨-, Hdone⟩
     imodintro
     isplitl
     · iexact Hdone
@@ -232,12 +250,8 @@ theorem pre (F : FlagSpec S flagTr tokenTr) :
   isplitl
   · iapply Sig.glwp_mupd
     iapply hr 1 k kl₂ [] $$ [$HT1 $HD1 $Fkl₂ $Hflag]
-    iintro ⟨HT, HD⟩
-    imod Level.finallyI_discharge_mupd (E := ⊤) (.thread 1) {kl₂}
-      (OblIds.mem_insert.2 (.inl rfl)) $$ HK1 Hkl₂ U₂ [HT] with ⟨HT, HK, -⟩
-    · iexact HT
-    rw [OblIds.erase_singleton]
-    imod Th.terminate ⊤ 1 $$ HA1 HK with Hdone
+    iintro ⟨HT, -⟩
+    imod terminate_finally 1 ⊤ v1 kl₂ 0 returnN $$ HT HA1 HK1 Hkl₂ U₂ with ⟨-, Hdone⟩
     imodintro
     isplitl
     · iexact Hdone
@@ -245,9 +259,9 @@ theorem pre (F : FlagSpec S flagTr tokenTr) :
     rfl
   iempintro
 
-end Guarantee
+end Premise
 
-/-! ## A law of safety, missing from `Lantana/ProgramLogic/Adequacy/Safety.lean` -/
+/-! ## A law of safety -/
 
 /-- Safety of the thread `j` is monotone in the property of its value at `j`. -/
 theorem safetyIris_mono {j : ThreadId} {Φ Ψ : ThreadId → Val → Prop}
