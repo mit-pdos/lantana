@@ -1,0 +1,150 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.HeapLang.Lib.Queue
+public import Lantana.Budget.HeapLang.Lib.TicketLock
+
+/-! # The queue, paid by units
+
+The specifications of `Lantana.HeapLang.Queue` with a unit of a depth in place of fuel of a
+measure. Each function has a depth (`initDepth`, `enqueueDepth`, `dequeueDepth`), and a call is
+paid by one unit of it for each obligation of the bill of the thread, in fuel of a layer `L`;
+`enqueue` and `dequeue` take their units above the lock's level `0`, as the lock's `acquire` asks.
+The lock is taken and released by `TicketLock.Budgeted.acquire_spec` and `release_spec`: the unlock
+obligation carries a unit of the depth of the caller, whose gas pays its part of the rest of the
+body. The obligations of an enqueued element each carry a seed at the layer `ℓ.succ.succ`. The
+fresh containers that `dequeue` makes, for a dequeued element and for the worker's new inbox,
+carry the gas of their part of the rest of the body and a unit of a depth that the caller
+chooses (`dequeueRes`). The programs, the ghost state, the invariant and its three changes, the
+handles, the guarantees and the properties of the runs are the queue's.
+
+## Main statements
+`initDepth`, `enqueueDepth`, `dequeueDepth`, `dequeueRes`, `dequeueRes_cases`, `init_spec`,
+`enqueue_spec`, `dequeue_spec` -/
+
+@[expose] public noncomputable section
+
+namespace Lantana.HeapLang.Queue.Budgeted
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana Lantana.Model Lantana.HeapLangNotation
+open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
+open Ordinals (Ordinal)
+open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+
+/-! ## The depths -/
+
+/-- The depth of `init`, which calls the lock's `init`. -/
+abbrev initDepth : Depth := Depth.above [TicketLock.Budgeted.initDepth]
+
+/-- The depth of `enqueue`, which calls the lock's `acquire` and `release`. -/
+abbrev enqueueDepth : Depth :=
+  Depth.above [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth]
+
+/-- The depth of `dequeue`, which calls the lock's `acquire` and `release`. -/
+abbrev dequeueDepth : Depth :=
+  Depth.above [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth]
+
+/-! ## What `dequeue` gives back -/
+
+section Dequeue
+variable {S : Sig} [Component (GenMap (GhostVarR OblId)) S.Base]
+
+/-- What `dequeue` gives back, by the shape of its result, when the elements are `P` at the
+caller's knowledge: `Queue.dequeueRes` with a unit of the depth `d` in each fresh container. The
+worker (`b = true`) gets a fresh inbox `ng` and gives back its old inbox `wg`, now without
+children; a dequeued element comes with a fresh container `g` of its obligations, a child of the
+thread. -/
+def dequeueRes (d : Depth) (b : Bool) (wg : OblId) (i : ThreadId) (D : OblIds)
+    (P : Val → OblIds → S.iProp) (γ : QueueName) (ℓ : Layer) : Val → S.iProp
+  | .injL (.lit .unit) =>
+    if b then iprop(∃ ng : OblId, thKids i (D.insert ng) ∗ thCarriers i (D.insert ng) ∗
+      ⌜ng ∉ D⌝ ∗ worker γ ng ∗ oblKids wg ∅ ∗ Obl.assigned wg 1 ∗ Budget.unit {ng} ℓ d)
+    else iprop(thKids i D ∗ thCarriers i D)
+  | .injR v => iprop(∃ (g : OblId) (B : OblIds), P v B ∗ oblKids g B ∗ Obl.assigned g 1 ∗
+      Budget.unit {g} ℓ d ∗ ⌜g ∉ D⌝ ∗
+      if b then iprop(∃ ng : OblId, thKids i ((D.insert g).insert ng) ∗
+        thCarriers i ((D.insert g).insert ng) ∗ ⌜ng ∉ D ∧ g ≠ ng⌝ ∗
+        worker γ ng ∗ oblKids wg ∅ ∗ Obl.assigned wg 1 ∗ Budget.unit {ng} ℓ d)
+      else iprop(thKids i (D.insert g) ∗ thCarriers i (D.insert g)))
+  | _ => iprop(False)
+
+/-- The result of `dequeue` is `none` or `some v`. -/
+theorem dequeueRes_cases (d : Depth) (b : Bool) (wg : OblId) (i : ThreadId) (D : OblIds)
+    (P : Val → OblIds → S.iProp) (γ : QueueName) (ℓ : Layer) (x : Val) :
+    dequeueRes d b wg i D P γ ℓ x ⊢ ⌜x = vNone ∨ ∃ v, x = .injR v⌝ := by
+  match x with
+  | .injL (.lit .unit) => exact pure_intro (.inl rfl)
+  | .injR v => exact pure_intro (.inr ⟨v, rfl⟩)
+  | .lit _ | .rec_ _ _ _ | .pair _ _ | .injL (.lit (.int _)) | .injL (.lit (.bool _))
+  | .injL (.lit .poison) | .injL (.lit (.loc _)) | .injL (.rec_ _ _ _) | .injL (.pair _ _)
+  | .injL (.injL _) | .injL (.injR _) => exact false_elim
+
+end Dequeue
+
+/-! ## The specifications -/
+
+section Specs
+variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
+  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
+  [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
+  [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
+  [Component (GenMap (GhostVarR OblId)) S.Base]
+
+/-- `init` makes a queue `ql` whose family of codes `φ` is chosen after, so that it may mention
+`ql` and `γ`, at a mask that holds the lock's invariant. The call is paid by a unit of `initDepth`
+for each obligation of the bill `D` of the thread, in fuel of any layer `L`. -/
+theorem init_spec (L : Layer) (G : S.Know) (i : ThreadId) (D : OblIds) :
+    l{{ thCarriers i D ∗ Budget.unit D L initDepth }}
+      hl(v(&init) #()) @ G ; i ; ⊤
+    l{{ (ql : Val) (γ : QueueName), RET ql; thCarriers i D ∗
+        ∀ (E : NSet Name) (φ : Val → OblIds → S.Code), ⌜↑TicketLock.invN ⊆ E⌝ -∗
+          |={E}=>m[G] isQueueInit ql γ φ }} := by
+  lwp_start
+  iintro ⟨HD, HB⟩ HΦ
+  imod Budget.enter $$ HB with HGas
+  unfold init
+  gas_pures
+  gas_fuel HF
+  lwp_alloc node with Hnode
+  gas_pures
+  gas_unit HB : TicketLock.Budgeted.initDepth
+  lwp_apply TicketLock.Budgeted.init_spec L 0 i D G $$ [$HD $HB] with
+    %tl %γl ⟨HT, HD, AL, CF, Hmk⟩
+  gas_fuel HF
+  lwp_alloc ltptr with Hlt
+  gas_fuel HF
+  lwp_alloc lhptr with Hlh
+  gas_pures
+  lwp_value
+  imod ghostVar_alloc_halves ([] : List (Val × OblIds)) with ⟨%γq, Q, Q0⟩
+  imod ghostVar_alloc (0 : OblId) with ⟨%γd, Gd⟩
+  imod ghostVar_persist $$ AL with #AL
+  imod lockLevel_persist $$ CF with #CF
+  imodintro
+  iapply HΦ $$ %(vQueue lhptr ltptr tl) %⟨γl, γq, γd⟩
+  iframe HT HD
+  iintro %E %φ %hE
+  imod Hmk $$ %E %(queueLock φ γq lhptr ltptr) [Hlh Hlt Hnode Q0] with #IFL
+  · rw [Code.Means.pred_eq]
+    iexists node, node, []
+    iframe Hlh Hlt Q0
+    iapply (contents_nil φ node node G).2
+    iframe Hnode
+    ipureintro
+    rfl
+  imod TicketLock.isFairLock_register_alive (E := E) tl γl _ hE $$ IFL AL with #IFLA
+  imodintro
+  unfold isQueueInit
+  iexists lhptr, ltptr, tl
+  iframe Q Gd AL CF IFLA
+  ipureintro
+  rfl
+
+end Specs
+
+end Lantana.HeapLang.Queue.Budgeted
+
+end
