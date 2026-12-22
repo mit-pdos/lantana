@@ -139,12 +139,16 @@ public import LantanaTest.Budget.HeapLang.Lib.FlagStable
 public import LantanaTest.Budget.HeapLang.Lib.FlagSpec
 public import LantanaTest.Budget.HeapLang.Lib.ExtendedInt
 public import LantanaTest.Budget.HeapLang.Lib.TicketLock
+public import LantanaTest.Budget.HeapLang.Lib.TicketLock2
+public import LantanaTest.Budget.HeapLang.Lib.TicketLockMono
 public import LantanaTest.Budget.HeapLang.Examples.FlagFork
 public import LantanaTest.Budget.HeapLang.Examples.FlagClient
 public import LantanaTest.Budget.HeapLang.Examples.FlagStableClient
 public import LantanaTest.Budget.HeapLang.Examples.CertDischarge
 public import LantanaTest.Budget.HeapLang.Examples.Nondet
 public import LantanaTest.Budget.HeapLang.Examples.Coin
+public import LantanaTest.Budget.HeapLang.Examples.TicketLock2Client
+public import LantanaTest.Budget.HeapLang.Examples.TicketLock2Contended
 public import LantanaTest.Budget.ToyMach.Rules
 public import LantanaTest.Budget.ToyMach.EraRegistry
 public import LantanaTest.Budget.ToyMach.Wait
