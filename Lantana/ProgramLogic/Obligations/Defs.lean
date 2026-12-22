@@ -20,9 +20,10 @@ Then the predicates derived from them, and their structure: every predicate has 
 the invariant, whose rank is above that of its content; the discharge, the layers and the
 witnesses are persistent; the assignment is fractional.
 
-The rules are in the files `Lantana/ProgramLogic/Obligations/*.lean`, which unfold the
-predicates through the equations of the last section (`Par.kids_unfold`, …); no other file
-unfolds them. See `docs/model.md`, §7.
+The rules are proved in `Lantana/ProgramLogic/Obligations/Predicates.lean` and `Forest.lean`,
+which unfold the predicates through the equations of the last section (`Par.kids_unfold`, …),
+and derived from those in `Witness.lean` and `ForestRules.lean`; no other file unfolds them. See
+`docs/model.md`, §7.
 
 ## Main statements
 `Par.kids`, `Th.active`, `Th.carriers`, `Obl.assigned`, `Obl.inv`, `Obl.variant`, `Wit.layer`,
