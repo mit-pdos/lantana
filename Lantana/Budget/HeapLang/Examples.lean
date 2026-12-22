@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.HeapLang.Examples.FlagFork
+public import Lantana.Budget.HeapLang.Examples.FlagClient
 
 /-! # HeapLang: closed programs paid by units, each the twin of an example of
 `Lantana/HeapLang/Examples` -/
