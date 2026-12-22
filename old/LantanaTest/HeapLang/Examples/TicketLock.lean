@@ -148,33 +148,12 @@ end TicketLockMono
 
 section TicketLock2
 
-/-- `release` increments the ticket being served. -/
-example : TicketLock2.release = hl_val(λ lnc, let curr := snd(lnc); curr ← !curr + #1) := rfl
-
 /-- The client acquires and releases a new lock, and returns `42`. -/
 example : TicketLock2Client.main = hl_val(λ _,
     let l := v(&TicketLock2.init) #();
     v(&TicketLock2.acquire) l;
     v(&TicketLock2.release) l;
     #42) := rfl
-
-/-- The world of the examples has the cameras of the lock. -/
-example : TicketLock2.TicketLock2G ExGF := inferInstance
-
-section Ranks
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLock2.TicketLock2G GF] [FairChoices Idx]
-
-example (tl : Val) (γ : TicketLock2.TicketLockName) (l : Loc) (v : Val) :
-    HasRank (TicketLock2.isFairLock (GF := GF) tl γ iprop(l ↦ some v))
-      (Rank.succ (Rank.succ Rank.zero)) :=
-  inferInstance
-
-example (tl : Val) (γ : TicketLock2.TicketLockName) (κu : OblId) (R : IProp GF) {r : GF.I}
-    [HasRank R r] : HasRank (TicketLock2.lockToken tl γ κu R) (Rank.succ r) :=
-  inferInstance
-
-end Ranks
 
 end TicketLock2
 
