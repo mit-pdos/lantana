@@ -85,22 +85,22 @@ theorem init_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblId
   ipureintro
   rfl
 
-/-- `enqueue ql x` puts `x` at the end of the queue: its obligations `B`, children of `p`, move
+/-- `enqueue ql x` puts `x` at the end of the queue: its obligations `K`, children of `p`, move
 into the worker's inbox, each paying one unit of fuel at the layer `ℓ.succ.succ`. -/
 theorem enqueue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblIds) (ql x : Val)
     (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code)
-    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)] (p : Parent)
-    (K B : OblIds),
-    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 1 μ) ∗ thKids i D ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-        ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ Φ x B G ∗ isQueue ql γ ℓ φ }}
+    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v K, (φ v K).Means (Φ v K)] (p : Parent)
+    (K' K : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 1 μ) ∗ thKids i D ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
+        ([∗set] b ∈ K, Obl.fuel b ℓ.succ.succ 1) ∗ Φ x K G ∗ isQueue ql γ ℓ φ }}
       hl(v(&enqueue) v(&ql) v(&x)) @ G ; i ; ⊤
-    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K \ B) }} := by
+    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K' \ K) }} := by
   obtain ⟨μa, hacq⟩ := TicketLock.acquire_spec (S := S)
   obtain ⟨μr, hrel⟩ := TicketLock.release_spec (S := S)
-  refine ⟨6 + μa + (21 + μr), fun G i D ql x γ ℓ φ Φ _ p K B => ?_⟩
+  refine ⟨6 + μa + (21 + μr), fun G i D ql x γ ℓ φ Φ _ p K' K => ?_⟩
   rw [Ordinal.one_eq_succ_zero]
   lwp_start
-  iintro ⟨HD, Fs, HKi, HK, %hBK, HFB, Hφ, #IQ⟩ HΦ
+  iintro ⟨HD, Fs, HKi, HK, %hK, HFK, Hφ, #IQ⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨Fs, Fsr⟩
   icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨HF, Fsa⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
@@ -125,18 +125,18 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
   lwp_pures
   icases contents_enqueue φ vs lh lt G $$ QC with ⟨Plt', QC⟩
   lwp_store
-  ihave QC := QC $$ %x %B %newt Plt' Hφ Pnewt
+  ihave QC := QC $$ %x %K %newt Plt' Hφ Pnewt
   lwp_pures
   lwp_store
   lwp_pures
-  imod queueInv_enqueue (G := G) (E := ⊤) ℓ γ.γq γ.γd vs x p K B hBK $$ I Q HK HFB with ⟨Q, HK⟩
+  imod queueInv_enqueue (G := G) (E := ⊤) ℓ γ.γq γ.γd vs x p K' K hK $$ I Q HK HFK with ⟨Q, HK⟩
   lwp_apply hrel i (D.insert κu) (.thread i) (D.insert κu) tl γ.tl .discard κu
       (queueLock φ γ.γq lhptr ltptr) G $$ [$HD $Fsr $HKi $Kk $Tk $AL $IFL Plh Plt Q QC] with
     ⟨HT, HD, HKi, -⟩
   · isplitr
     · ipureintro
       exact OblIds.mem_insert.2 (.inl rfl)
-    iexists lh, newt, vs ++ [(x, B)]
+    iexists lh, newt, vs ++ [(x, K)]
     iframe Plh Plt Q QC
   have hD : ∀ z, z ∈ (D.insert κu).erase κu ↔ z ∈ D := fun z => by
     rw [OblIds.mem_erase, OblIds.mem_insert]
@@ -148,16 +148,16 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
 
 /-- `dequeue ql` takes out the first element, if any. The worker (`b = true`, with its inbox `wg`)
 gets a fresh inbox `ng`, into which the obligations of the other elements move, and gets back
-`wg` without children; the obligations `B` of a dequeued element move into a fresh container `g`,
+`wg` without children; the obligations `K` of a dequeued element move into a fresh container `g`,
 a child of the thread. Both get the fuel `m`. -/
 theorem dequeue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : OblIds) (ql : Val)
     (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code)
-    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)] (m : Measure)
+    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v K, (φ v K).Means (Φ v K)] (m : Measure)
     (b : Bool) (wg : OblId),
     l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 1 μ) ∗ thKids i D ∗
         (if b then worker γ wg else emp) ∗ isQueue ql γ ℓ φ }}
       hl(v(&dequeue) v(&ql)) @ G ; i ; ⊤
-    l{{ (x : Val), RET x; dequeueRes m b wg i D (fun v B => Φ v B G) γ ℓ x }} := by
+    l{{ (x : Val), RET x; dequeueRes m b wg i D (fun v K => Φ v K G) γ ℓ x }} := by
   obtain ⟨μa, hacq⟩ := TicketLock.acquire_spec (S := S)
   obtain ⟨μr, hrel⟩ := TicketLock.release_spec (S := S)
   refine ⟨4 + μa + (24 + μr), fun G i D ql γ ℓ φ Φ _ m b wg => ?_⟩
@@ -266,15 +266,15 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
       ipureintro
       exact hng.2
   | cons a vs =>
-    obtain ⟨v, B⟩ := a
-    icases (contents_cons φ v B vs lh lt G).1 $$ QC with ⟨%l, Pl, Hφ, QC⟩
+    obtain ⟨v, K⟩ := a
+    icases (contents_cons φ v K vs lh lt G).1 $$ QC with ⟨%l, Pl, Hφ, QC⟩
     lwp_load
     lwp_pures
     lwp_store
     lwp_pures
     lwp_free
     lwp_pures
-    imod queueInv_dequeue (G := G) (E := ⊤) ℓ γ.γq γ.γd v B vs i (D.insert κu) (m + (4 + μr)) $$
+    imod queueInv_dequeue (G := G) (E := ⊤) ℓ γ.γq γ.γd v K vs i (D.insert κu) (m + (4 + μr)) $$
       I Q HKi HD with ⟨%g, %hg, HKi, HD, Kg, Ag, Fg, Q, F1⟩
     icases (Obl.fuel_add g ℓ m _).1 $$ Fg with ⟨Fg, Fg'⟩
     icases (Obl.fuel_add g ℓ _ _).1 $$ Fg' with ⟨Fgs, Fgr⟩
@@ -309,7 +309,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
       iapply HΦ
       iframe HT
       simp only [dequeueRes, Bool.false_eq_true, ↓reduceIte]
-      iexists g, B
+      iexists g, K
       iframe Hφ Kg Ag Fg HKi HD
       ipureintro
       exact hg.2
@@ -351,7 +351,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (G : S.Know) (i : ThreadId) (D : Ob
       iapply HΦ
       iframe HT
       simp only [dequeueRes, ↓reduceIte]
-      iexists g, B
+      iexists g, K
       iframe Hφ Kg Ag Fg
       isplitr
       · ipureintro

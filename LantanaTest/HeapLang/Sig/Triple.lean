@@ -451,13 +451,13 @@ instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
 
 /-- A flag is allocated with its token from a location that holds `0`, on a fresh obligation of
 the parent `p`. -/
-theorem isFlag_init (G : S.Know) (E : NSet Name) (l : Loc) (p : Parent) (K B : OblIds)
+theorem isFlag_init (G : S.Know) (E : NSet Name) (l : Loc) (p : Parent) (K D : OblIds)
     (ℓ : Layer) (μ : Measure) :
-    Par.le p ℓ ⊢ l ↦ hl_val(#0) -∗ Par.kids p K -∗ Par.bill p B -∗
-      |={E}=>m[G] ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+    Par.le p ℓ ⊢ l ↦ hl_val(#0) -∗ Par.kids p K -∗ Par.bill p D -∗
+      |={E}=>m[G] ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (D.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
-  iintro #Hle Hl Kp HB
-  imod Level.untilI_alloc (E := E) p K B ℓ μ $$ Hle Kp HB with ⟨%k, %hk, Kp, HB, Kk, Fk, #Wk, H⟩
+  iintro #Hle Hl Kp HD
+  imod Level.untilI_alloc (E := E) p K D ℓ μ $$ Hle Kp HD with ⟨%k, %hk, Kp, HD, Kk, Fk, #Wk, H⟩
   imod H $$ %E %0 %pointsToN %code(l ↦ hl_val(#0)) %code(l ↦ hl_val(#1)) Hl with H
   icases Level.untilI_frac_split (q₁ := Qp.half 1) (q₂ := Qp.half 1) (Qp.half_add_half 1).symm
     $$ H with ⟨H1, H2⟩
@@ -467,23 +467,23 @@ theorem isFlag_init (G : S.Know) (E : NSet Name) (l : Loc) (p : Parent) (K B : O
   imodintro
   iexists k
   unfold flagTk isFlag
-  iframe Kp HB Kk Fk H2 Wk HA
+  iframe Kp HD Kk Fk H2 Wk HA
   ipureintro
   exact hk
 
 /-- The setter discharges the flag's obligation: from the token and a child `k` of `p` with no
-children of its own, the flag `1` is stored and `k` discharged, paid by the bill `B` of the thread
+children of its own, the flag `1` is stored and `k` discharged, paid by the bill `D` of the thread
 with the fuel `μ` of each of its obligations. -/
-theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (B : OblIds) (p : Parent)
+theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (D : OblIds) (p : Parent)
     (K : OblIds) (k : OblId) (ℓ : Layer),
-    l{{ thCarriers i B ∗ ([∗set] g ∈ B, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗
         flagTk l k ∗ isFlag l k ℓ }}
       hl(v(&set) #l) @ i
-    l{{ RET hl_val(#()); thCarriers i B ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }} := by
-  refine ⟨2, fun i l B p K k ℓ => ?_⟩
+    l{{ RET hl_val(#()); thCarriers i D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }} := by
+  refine ⟨2, fun i l D p K k ℓ => ?_⟩
   lwp_start
-  iintro ⟨HB, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  ihave HF := Obl.fuels_init B 2 0 $$ HF
+  iintro ⟨HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
+  ihave HF := Obl.fuels_init D 2 0 $$ HF
   unfold isFlag set flagTk
   icases Hflag with ⟨#Wk, #HA⟩
   lwp_pures
@@ -504,18 +504,18 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (B : OblIds) (
     iframe Hl
     iexact Hd
   iapply HΦ
-  iframe HT HB HK Hd
+  iframe HT HD HK Hd
 
 /-- `rec wait x := if !x ≠ 1 then wait x else 1`. -/
 def wait : Val := hl_val(rec wait x := if ~(!x = #1) then wait x else #1)
 
-/-- The waiter's specification, a statement: from the flag `l` and the bill `B` of the thread with
+/-- The waiter's specification, a statement: from the flag `l` and the bill `D` of the thread with
 the fuel `μ` of each of its obligations at the layer above the flag's, it returns `1` with `k`
 discharged. -/
-example : Prop := ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (B : OblIds) (k : OblId) (ℓ : Layer),
-  l{{ thCarriers i B ∗ ([∗set] g ∈ B, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}
+example : Prop := ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (D : OblIds) (k : OblId) (ℓ : Layer),
+  l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}
     hl(v(&wait) #l) @ i
-  l{{ RET hl_val(#1); thCarriers i B ∗ Obl.discharged k }}
+  l{{ RET hl_val(#1); thCarriers i D ∗ Obl.discharged k }}
 
 end Flag
 

@@ -87,27 +87,27 @@ variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [Component (GenMap (GhostVarR (List (Val × OblIds)))) S.Base]
   [Component (GenMap (GhostVarR OblId)) S.Base]
 
-/-- Putting the task `f a` at the knowledge `G`: its obligations `B`, children of `p`, move into
+/-- Putting the task `f a` at the knowledge `G`: its obligations `K`, children of `p`, move into
 the queue, each paying a seed at the layer `ℓ.succ.succ`. The call is paid by a unit of
 `putTaskDepth` for each obligation of the bill `D` of the thread, in fuel of a layer `L` above the
 lock's level `0`. -/
 theorem putTask_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : OblIds)
-    (ql f a : Val) (γ : QueueName) (ℓ : Layer) (p : Parent) (K B : OblIds) :
-    l{{ thCarriers i D ∗ Budget.unit D L putTaskDepth ∗ thKids i D ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-        Budget.seed B ℓ.succ.succ ∗ isTask G ℓ f a B ∗ isTaskQueue ql γ ℓ }}
+    (ql f a : Val) (γ : QueueName) (ℓ : Layer) (p : Parent) (K' K : OblIds) :
+    l{{ thCarriers i D ∗ Budget.unit D L putTaskDepth ∗ thKids i D ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
+        Budget.seed K ℓ.succ.succ ∗ isTask G ℓ f a K ∗ isTaskQueue ql γ ℓ }}
       hl(v(&putTask) v(&ql) v(&f) v(&a)) @ G ; i ; ⊤
-    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K \ B) }} := by
+    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K' \ K) }} := by
   lwp_start
-  iintro ⟨HD, HB, HKi, HK, %hBK, HFB, Htask, #IQ⟩ HΦ
+  iintro ⟨HD, HB, HKi, HK, %hK, HFK, Htask, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold putTask
   gas_pures
   gas_unit HB : Queue.Budgeted.enqueueDepth
-  lwp_apply Queue.Budgeted.enqueue_spec L h G i D ql hl_val((&f, &a)) γ ℓ (taskElem ℓ) p K B $$
-      [$HD $HB $HKi $HK $HFB $IQ Htask] with ⟨HT, HD, HKi, HK⟩
+  lwp_apply Queue.Budgeted.enqueue_spec L h G i D ql hl_val((&f, &a)) γ ℓ (taskElem ℓ) p K' K $$
+      [$HD $HB $HKi $HK $HFK $IQ Htask] with ⟨HT, HD, HKi, HK⟩
   · isplitr
     · ipureintro
-      exact hBK
+      exact hK
     iexists f, a
     iframe Htask
     ipureintro
@@ -163,7 +163,7 @@ theorem runTask_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       ipureintro
       exact hng
   · simp only [Queue.Budgeted.dequeueRes]
-    icases Hx with ⟨%g, %B, ⟨%f, %a, %hv, Htask⟩, Kg, Ag, Fg, %hg, Hb⟩
+    icases Hx with ⟨%g, %K, ⟨%f, %a, %hv, Htask⟩, Kg, Ag, Fg, %hg, Hb⟩
     subst hv
     unfold isTask
     icases Htask with ⟨%ℓt, %hlt, %μt, Hrun⟩
@@ -178,7 +178,7 @@ theorem runTask_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       icases Hb with ⟨HKi, HD⟩
       gas_pures
       iapply Sig.glwp_mupd
-      lwp_apply Task.knownRuns_run G ℓt μt f a B i (D.insert g) (.obl g) B $$
+      lwp_apply Task.knownRuns_run G ℓt μt f a K i (D.insert g) (.obl g) K $$
         [$Hrun $HKi $HD $Ft $Kg] with %v ⟨HT, HKi, HD, Kg⟩
       · ipureintro
         exact fun _ h => h
@@ -204,7 +204,7 @@ theorem runTask_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       ihave Ft := Budget.fund_insert ng (D.insert g) μt $$ Fngt Ft
       gas_pures
       iapply Sig.glwp_mupd
-      lwp_apply Task.knownRuns_run G ℓt μt f a B i ((D.insert g).insert ng) (.obl g) B $$
+      lwp_apply Task.knownRuns_run G ℓt μt f a K i ((D.insert g).insert ng) (.obl g) K $$
         [$Hrun $HKi $HD $Ft $Kg] with %v ⟨HT, HKi, HD, Kg⟩
       · ipureintro
         exact fun _ h => h
