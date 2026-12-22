@@ -16,8 +16,8 @@ public import Lantana.HeapLang.Examples.HandoffClient
 
 /-! # Tests of the examples of HeapLang
 
-The trace facts of the two flags, the programs of the examples, the closed world of the examples
-at `Empty` and at `Unit`, the runs of `NonstrictMove` and `Paradox`, and the extended integers.
+The programs of the examples, the closed world of the examples at `Empty` and at `Unit`, the runs
+of `NonstrictMove` and `Paradox`, and the extended integers.
 The ticket locks, the queues and two clients have their own files in this directory.
 See `Lantana/HeapLang/Examples/`. -/
 
@@ -25,22 +25,6 @@ namespace LantanaTest.HeapLang.Examples
 
 open Lantana Lantana.HeapLang Lantana.HeapLang.Examples
 open scoped Lantana.TrProp
-
-/-! ## The flags -/
-
-/-- The run `0, 1, 0, 1, 1, …` separates the guarantees of the two flags. -/
-example (l : Loc) : ∃ τ : Trace (EventCfg Exp State Empty),
-    Flag.flagTrSpec l τ ∧ ¬ FlagStable.flagTrSpec l τ :=
-  ⟨_, Flag.flagRun_satisfies_guarantee l, FlagStable.flagRun_violates_guarantee l⟩
-
-/-- Both flags respond: a `0` is eventually followed by a `1`. -/
-example (l : Loc) : FlagStable.flagTrSpec l ⊆ Flag.flagResponse l :=
-  fun τ h m hm h₀ => TrProp.eventually_mono TrProp.always_elim _
-    (FlagStable.flagTrSpec_flagResponse l τ h m hm h₀)
-
-/-- The flag is `1` at the positions `1`, `3`, `4`, … of the run. -/
-example (l : Loc) : (pointsToTr l Flag.v1) ⟨3, Flag.flagRun l⟩ :=
-  (Flag.flagRun_at l 3 _).mpr rfl
 
 /-! ## The programs -/
 

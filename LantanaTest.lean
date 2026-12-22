@@ -84,8 +84,12 @@ public import LantanaTest.HeapLang.Sig.Notation
 public import LantanaTest.HeapLang.Sig.Triple
 public import LantanaTest.HeapLang.Sig.Printing
 public import LantanaTest.HeapLang.Lib.Flag
+public import LantanaTest.HeapLang.Lib.FlagSpec
+public import LantanaTest.HeapLang.Lib.FlagStable
 public import LantanaTest.HeapLang.Lib.TicketLock
+public import LantanaTest.HeapLang.Examples.FlagClient
 public import LantanaTest.HeapLang.Examples.FlagFork
+public import LantanaTest.HeapLang.Examples.FlagStableClient
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.ToyMach.Resources
