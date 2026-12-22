@@ -87,6 +87,7 @@ public import LantanaTest.HeapLang.Lib.ExtendedInt
 public import LantanaTest.HeapLang.Lib.Flag
 public import LantanaTest.HeapLang.Lib.FlagSpec
 public import LantanaTest.HeapLang.Lib.FlagStable
+public import LantanaTest.HeapLang.Lib.Task
 public import LantanaTest.HeapLang.Lib.TicketLock
 public import LantanaTest.HeapLang.Lib.TicketLock2
 public import LantanaTest.HeapLang.Lib.TicketLockMono
