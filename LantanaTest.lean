@@ -17,6 +17,10 @@ public import LantanaTest.Model.Preds
 public import LantanaTest.Model.Inv
 public import LantanaTest.Model.Update
 public import LantanaTest.Model.Rounds
+public import LantanaTest.Model.Obligations.Obligation
+public import LantanaTest.Model.Obligations.Witness
+public import LantanaTest.Model.Obligations.ModelRel
+public import LantanaTest.Model.Obligations.Forest
 public import LantanaTest.Prelude
 public import LantanaTest.Temporal
 public import LantanaTest.Temporal.LeadsTo
