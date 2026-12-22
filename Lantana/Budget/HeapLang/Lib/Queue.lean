@@ -205,6 +205,211 @@ theorem enqueue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
   ihave HKi := Par.kids_congr hD $$ HKi
   iframe HT HD HKi HK
 
+/-- `dequeue ql` takes out the first element, if any. The worker (`b = true`, with its inbox `wg`)
+gets a fresh inbox `ng`, into which the obligations of the other elements move, and gets back
+`wg` without children; the obligations `B` of a dequeued element move into a fresh container `g`,
+a child of the thread. Both carry a unit of the depth `d` that the caller chooses. The call is
+paid by a unit of `dequeueDepth` for each obligation of the bill `D` of the thread, in fuel of a
+layer `L` above the lock's level `0`. -/
+theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : OblIds) (ql : Val)
+    (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code)
+    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)] (d : Depth)
+    (b : Bool) (wg : OblId) :
+    l{{ thCarriers i D ∗ Budget.unit D L dequeueDepth ∗ thKids i D ∗
+        (if b then worker γ wg else emp) ∗ isQueue ql γ ℓ φ }}
+      hl(v(&dequeue) v(&ql)) @ G ; i ; ⊤
+    l{{ (x : Val), RET x; dequeueRes d b wg i D (fun v B => Φ v B G) γ ℓ x }} := by
+  lwp_start
+  iintro ⟨HD, HB, HKi, HW, #IQ⟩ HΦ
+  imod Budget.enter $$ HB with HGas
+  unfold isQueue
+  icases IQ with ⟨%lhptr, %ltptr, %tl, %hql, #I, #AL, #CF, #IFLA⟩
+  subst hql
+  ihave #IFL := TicketLock.isFairLockAliveWith_isFairLockWith _ _ _ _ $$ IFLA
+  unfold dequeue
+  gas_pures
+  gas_unit HB : TicketLock.Budgeted.acquireDepth
+  lwp_apply TicketLock.Budgeted.acquire_spec L dequeueDepth i D tl γ.tl .discard .discard 0 h
+      (queueLock φ γ.γq lhptr ltptr) G $$ [$HD $HB $HKi $AL $CF $IFL] with
+    %κu ⟨HT, %hκu, HD, HKi, Kk, HBk, -, -, Tk, HR⟩
+  imod Budget.enter $$ HBk with HGk
+  icases HR with ⟨%lh, %lt, %vs, Plh, Plt, Q, QC⟩
+  gas_pures
+  gas_fuel HF
+  lwp_load
+  gas_pures
+  cases vs with
+  | nil =>
+    icases (contents_nil φ lh lt G).1 $$ QC with ⟨%hlt, Pl⟩
+    subst hlt
+    gas_fuel HF
+    lwp_load
+    gas_pures
+    cases b with
+    | false =>
+      gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
+      lwp_apply TicketLock.Budgeted.release_spec 0 i (D.insert κu) (.thread i) (D.insert κu) tl
+          γ.tl .discard κu (queueLock φ γ.γq lhptr ltptr) G $$
+          [$HD $HB $HKi $Kk $Tk $AL $IFL Plh Plt Q Pl] with
+        ⟨HT, HD, HKi, -⟩
+      · isplitr
+        · ipureintro
+          exact OblIds.mem_insert.2 (.inl rfl)
+        iexists lh, lh, []
+        iframe Plh Plt Q
+        iapply (contents_nil φ lh lh G).2
+        iframe Pl
+        ipureintro
+        rfl
+      have hD : ∀ z, z ∈ (D.insert κu).erase κu ↔ z ∈ D := fun z => by
+        simp only [OblIds.mem_erase, OblIds.mem_insert]
+        grind
+      ihave HD := Th.carriers_congr hD $$ HD
+      ihave HKi := Par.kids_congr hD $$ HKi
+      gas_pures
+      lwp_value
+      imodintro
+      iapply HΦ
+      iframe HT
+      simp only [dequeueRes, Bool.false_eq_true, ↓reduceIte]
+      iframe HKi HD
+    | true =>
+      simp only [↓reduceIte]
+      unfold worker
+      icases HW with ⟨Gw, Aw⟩
+      imod queueInv_renew (G := G) (E := ⊤) ℓ γ.γq γ.γd [] wg i (D.insert κu)
+          (d.unit + dequeueDepth.unit) $$ I Q Gw HKi HD [] with
+        ⟨%ng, %hng, HKi, HD, Kw, Gw, Ang, Fng, Q⟩
+      · rw [List.map_nil]
+        iapply BigSepL.bigSepL_nil.2
+      icases (Obl.fuel_add ng ℓ _ _).1 $$ Fng with ⟨Fng, HBng⟩
+      ihave Fng := (Budget.unit_singleton ng d).2 $$ Fng
+      ihave HBng := (Budget.unit_singleton ng dequeueDepth).2 $$ HBng
+      imod Budget.enter $$ HBng with HGng
+      gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
+      lwp_apply TicketLock.Budgeted.release_spec 0 i ((D.insert κu).insert ng) (.thread i)
+          ((D.insert κu).insert ng) tl γ.tl .discard κu (queueLock φ γ.γq lhptr ltptr) G $$
+          [$HD $HB $HKi $Kk $Tk $AL $IFL Plh Plt Q Pl] with
+        ⟨HT, HD, HKi, -⟩
+      · isplitr
+        · ipureintro
+          exact OblIds.mem_insert.2 (.inr (OblIds.mem_insert.2 (.inl rfl)))
+        iexists lh, lh, []
+        iframe Plh Plt Q
+        iapply (contents_nil φ lh lh G).2
+        iframe Pl
+        ipureintro
+        rfl
+      simp only [OblIds.mem_insert, not_or] at hng
+      have hD : ∀ z, z ∈ ((D.insert κu).insert ng).erase κu ↔ z ∈ D.insert ng := fun z => by
+        simp only [OblIds.mem_erase, OblIds.mem_insert]
+        grind
+      ihave HD := Th.carriers_congr hD $$ HD
+      ihave HKi := Par.kids_congr hD $$ HKi
+      gas_pures
+      lwp_value
+      imodintro
+      iapply HΦ
+      iframe HT
+      simp only [dequeueRes, ↓reduceIte]
+      iexists ng
+      unfold worker
+      iframe HKi HD Gw Ang Kw Aw Fng
+      ipureintro
+      exact hng.2
+  | cons a vs =>
+    obtain ⟨v, B⟩ := a
+    icases (contents_cons φ v B vs lh lt G).1 $$ QC with ⟨%l, Pl, Hφ, QC⟩
+    gas_fuel HF
+    lwp_load
+    gas_pures
+    gas_fuel HF
+    lwp_store
+    gas_pures
+    gas_fuel HF
+    lwp_free
+    gas_pures
+    imod queueInv_dequeue (G := G) (E := ⊤) ℓ γ.γq γ.γd v B vs i (D.insert κu)
+        (d.unit + dequeueDepth.unit) $$ I Q HKi HD with
+      ⟨%g, %hg, HKi, HD, Kg, Ag, Fg, Q, F1⟩
+    icases (Obl.fuel_add g ℓ _ _).1 $$ Fg with ⟨Fg, HBg⟩
+    ihave Fg := (Budget.unit_singleton g d).2 $$ Fg
+    ihave HBg := (Budget.unit_singleton g dequeueDepth).2 $$ HBg
+    imod Budget.enter $$ HBg with HGg
+    cases b with
+    | false =>
+      gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
+      lwp_apply TicketLock.Budgeted.release_spec 0 i ((D.insert κu).insert g) (.thread i)
+          ((D.insert κu).insert g) tl γ.tl .discard κu (queueLock φ γ.γq lhptr ltptr) G $$
+          [$HD $HB $HKi $Kk $Tk $AL $IFL Plh Plt Q QC] with
+        ⟨HT, HD, HKi, -⟩
+      · isplitr
+        · ipureintro
+          exact OblIds.mem_insert.2 (.inr (OblIds.mem_insert.2 (.inl rfl)))
+        iexists l, lt, vs
+        iframe Plh Plt Q QC
+      simp only [OblIds.mem_insert, not_or] at hg
+      have hD : ∀ z, z ∈ ((D.insert κu).insert g).erase κu ↔ z ∈ D.insert g := fun z => by
+        simp only [OblIds.mem_erase, OblIds.mem_insert]
+        grind
+      ihave HD := Th.carriers_congr hD $$ HD
+      ihave HKi := Par.kids_congr hD $$ HKi
+      gas_pures
+      lwp_value
+      imodintro
+      iapply HΦ
+      iframe HT
+      simp only [dequeueRes, Bool.false_eq_true, ↓reduceIte]
+      iexists g, B
+      iframe Hφ Kg Ag Fg HKi HD
+      ipureintro
+      exact hg.2
+    | true =>
+      simp only [↓reduceIte]
+      unfold worker
+      icases HW with ⟨Gw, Aw⟩
+      imod queueInv_renew (G := G) (E := ⊤) ℓ γ.γq γ.γd vs wg i ((D.insert κu).insert g)
+          (d.unit + dequeueDepth.unit) $$ I Q Gw HKi HD F1 with
+        ⟨%ng, %hng, HKi, HD, Kw, Gw, Ang, Fng, Q⟩
+      icases (Obl.fuel_add ng ℓ _ _).1 $$ Fng with ⟨Fng, HBng⟩
+      ihave Fng := (Budget.unit_singleton ng d).2 $$ Fng
+      ihave HBng := (Budget.unit_singleton ng dequeueDepth).2 $$ HBng
+      imod Budget.enter $$ HBng with HGng
+      gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
+      lwp_apply TicketLock.Budgeted.release_spec 0 i (((D.insert κu).insert g).insert ng)
+          (.thread i) (((D.insert κu).insert g).insert ng) tl γ.tl .discard κu
+          (queueLock φ γ.γq lhptr ltptr) G $$
+          [$HD $HB $HKi $Kk $Tk $AL $IFL Plh Plt Q QC] with
+        ⟨HT, HD, HKi, -⟩
+      · isplitr
+        · ipureintro
+          simp only [OblIds.mem_insert, true_or, or_true]
+        iexists l, lt, vs
+        iframe Plh Plt Q QC
+      simp only [OblIds.mem_insert, not_or] at hg hng
+      have hD : ∀ z, z ∈ (((D.insert κu).insert g).insert ng).erase κu ↔
+          z ∈ (D.insert g).insert ng := fun z => by
+        simp only [OblIds.mem_erase, OblIds.mem_insert]
+        grind
+      ihave HD := Th.carriers_congr hD $$ HD
+      ihave HKi := Par.kids_congr hD $$ HKi
+      gas_pures
+      lwp_value
+      imodintro
+      iapply HΦ
+      iframe HT
+      simp only [dequeueRes, ↓reduceIte]
+      iexists g, B
+      iframe Hφ Kg Ag Fg
+      isplitr
+      · ipureintro
+        exact hg.2
+      iexists ng
+      unfold worker
+      iframe HKi HD Gw Ang Kw Aw Fng
+      ipureintro
+      exact ⟨hng.2.2, fun h => hng.1 h.symm⟩
+
 end Specs
 
 end Lantana.HeapLang.Queue.Budgeted
