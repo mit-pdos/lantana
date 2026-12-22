@@ -143,6 +143,68 @@ theorem init_spec (L : Layer) (G : S.Know) (i : ThreadId) (D : OblIds) :
   ipureintro
   rfl
 
+/-- `enqueue ql x` puts `x` at the end of the queue: its obligations `B`, children of `p`, move
+into the worker's inbox, each paying a seed at the layer `ℓ.succ.succ`. The call is paid by a unit
+of `enqueueDepth` for each obligation of the bill `D` of the thread, in fuel of a layer `L` above
+the lock's level `0`. -/
+theorem enqueue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : OblIds)
+    (ql x : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code)
+    {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)] (p : Parent)
+    (K B : OblIds) :
+    l{{ thCarriers i D ∗ Budget.unit D L enqueueDepth ∗ thKids i D ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
+        Budget.seed B ℓ.succ.succ ∗ Φ x B G ∗ isQueue ql γ ℓ φ }}
+      hl(v(&enqueue) v(&ql) v(&x)) @ G ; i ; ⊤
+    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D ∗ Par.kids p (K \ B) }} := by
+  lwp_start
+  iintro ⟨HD, HB, HKi, HK, %hBK, HFB, Hφ, #IQ⟩ HΦ
+  imod Budget.enter $$ HB with HGas
+  ihave HFB := (Budget.seed_fuel ℓ.succ.succ).1 $$ HFB
+  unfold isQueue
+  icases IQ with ⟨%lhptr, %ltptr, %tl, %hql, #I, #AL, #CF, #IFLA⟩
+  subst hql
+  ihave #IFL := TicketLock.isFairLockAliveWith_isFairLockWith _ _ _ _ $$ IFLA
+  unfold enqueue
+  gas_pures
+  gas_unit HB : TicketLock.Budgeted.acquireDepth
+  lwp_apply TicketLock.Budgeted.acquire_spec L enqueueDepth i D tl γ.tl .discard .discard 0 h
+      (queueLock φ γ.γq lhptr ltptr) G $$ [$HD $HB $HKi $AL $CF $IFL] with
+    %κu ⟨HT, %hκu, HD, HKi, Kk, HBk, -, -, Tk, HR⟩
+  imod Budget.enter $$ HBk with HGk
+  icases HR with ⟨%lh, %lt, %vs, Plh, Plt, Q, QC⟩
+  gas_pures
+  gas_fuel HF
+  lwp_load
+  gas_pures
+  gas_fuel HF
+  lwp_alloc newt with Pnewt
+  gas_pures
+  icases contents_enqueue φ vs lh lt G $$ QC with ⟨Plt', QC⟩
+  gas_fuel HF
+  lwp_store
+  ihave QC := QC $$ %x %B %newt Plt' Hφ Pnewt
+  gas_pures
+  gas_fuel HF
+  lwp_store
+  gas_pures
+  imod queueInv_enqueue (G := G) (E := ⊤) ℓ γ.γq γ.γd vs x p K B hBK $$ I Q HK HFB with ⟨Q, HK⟩
+  gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
+  lwp_apply TicketLock.Budgeted.release_spec 0 i (D.insert κu) (.thread i) (D.insert κu) tl γ.tl
+      .discard κu (queueLock φ γ.γq lhptr ltptr) G $$
+      [$HD $HB $HKi $Kk $Tk $AL $IFL Plh Plt Q QC] with
+    ⟨HT, HD, HKi, -⟩
+  · isplitr
+    · ipureintro
+      exact OblIds.mem_insert.2 (.inl rfl)
+    iexists lh, newt, vs ++ [(x, B)]
+    iframe Plh Plt Q QC
+  have hD : ∀ z, z ∈ (D.insert κu).erase κu ↔ z ∈ D := fun z => by
+    rw [OblIds.mem_erase, OblIds.mem_insert]
+    exact ⟨fun ⟨hz, hz'⟩ => hz'.resolve_left hz, fun hz => ⟨fun h => hκu (h ▸ hz), .inr hz⟩⟩
+  iapply HΦ
+  ihave HD := Th.carriers_congr hD $$ HD
+  ihave HKi := Par.kids_congr hD $$ HKi
+  iframe HT HD HKi HK
+
 end Specs
 
 end Lantana.HeapLang.Queue.Budgeted
