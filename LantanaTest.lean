@@ -17,6 +17,10 @@ public import LantanaTest.Model.Preds
 public import LantanaTest.Model.Inv
 public import LantanaTest.Model.Update
 public import LantanaTest.Model.Rounds
+public import LantanaTest.Model.Obligations.Obligation
+public import LantanaTest.Model.Obligations.Witness
+public import LantanaTest.Model.Obligations.ModelRel
+public import LantanaTest.Model.Obligations.Forest
 public import LantanaTest.Prelude
 public import LantanaTest.Temporal
 public import LantanaTest.Temporal.LeadsTo
@@ -100,6 +104,7 @@ public import LantanaTest.ToyMach.Safety
 public import LantanaTest.ToyMach.Liveness
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
+public import LantanaTest.Extensions.GuaranteeSaved
 public import LantanaTest.Extensions.CrashRegistry.Basic
 public import LantanaTest.Extensions.CrashRegistry.Operations
 public import LantanaTest.Extensions.CrashRegistry.Crash

@@ -212,6 +212,14 @@ example : Obl.assigned k 1 ⊢ L.mupdAt G ⊤ ⊤ (L.alwaysI s N (promise (s' :=
   ileft
   iexact F
 
+/-- An always over a finally of some obligation guarantees "infinitely often" the canonical
+property of the finally's code; the guarantee is inferred. -/
+example (q : Qp) (p : Code L) :
+    ⊢ L.guarAt G (Rank.succ (Rank.succ s))
+      (L.alwaysI (Rank.succ s) N code(∃ k : OblId, L.finallyI s N' k q p))
+      (□ₜ ◇ₜ L.canon s p) :=
+  IntoGuarAt.into_guar
+
 end Finally
 
 /-! ## The invariant of an obligation -/

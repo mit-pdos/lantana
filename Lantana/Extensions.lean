@@ -8,6 +8,7 @@ public import Lantana.Extensions.CrashRegistry
 public import Lantana.Extensions.CrashRegistry.Bookkeeping
 public import Lantana.Extensions.CrashRegistry.Readings
 public import Lantana.Extensions.GuaranteeRec
+public import Lantana.Extensions.GuaranteeSaved
 public import Lantana.Extensions.ProgramLogic.WeakestPre.Link
 
 /-! # Extensions, off the critical path: the crash registry, linking, and the guarantees of fixed
