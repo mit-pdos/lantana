@@ -221,25 +221,33 @@ end Proofs
 
 /-! ## Adequacy of the whole program -/
 
-/-- A closed proof against the operations of parked proofs is adequate from every state: the heap
-and the table of contracts are allocated here. -/
-theorem adequate_of {β : Bound Ordinal.{0}} {e : Exp} {σ : State} {φ : Val → Prop}
-    (h : ∀ γ : GName, ⊢ pwp β D (ops β (tokens γ)) ⊥ ⊤ e (fun v => iprop(⌜φ v⌝))) :
+/-- A closed proof against the operations of parked proofs is adequate from every state, for any
+meaning `I` of the contracts over the ghost name of the tokens: the heap and the table of contracts
+are allocated here. -/
+theorem adequate_of_interp {β : Bound Ordinal.{0}} {e : Exp} {σ : State} {φ : Val → Prop}
+    (I : GName → Val → Config → WProp)
+    (h : ∀ γ : GName, ⊢ pwp β D (calls β D (tokens γ) (I γ)) ⊥ ⊤ e (fun v => iprop(⌜φ v⌝))) :
     Adequate e σ φ := by
   refine pwp_calls_adequacy (B := Base) (GF := GF) (β := β) (K := Val) (U := NativeOnly)
     (initial_ownBase (heapInit_valid (H := HeapF) σ.heap []
       (unit_valid (α := GenMap (GhostMapR Nat Val NatMap))))) ?_
-  refine (ownBase_heapInit_stateInterp (M := GenMap (GhostMapR Nat Val NatMap)) (GF := GF) (σ := σ) (ls := []) List.nodup_nil
-    (fun _ h => nomatch h)).trans ?_
+  refine (ownBase_heapInit_stateInterp (M := GenMap (GhostMapR Nat Val NatMap)) (GF := GF)
+    (σ := σ) (ls := []) List.nodup_nil (fun _ h => nomatch h)).trans ?_
   iintro ⟨Hσ, -⟩
   imod ghostMap_alloc_empty (K := Nat) (V := Val) (H := NatMap) with ⟨%γ, Ha⟩
   imodintro
-  iexists D, tokens γ, interp
+  iexists D, tokens γ, I γ
   imodintro
   iframe Hσ
   isplitl
   · iapply tokens_empty $$ Ha
   · iapply h γ
+
+/-- `adequate_of_interp` at the contracts of this file. -/
+theorem adequate_of {β : Bound Ordinal.{0}} {e : Exp} {σ : State} {φ : Val → Prop}
+    (h : ∀ γ : GName, ⊢ pwp β D (ops β (tokens γ)) ⊥ ⊤ e (fun v => iprop(⌜φ v⌝))) :
+    Adequate e σ φ :=
+  adequate_of_interp (fun _ => interp) h
 
 /-- From every state the program is safe, and returns `43` if it returns. No hypothesis is left. -/
 theorem main_adequate (σ : State) : Adequate main σ (fun v => v = hl_val(#43)) :=
