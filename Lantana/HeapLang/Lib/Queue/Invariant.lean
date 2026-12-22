@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Sig.Printing
-public import Lantana.HeapLang.TemporalLaws
 public import Lantana.HeapLang.Lib.TicketLock.Invariant
 public import Lantana.Lib.GhostVar
 public import Lantana.Prelude.ListOfSets

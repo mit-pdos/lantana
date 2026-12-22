@@ -6,7 +6,6 @@ module
 
 public import Lantana.HeapLang.Lib.TicketLock.Common
 public import Lantana.HeapLang.Sig.Printing
-public import Lantana.HeapLang.TemporalLaws
 public import Lantana.Lib.GhostMap
 public import Lantana.Lib.GhostVar
 public import Lantana.Lib.LockLevel
