@@ -60,6 +60,7 @@ public import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.ProgramLogic.Knowledge.AtRank
+public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Guarded
 -- The formula layer, with no language
 public import NoStepIndex.Model.Formula.Syntax
 public import NoStepIndex.Model.Formula.Theory
