@@ -16,7 +16,8 @@ turns the unit into `Budget.paid D L κ` for any cost `κ` whose calls are of lo
 `Budget.fund D L μ` is the measure `μ` at the layer, and `Budget.seed D ℓ` is what new
 obligations of the layer `ℓ` carry.  All four are fuel of obligations and have the rank zero, so
 an invariant holds them.  The proof mode takes one form of a fund for another form of the same
-fund, the fuel of each obligation of the bill included (`Budget.IsFund`).
+fund, the fuel of each obligation of the bill included, and the fuel of one obligation `k` for a
+form of the fund of the bill `{k}` (`Budget.IsFund`).
 See `docs/budget.md`, §5.
 
 ## Main statements
@@ -89,6 +90,11 @@ instance fund_isFund (D : OblIds) (L : Layer) (μ : Measure) :
 instance bigSepS_fuel_isFund (D : OblIds) (L : Layer) (μ : Measure) :
     IsFund (iprop([∗set] k ∈ D, Obl.fuel k L μ) : iProp B GF) D L μ := ⟨.rfl⟩
 
+/-- The fuel `μ` of one obligation `k` is the fund of the bill `{k}`. -/
+instance fuel_isFund (k : OblId) (L : Layer) (μ : Measure) :
+    IsFund (Obl.fuel k L μ : iProp B GF) {k} L μ :=
+  ⟨(BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g L μ)).symm⟩
+
 /-- A unit is the fund of its unit measure. -/
 instance unit_isFund (D : OblIds) (L : Layer) (d : Depth) :
     IsFund (unit D L d : iProp B GF) D L (no_index d.unit) := ⟨.rfl⟩
@@ -143,6 +149,14 @@ instance (priority := low) fromAssumption_bigSepS_fuel (p : Bool) (P : iProp B G
   hP.fromAssumption (bigSepS_fuel_isFund D L μ)
 
 set_option synthInstance.checkSynthOrder false in
+/-- The fuel of one obligation `k` is another form of the fund of the bill `{k}`. -/
+@[ipm_backtrack]
+instance (priority := low) fromAssumption_fuel (p : Bool) (P : iProp B GF) (k : OblId)
+    (L : Layer) (μ : Measure) [hP : IsFund P {k} L μ] :
+    FromAssumption p .in P (Obl.fuel k L μ) :=
+  hP.fromAssumption (fuel_isFund k L μ)
+
+set_option synthInstance.checkSynthOrder false in
 /-- A unit is another form of its fund. -/
 @[ipm_backtrack]
 instance (priority := low) fromAssumption_unit (p : Bool) (P : iProp B GF) (D : OblIds)
@@ -176,6 +190,12 @@ instance (priority := low) frame_bigSepS_fuel (p : Bool) (R : iProp B GF) (D : O
     (L : Layer) (μ : Measure) [hR : IsFund R D L μ] :
     Frame p R iprop([∗set] k ∈ D, Obl.fuel k L μ) emp :=
   hR.frame (bigSepS_fuel_isFund D L μ)
+
+/-- The fuel of one obligation `k` is framed by another form of the fund of the bill `{k}`. -/
+@[ipm_backtrack]
+instance (priority := low) frame_fuel (p : Bool) (R : iProp B GF) (k : OblId) (L : Layer)
+    (μ : Measure) [hR : IsFund R {k} L μ] : Frame p R (Obl.fuel k L μ) emp :=
+  hR.frame (fuel_isFund k L μ)
 
 /-- A unit is framed by another form of its fund. -/
 @[ipm_backtrack]
