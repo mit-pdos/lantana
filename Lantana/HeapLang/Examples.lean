@@ -4,8 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.HeapLang.Examples.CertDischarge
+public import Lantana.HeapLang.Examples.Coin
 public import Lantana.HeapLang.Examples.FlagClient
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.FlagStableClient
+public import Lantana.HeapLang.Examples.Nondet
 
 /-! # HeapLang: closed programs, their specifications and the properties of their runs -/

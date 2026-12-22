@@ -4,24 +4,25 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.ProofMode
-public import Lantana.HeapLang.Ranks
-public import Lantana.Trace.TemporalFormula
+public import Lantana.HeapLang.Sig.Printing
 
 /-! # Integers extended with `±∞`
 
 The integers extended with `-∞` and `+∞` (`ExtInt`), their representation as HeapLang values (a
 tag `0`, `1`, `2` paired with `()` or the integer), the strict order `LtRel`, and the program `lt`
-that compares two representations. Its specification `lt_spec` takes fuel of some measure from
-the bill of the calling thread (the comparison takes at most `18` pure steps) and returns whether
-`LtRel` holds.
--/
+that compares two representations. Its specification `lt_spec` takes fuel from the bill of the
+calling thread for the at most `18` pure steps of the comparison and returns whether `LtRel`
+holds.
+
+## Main statements
+`ExtInt`, `ExtInt.intoVal`, `ExtInt.LtRel`, `lt`, `lt_spec` -/
 
 @[expose] public noncomputable section
 
-namespace Lantana.HeapLang.Examples.ExtendedInt
-
-open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
+namespace Lantana.HeapLang.ExtendedInt
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Lantana Lantana.Model Lantana.HeapLangNotation
+open scoped Lantana.Sig Lantana.Measure
 
 /-! ## The extended integers -/
 
@@ -32,6 +33,7 @@ inductive ExtInt where
   | posInf
 deriving DecidableEq, Inhabited, Repr
 
+/-- An integer is a finite extended integer. -/
 instance : Coe Int ExtInt := ⟨ExtInt.fin⟩
 
 /-- `-∞`. -/
@@ -42,7 +44,7 @@ scoped notation "+∞" => ExtInt.posInf
 namespace ExtInt
 
 /-- The representation as a value: a tag, and the integer for a finite one. -/
-def intoVal : ExtInt → Val
+abbrev intoVal : ExtInt → Val
   | negInf => hl_val((#0, #()))
   | fin z => hl_val((#1, #z))
   | posInf => hl_val((#2, #()))
@@ -56,6 +58,7 @@ def LtRel : ExtInt → ExtInt → Prop
   | fin _, posInf => True
   | posInf, _ => False
 
+/-- The strict order is decided by cases. -/
 instance ltRel_decidable : (x y : ExtInt) → Decidable (LtRel x y)
   | negInf, negInf => inferInstanceAs (Decidable False)
   | negInf, fin _ => inferInstanceAs (Decidable True)
@@ -65,7 +68,7 @@ instance ltRel_decidable : (x y : ExtInt) → Decidable (LtRel x y)
   | fin _, posInf => inferInstanceAs (Decidable True)
   | posInf, _ => inferInstanceAs (Decidable False)
 
-/-- The strict order as a Boolean, by cases (the result of `lt`). -/
+/-- The strict order as a Boolean, by cases: the result of `lt`. -/
 def ltb : ExtInt → ExtInt → Bool
   | negInf, negInf => false
   | negInf, fin _ => true
@@ -96,25 +99,26 @@ def lt : Val :=
     else if ta = #1 then snd(a) < snd(b)
     else #false)
 
-section Proof
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx]
+section Spec
+variable {S : Sig}
 
-/-- `lt` returns whether `LtRel` holds. -/
-theorem lt_spec : ∃ μ : Measure, ∀ (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) ∗ thCarriers i G ∗
-          Obl.fuels G μ }}}
-        hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) @ i
-      l{{{ RET hl_val(#(decide (LtRel x y))); threadExpr i C hl(#(decide (LtRel x y))) ∗
-        thCarriers i G }}} := by
-  refine ⟨100, fun x y i G C => ?_⟩
+/-- `lt` returns whether `LtRel` holds; its steps, at most `18`, are paid by the bill `D` of the
+thread with the fuel `μ` of each of its obligations. -/
+theorem lt_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (x y : ExtInt),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) }}
+      hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) @ i
+    l{{ RET hl_val(#(decide (LtRel x y))); thCarriers i D }} := by
+  refine ⟨18, fun i D x y => ?_⟩
+  lwp_start
+  iintro ⟨HD, HF⟩ HΦ
+  ihave HF := Obl.fuels_init D 18 0 $$ HF
   rw [decide_ltRel]
-  iintro %Φ !> ⟨HT, HG, HF⟩ HΦ
   unfold lt
-  -- The pure steps up to the value, at most `18`.
   rcases x with _ | a | _ <;> rcases y with _ | b | _ <;> simp only [intoVal, ltb] <;>
-    lwp_pures <;> iapply lwp_value' <;> iapply HΦ <;> iframe
+    lwp_pures <;> lwp_value <;> imodintro <;> iapply HΦ <;> iframe HT HD
 
-end Proof
+end Spec
 
-end Lantana.HeapLang.Examples.ExtendedInt
+end Lantana.HeapLang.ExtendedInt
+
+end
