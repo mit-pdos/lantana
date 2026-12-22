@@ -123,19 +123,18 @@ theorem IsFund.frame {p : Bool} {R P : iProp B GF} {D : OblIds} {L : Layer} {μ 
     (hR : IsFund R D L μ) (hP : IsFund P D L μ) : Frame p R P emp :=
   ⟨sep_emp.1.trans (intuitionisticallyIf_elim.trans (hR.fund_iff.1.trans hP.fund_iff.2))⟩
 
-section
-
 -- `P` of `FromAssumption p .in P Q` is an input, which the check of the order of synthesis takes
--- for an output, and the measure that the first premise of `fromAssumption_paid` finds is an
--- input of the second, which it does not see.
-set_option synthInstance.checkSynthOrder false
+-- for an output; and the measure that the first premise of `fromAssumption_paid` finds is an
+-- input of the second, which the check does not see.
 
+set_option synthInstance.checkSynthOrder false in
 /-- A fund is another form of it. -/
 @[ipm_backtrack]
 instance (priority := low) fromAssumption_fund (p : Bool) (P : iProp B GF) (D : OblIds)
     (L : Layer) (μ : Measure) [hP : IsFund P D L μ] : FromAssumption p .in P (fund D L μ) :=
   hP.fromAssumption (fund_isFund D L μ)
 
+set_option synthInstance.checkSynthOrder false in
 /-- The fuel of each obligation of a bill is another form of its fund. -/
 @[ipm_backtrack]
 instance (priority := low) fromAssumption_bigSepS_fuel (p : Bool) (P : iProp B GF)
@@ -143,12 +142,14 @@ instance (priority := low) fromAssumption_bigSepS_fuel (p : Bool) (P : iProp B G
     FromAssumption p .in P iprop([∗set] k ∈ D, Obl.fuel k L μ) :=
   hP.fromAssumption (bigSepS_fuel_isFund D L μ)
 
+set_option synthInstance.checkSynthOrder false in
 /-- A unit is another form of its fund. -/
 @[ipm_backtrack]
 instance (priority := low) fromAssumption_unit (p : Bool) (P : iProp B GF) (D : OblIds)
     (L : Layer) (d : Depth) [hP : IsFund P D L d.unit] : FromAssumption p .in P (unit D L d) :=
   hP.fromAssumption (unit_isFund D L d)
 
+set_option synthInstance.checkSynthOrder false in
 /-- A paid cost is another form of its fund. -/
 @[ipm_backtrack]
 instance (priority := low) fromAssumption_paid (p : Bool) (P : iProp B GF) (D : OblIds)
@@ -156,13 +157,12 @@ instance (priority := low) fromAssumption_paid (p : Bool) (P : iProp B GF) (D : 
     [hP : IsFund P D L μ] : FromAssumption p .in P (paid D L κ) :=
   hP.fromAssumption hQ
 
+set_option synthInstance.checkSynthOrder false in
 /-- A seed is another form of its fund. -/
 @[ipm_backtrack]
 instance (priority := low) fromAssumption_seed (p : Bool) (P : iProp B GF) (D : OblIds)
     (ℓ : Layer) [hP : IsFund P D ℓ 1] : FromAssumption p .in P (seed D ℓ) :=
   hP.fromAssumption (seed_isFund D ℓ)
-
-end
 
 /-- A fund is framed by another form of it. -/
 @[ipm_backtrack]
