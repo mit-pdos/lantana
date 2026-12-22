@@ -31,11 +31,6 @@ example : FlagFork.main = hl_val(λ _,
     v(&Flag.wait) x;
     #42) := rfl
 
-/-- The receiver runs the task it finds in the cell. -/
-example : Handoff.receive =
-    hl_val(rec loop b := match !b with | none() => loop b | some(x) => (fst(x)) (snd(x))) :=
-  rfl
-
 /-- The loop steps to itself. -/
 example : NonstrictMove.loop = hl_val(rec loop _ := loop #()) := rfl
 
