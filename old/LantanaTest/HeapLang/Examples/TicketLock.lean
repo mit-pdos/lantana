@@ -83,66 +83,6 @@ example (tl : Val) (τ : Trace (EventCfg Exp State Empty)) (h : aliveFairLockTrS
 
 end TicketLock
 
-/-! ## `TicketLockMono` -/
-
-section TicketLockMono
-open Lantana.HeapLang.Examples.TicketLockMono
-open Lantana.HeapLang.Examples.TicketLock (TicketInfo)
-
-/-- The cameras of the ticket lock (slots `0`–`4`) and the monotone naturals (slot `5`), in
-`Type 1`. -/
-def tlmG : GSig.{1} := fun
-  | 0 => ⟨HeapView Int (Agree (DiscreteO TicketInfo)) IntMap⟩
-  | 1 => ⟨ULift.{1} (HeapView Int (Agree (DiscreteO (Option OblId))) IntMap)⟩
-  | 2 => ⟨ULift.{1} (GhostVarR Int)⟩
-  | 3 => ⟨AuthMra (α := Layer) (· ≤ ·)⟩
-  | 4 => ⟨ULift.{1} (GhostVarR Unit)⟩
-  | 5 => ⟨ULift.{1} MonoNat⟩
-  | _ => ⟨ULift.{1} Unit⟩
-
-/-- A world with the cameras of the ticket lock with a monotone `next`. -/
-abbrev TLMGF : WorldSig.{0} := WorldSig.closed tlmG
-
-instance : TicketLockMonoG TLMGF where
-  ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLMGF (HeapView Int (Agree (DiscreteO TicketInfo)) IntMap))⟩
-  oblG := ⟨(ElemG.ofEqLift 1 rfl :
-    ElemG TLMGF (HeapView Int (Agree (DiscreteO (Option OblId))) IntMap))⟩
-  tokenG := { elemG := ElemG.ofEqLift 2 rfl }
-  configG := ElemG.ofEq 3 rfl
-  aliveG := { elemG := ElemG.ofEqLift 4 rfl }
-  monoG := ⟨{ elem := ElemG.ofEqLift 5 rfl, name := 0 }⟩
-
-/-- The world of the examples has the cameras of the lock with a monotone `next`. -/
-example (Idx : Type) : TicketLockMonoG (ExFairGF Idx) := inferInstance
-
-/-- The ghost names extend those of `TicketLock`, whose ghost state is reused through the
-coercion. -/
-example (γ : TicketLockMono.TicketLockName) : (γ : TicketLock.TicketLockName).γa = γ.γa := rfl
-
-section Ranks
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockMonoG GF] [FairChoices Idx]
-
-/-- The registration of the mono cell has rank one. -/
-example (γm : GName) (next : Loc) (v : Int) :
-    HasRank (nextGe (GF := GF) γm next v) (Rank.succ Rank.zero) :=
-  inferInstance
-
-/-- The lock invariant has rank one more than the protected resource, as in `TicketLock`, even
-if the resource has rank zero. -/
-example (γt γo γc γm : GName) (next curr l : Loc) (v : Val) :
-    HasRank (TicketLock.lockInvAlive (GF := GF) (monoCell γm) γt γo γc next curr
-      iprop(l ↦ some v)) (Rank.succ Rank.zero) :=
-  inferInstance
-
-example (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
-    HasRank (isFairLockAlive tl γ R) (Rank.succ (Rank.succ r)) :=
-  inferInstance
-
-end Ranks
-
-end TicketLockMono
-
 end
 
 end LantanaTest.HeapLang.Examples.TicketLock
