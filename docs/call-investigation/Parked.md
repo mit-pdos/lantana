@@ -239,9 +239,9 @@ interpretation. The state interpretation has no rank, so neither have the conten
 `fupd bound D ⊤ ⊤ free`, whose proof captures the key and opens the invariant, and stores the
 token in an invariant of rank zero. Thread B knows neither the key nor the first invariant: it
 finds the token, withdraws the update, runs it, and its next instruction is safe only because
-of `free`. `not_fits_shift` proves that the update fits at rank zero, the only rank the
-program has, in no way, so no invariant of the program could hold it. `safe` has no
-hypothesis; `bad_flag` is the negative control and `helps` a run in which B does help.
+of `free`. `not_fits_shift` proves that the update does not fit at rank zero, which is the only
+rank below the bound of this program, so no invariant of the program could hold it. `safe` has
+no hypothesis; `bad_flag` is the negative control, and `helps` is a run in which B does help.
 
 **What the pool cannot hold**, and what this says about parked proofs:
 
