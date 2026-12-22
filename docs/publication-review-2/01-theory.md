@@ -119,6 +119,11 @@ a rank". At the level of declarations the user's side never uses it.
 - Of `Model/Combined/KnownFits.lean` the user's side reaches the definition `FitsAll` and
   `fits_pureImp`. `fits_known`, `fits_knownAt`, `same_known_of_fitsAll`, `FitsAll.inf` and
   `storable_and_fits_known` are used by tests only.
+- The demonstration of the combination that the documents cite,
+  `Tests/Model/Foundations/StoredUpdate.lean`, proves that the stored update fits (`fits_update`,
+  by `fits_known`) and gives the result to one instance, which nothing uses: the file compiles
+  with its section "It can be stored" and `fits_updateAt` removed (check C18). The cells, the run
+  of a stored update and adequacy do not need it.
 - 65 declarations of the critical path are reached from the user's side *only* through this
   obligation (`census/cut.py out '[Pp]reservesFits'`): `Stratified`, `DecBelow`, `fits_dec`,
   `fits_fupd`, `fits_wsat`, the fixed-point fitting lemmas, `CallSpec.PreservesFits`, `PostFits`,
@@ -249,7 +254,11 @@ with the law `later_false_impl_sExists`, which `▷ P := P` does not satisfy. Th
   HeapLang (its `AbstractWP` is stated over Iris-Lean's `IProp GF` and `|={E}=>`).
 - A `▷` in a user's statement type-checks and means nothing. A specification ported from Iris with
   `▷ P` in a precondition silently loses the precondition.
-- `HasRank.later` gives `▷ P` rank zero for every `P`.
+- `HasRank.later` gives `▷ P` rank zero for every `P`. So at the interface `code(▷ B)` is a code
+  for every proposition `B`, of any rank, and `⊢ |={⊤}=> inv N (▷ False)` holds at every signature
+  (check C23): an invariant that reads as a contradiction is allocated from nothing and gives
+  nothing when opened. The notation refuses a later over a code ("a code has no `▷`",
+  `Tests/Interface/Codes.lean` ll. 954–965) and accepts it over a proposition.
 
 **Recommendation.** Propose upstream a `BI` without later (the laws about `▷` in a separate class),
 and an update interface indexed by a parameter. Until then: one paragraph in the usage guide ("never

@@ -200,6 +200,37 @@ rule(r'^HeapLang\.Sig\.Basic$', r'Sig\.theoryOf_preservesFits', 'decide', 'the o
 rule(r'^HeapLang\.Sig\.Claims$', r'Sig\.storedUpdateClaim', 'decide', 'no library and no case study uses the stored update (T8)')
 rule(r'^HeapLang\.Sig\.Adequacy$', r'.*_pointsTo', 'keep', 'the form with initial points-to facts; tests only')
 
+# ---------------------------------------------------------------- HeapLang/Lib (chapter 5, §5.4; findings H18 to H24)
+GUARDED = 'takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13)'
+rule(r'^HeapLang\.Lib\.Spawn$', r'spawn_spec', 'decide', GUARDED)
+rule(r'^HeapLang\.Lib\.Par$', r'par_spec|wp_par', 'decide', GUARDED)
+rule(r'^HeapLang\.Lib\.Par$', r'«.*', 'decide', "the notation `‖`, unscoped and identical to Iris-Lean's production: make it `scoped` (H24)")
+rule(r'^HeapLang\.Lib\.Assert$', r'wp_assert', 'decide', 'at no hypothesis of coinduction on both sides: restate at `WP[r, g]` (H18, check C13); no user (H22)')
+rule(r'^HeapLang\.Lib\.Array$', r'arrayInit_spec_fmap', 'decide', GUARDED + '; no user; the name says `fmap`, the statement `map` (H24)')
+rule(r'^HeapLang\.Lib\.Array$', r'arrayInitLoop_spec|arrayInit_spec', 'decide', GUARDED)
+rule(r'^HeapLang\.Lib\.Array$', r'loc_add_ofNat_succ|loc_add_nat_zero|bigSepL_exists_eq', 'move',
+     "a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23)")
+rule(r'^HeapLang\.Lib\.Lock$', r'Lock', 'decide', 'the field `newlock_spec_delay_init` fixes the resource before the call (H19, check C14)', kinds=['class'])
+rule(r'^HeapLang\.Lib\.(SpinLock|TicketLock)$', r'newlock_spec', 'decide',
+     'the resource is an argument of the theorem, where Iris-Lean quantifies it in the postcondition (H19, check C14)')
+rule(r'^HeapLang\.Lib\.TicketLock$', r'locked', 'decide', 'a `def`, where `SpinLock.locked` is an `abbrev` (H23)', kinds=['def'])
+rule(r'^HeapLang\.Lib\.LandinsKnot$', r'wp_landinsKnot', 'drop', 'no user; no example shows how to obtain its precondition (H20)')
+rule(r'^HeapLang\.Lib\.LandinsKnot$', r'landinsKnot_spec|landinsKnot_total_spec|knotInv|knotTotalInv', 'decide',
+     'the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20)')
+rule(r'^HeapLang\.Lib\.RwLock$', r'RwLock', 'decide', 'the handle takes a meaning and an instance, where every other handle is a function of its codes (H21)', kinds=['class'])
+rule(r'^HeapLang\.Lib\.RwSpinLock$', r'isRwLock|isRwLock_persistent|isRwLock_hasCode', 'decide',
+     'the handle takes a meaning and an unused instance (the lint has an exception for it) (H21)')
+rule(r'^HeapLang\.Lib\.RwSpinLock$', r'own_auth_singleton_2', 'rename', 'a Rocq suffix (H24)')
+rule(r'^HeapLang\.Lib\.TaskQueue$', r'TaskQueue', 'decide', 'the instance at tasks of a container specification that both implementations prove at any family of codes (H21)', kinds=['class'])
+rule(r'^HeapLang\.Lib\.LockedQueue$', r'put_spec|take_spec', 'merge', 'the same 28 lines as in `Mailbox.lean`: once, over a class of containers (H21)')
+rule(r'^HeapLang\.Lib\.Mailbox$', r'put_spec|take_task_spec', 'merge', 'the same 28 lines as in `LockedQueue.lean`: once, over a class of containers (H21)')
+rule(r'^HeapLang\.Lib\.Mailbox$', r'newMailbox_spec|send_spec|take_spec', 'decide',
+     'stated for one code; `Examples/RecursiveMailbox.lean` proves it again at another code with the same meaning (H21, E2)')
+rule(r'^HeapLang\.Lib\.Quicksort$', r'sortAndCheck|sortAndCheck_spec|sortAndCheck_adequate', 'move', 'a closed case study inside a library: `Examples/` (H22)')
+rule(r'^HeapLang\.Lib\.Quicksort$', r'wp_makeList|wp_checkSorted', 'rename', 'a triple among `…_spec`: `makeList_spec`, `checkSorted_spec` (H24)')
+rule(r'^HeapLang\.Lib\.(Arith|Assert|Diverge|NondetBool|Unwrap)$', None, 'test', 'a small port with no user, not even a test: apply it once in `Tests/` (H22)')
+rule(r'^HeapLang\.Lib\.Counter$', r'read_contrib_spec', 'test', 'no user (H22)')
+
 # ---------------------------------------------------------------- Examples (chapter 6; findings E1 to E10)
 LIBCLIENT = 'a client of a ported library or of a law of the heap, nothing of this logic: `Tests/Interface/` (E1)'
 rule(r'^Examples\.(ReadOnlyCell|CounterClient|ParClient|RwLockClient|ArrayClient)$', r'ccounter_split|ccounter_join', 'move', 'a lemma about the counter: `HeapLang/Lib/Counter.lean` (E2)')
@@ -233,6 +264,48 @@ rule(r'^Examples\.', r'inst[A-Z].*', 'decide', 'a global anonymous instance that
 rule(r'^Limits\.Model\.NegativeFixpoint$', None, 'move', 'holds in any consistent affine BI: propose upstream (E12, C8)')
 rule(r'^Limits\.ProgramLogic\.PlainNotKnownTask$', r'ne_valid', 'keep', 'the validity of the calls has no fixed point: a headline of the theory (E11)')
 rule(r'^Limits\.', None, 'keep', 'a result of the directory: stated for its own sake', kinds=['theorem'], reaches=['–'])
+
+# ---------------------------------------------------------------- Tests/Model (chapter 6, §6.3; findings E3, E13 to E16)
+rule(r'^Tests\.Model\.Ranks\.Naturals$', None, 'move', 'library content: the only rank order besides the ordinals, as a global instance in a test (E3, E14)')
+rule(r'^Tests\.Model\.Ranks\.Omega$', r'hasRank_exists', 'move',
+     'a library lemma in a special form: `HasRank.exists_of_le` at every rank order, in `Model/Tower/HasRank.lean` (E3; checked)')
+rule(r'^Tests\.Model\.Ghost\.OneShot$', None, 'move', 'a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3)')
+rule(r'^Tests\.Model\.Ghost\.BaseNames$', r'Tok|tok|tok_alloc|tok_exclusive|tok_update|fits_tok|hasRank_tok', 'merge',
+     '`Lib/Token` again, over every rank order: generalize the library and use it (E3, E16)')
+rule(r'^Tests\.Model\.Foundations\.StoredUpdate$', r'fits_update|cellInterp_update_stratified|fits_updateAt|fits_valid|cellInterp_stratified|fits_post|fits_tokState', 'decide',
+     'the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18)')
+rule(r'^Tests\.Model\.Foundations\.StoredUpdate$', r'update_valid_true', 'drop', 'restates `Lattice.known_elim_true` under the heading "What cannot be had" (E13)')
+rule(r'^Tests\.Model\.Foundations\.', None, 'move', 'a demonstration that the documents cite as the theory: an example of the model, not a test (E3)')
+rule(r'^Tests\.Model\.Knowledge\.Strata$', r'upper_zero', 'decide', 'vacuous: nothing is known at the upper stratum (E13, check C16)')
+rule(r'^Tests\.Model\.Formula\.TruthLibrary$', None, 'move', 'the documented template of a library of claims: an example, not a test (E3)')
+rule(r'^Tests\.Model\.Formula\.ThirdParty$', r'storedUpdate_seq', 'move', 'general in the level: `Theory.storedUpdate_seq` in `Model/Formula/Updates.lean` (E3)')
+rule(r'^Tests\.Model\.Ranks\.RankInference$', r'defaultHandle|weakenedHandle|fits_defaultHandle|not_fits_weakenedHandle|defaultHandle_ne_weakenedHandle', 'move',
+     'a negative result (an invariant at two ranks is two invariants): state it generally in `Limits/Model/` (E3)')
+rule(r'^Tests\.Model\.(Inv\.Tower|Ranks\.RankInference)$', r'flag|hasRank_exists_flag', 'merge', 'the same fixture in two files (E16)')
+rule(r'^Tests\.Model\.Formula\.Sums$', None, 'decide', 'a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3)')
+rule(r'^Tests\.Model\.Formula\.UpdateWorld$', None, 'decide', 'a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3)')
+rule(r'^Tests\.Model\.Ghost\.Saved$', None, 'decide', 'theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3)')
+
+# ---------------------------------------------------------------- Tests/Interface, Tests/HeapLang (chapter 6, §6.3; findings E17 to E19)
+rule(r'^Tests\.Interface\.Linking$', None, 'decide',
+     'the only worked case of linking, in the words of the model (`S.level.gwpAt`, `CallSpec.*`); the model\'s test again at the base of a signature (E18)')
+rule(r'^Tests\.Interface\.Var$', r'VarF\.instUCMRA', 'drop', 'a workaround that is not needed: the files elaborate without it (E18, check C20)')
+rule(r'^Tests\.Interface\.Var$', r'VarF|auth|frag|auth_hasRank|frag_hasRank|alloc|agree|update', 'move',
+     'a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18)')
+rule(r'^Tests\.Interface\.Var$', None, 'decide', 'the client is written in the words of the model (`Carrier`, `lift`, `repr`, `lift_repr`): an example once the interface has the words (E18)')
+rule(r'^Tests\.Interface\.Extended$', r'factClaim|known_fact|fact_of_known', 'decide',
+     'the rules of an ask of the user, stated with `Claim.inject` and `S.theory.known_inject_*`: the interface has no word for the claim of an ask (E18)')
+rule(r'^Tests\.Interface\.Extended$', r'evenCell', 'decide', 'written with raw constructors and a universe; `code(…)` gives the same term by `rfl` (E18, check C20)')
+rule(r'^Tests\.Interface\.Extended$', r'varClient_omega_wp', 'decide', 'the docstring and the guide say this client is closed; the closing is one line and is not there (E18, check C20)')
+rule(r'^Tests\.Interface\.Total$', None, 'move', 'the guide\'s example of a total triple: `Examples/` (E18)')
+rule(r'^Tests\.Interface\.Saved$', r'runs', 'merge', 'the claim "this closure runs", defined four times (here and in three examples) (E2, E19)')
+rule(r'^Tests\.Interface\.Adequacy$', r'initial_pointsTo|initial_nodup|initial_allocated', 'move',
+     'what a user of `Sig.wp_adequacy_pointsTo` needs: beside the statement, for a list of locations (E18)')
+rule(r'^Tests\.Interface\.Lock$', None, 'decide', 'two weakenings of the lock\'s rules with no user: into `HeapLang/Lib/Lock.lean` with the equivalence of H19, or remove')
+rule(r'^Tests\.Interface\.Codes$', r'isLock', 'drop', 'a second definition of the handle of `HeapLang/Lib/SpinLock.lean` (E19)')
+rule(r'^Tests\.Interface\.Codes$', r'again|nativeCode|pureCode|claimCode|invCode|sepCode|wandCode|orCode|boxCode|existsCode|forallCode|existsTyCode|forallTyCode|listCode|iteCode|diteCode',
+     'merge', 'fixtures of 48 pins of one mechanism: six cases do (E19)')
+rule(r'^Tests\.HeapLang\.ProofMode$', r'true_spec|emp_spec|trueByDef|trueByDef_spec', 'merge', 'three tests of one thing (a triple with the precondition `True`) (E19)')
 
 AREAS = [
     ('model.md', '`Prelude/`, `Model/`, `IProp.lean`', lambda m: m.startswith(('Prelude.', 'Model.')) or m == 'IProp'),

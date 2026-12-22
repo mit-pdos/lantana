@@ -79,8 +79,12 @@ declarations of the path:
 | tests only | 206 |
 | nothing | 157 |
 
-So 512 declarations of the path (37 %) are not reached from the user's side at all. Four files of
-the path hold no declaration that a case study or a library reaches (chapter 3); 65 more
+So 512 declarations of the path (37 %) are not reached from the user's side at all. Eight files of
+the path hold no declaration that a case study or a library reaches (`Model/Inv/FUpdLe`,
+`Model/Inv/Limits`, `Model/Knowledge/Cut`, `Model/Tower/FitsFix`, `ProgramLogic/Knowledge/AtRank`,
+`ProgramLogic/Knowledge/Positions`, `ProgramLogic/WeakestPre/Fits`,
+`ProgramLogic/WeakestPre/Simulation`), and five of them none that the interface, the instance
+or the proof mode reaches either (G1); 65 more
 declarations are reached only through an obligation that nothing consumes (T2); the path holds a
 library of saved propositions with no client (M3), negative results (M2), proof-mode instances
 (M1), monotonicity lemmas for an extension (M5, P1). The review guide tells a reviewer that the
@@ -202,4 +206,83 @@ upstream and delete it here. Collected:
 Each item removed is text a reviewer of this package no longer reads, and the first is the root
 cause of most of the restated material.
 
-<!-- GATE -->
+## 7.3 The gate's scripts
+
+`scripts/`: nine programs and two lists, 1,625 lines. I read every line, ran the gate (exit 0,
+[`wip/gate-output.txt`](wip/gate-output.txt)) and ran three of the scripts again on inputs of my
+own (below).
+
+What is strong, beyond §7.1: each script's header says what it checks and where it approximates
+(text against kernel); the table of layers is exact in both directions (it fails on a permission
+that no module uses); the two allow-lists ask a reason for every entry and fail on an entry that
+no longer matches a finding; `check-guide.py --fix` rewrites the numbers it can; the citation
+check reads 2,952 citations in the comments of the package and its six documents.
+
+### G1 (medium). Five rules conclude more than they check
+
+| Rule | What the script says it shows | What it checks | What escapes |
+|---|---|---|---|
+| R9 (`check-layers.py` ll. 76–79) | "the critical path holds nothing that the interface does not rest on … no file that only a test or an extension uses" | every module of the path is in the import closure of a module of `HeapLang/Sig/` | by declarations, five modules of the path hold nothing that an example, a library, the interface, the instance or the proof mode uses: `Model/Inv/FUpdLe` (10 declarations: `Extensions/` 8, tests 1, limits 1), `Model/Inv/Limits` (10: limits 4, tests 3, nothing 3), `Model/Knowledge/Cut` (10: `Extensions/` 7, nothing 3), `ProgramLogic/Knowledge/Positions` (7: limits 2, nothing 5), `ProgramLogic/WeakestPre/Simulation` (11: `Extensions/` 3, tests 3, nothing 5). C2 |
+| R8 (ll. 69–74) | "So every declaration is public, and every definition unfolds for an importer" | the form of the file: `module`, `public import`, one `@[expose] public section` | 27 `private` declarations in 16 files (C5) |
+| R4 (ll. 36–41) | "a case study and a test of the interface are stated at a signature" | the file imports `HeapLang/Sig/Basic` | `Tests/Interface/Linking.lean` and `Var.lean` are written in the words of the model (E18) |
+| step 6, "closed theorems" (`Axioms.lean` ll. 32–36) | "statements about executions" | the name contains `safe`, `adequacy` or `soundness` | none of the 32 closing theorems of `Examples/`, which are named `…_adequate` and `…_terminates` (E7); the 22 printed are 13 rules of soundness and adequacy and 9 theorems of `Tests/ProgramLogic/` named `…_safe` |
+| step 3 (`check-citations.py`) | "every declaration … cited … exists" | the components of the citation end the name of some constant of the package or of a dependency | 108 of the 2,952 citations match more than one declaration of the package (44 names: `fits_known` three, `acquire_spec` three, `twp_total` two, `client_closed` a test of the interface and a test of the program logic). A name without `_` or `.` is not looked at |
+
+None of these is wrong about what it checks. The README repeats four of them in the stronger
+wording (ll. 98, 174, 466, 496).
+
+**Recommendation.** Word the conclusions as what is checked, or strengthen the check: R9 by
+declarations (the census of this review, C2); R8 with a search for `private`; step 3 by asking
+for the namespace when the short name is ambiguous in the package.
+
+### G2 (minor). What no step checks
+
+- **The axioms of the `example`s.** An `example` is not a constant of the environment, so step 6
+  does not see the 371 examples of the package. A `sorry` in one is a warning and fails step 1;
+  an axiom (the one behind `native_decide`, say) would pass every step. I ran `scripts/Axioms.lean`
+  on the copy of the package in which the census names the examples (6,340 declarations instead
+  of 5,941): the only dependency it adds is `sorryAx`, in 19 examples, and those are the 19 whose
+  error a `#guard_msgs` pins (15 in `Tests/HeapLang/ProofModeErrors.lean`, 3 in
+  `Tests/Interface/Printing.lean`, 1 in `Codes.lean`). So nothing is hidden today. (14 examples of
+  `Codes.lean` stay unnamed in that copy, see the README.)
+- **The code in the documents.** The citation check skips fenced blocks, and no step elaborates
+  them. They are accurate today: of the 126 lines of the 21 Lean blocks of the usage guide, 108
+  are lines of the package and 18 are lines of the pinned Iris-Lean, quoted for comparison; the
+  README's 20 lines are in the package; the 10 lines of `docs/two-foundations.md` and
+  `docs/total-correctness-calls.md` that are in neither are displays with `..` or a comment
+  ([`checks/doc-code.py`](checks/doc-code.py), 40 lines, could be a step).
+- **The tables of the usage guide.** Step 4 checks every number of the review guide. In the usage
+  guide's table of libraries every line count of the package is stale (16 rows and the three
+  libraries named below the table; H24), and its table of tactics does not match the tactics
+  (H15).
+- **Nothing runs the gate.** The repository has no workflow, and the package's `lakefile.toml`
+  names no test driver and no lint driver, so `lake test` and `lake lint` do nothing here. The
+  gate is run by hand.
+
+### G3 (minor). The gate is tied to the repository around the package
+
+Steps 3, 4, 8 and 9 read `../docs/` (step 9 searches the review guide for the counts that
+`StatementBase.lean` prints), steps 2 and 3 read `../.lake/packages`, and step 7 runs the
+repository's naming lint, written for the root `Lantana`, through a copy of `Dump.lean` that
+`sed` patches to accept the root `NoStepIndex` (`naming-lint.sh` ll. 23–26; the script exits
+with 2 when the patch no longer applies). With C1: for a publication the package carries its
+documents and its lint, and the lint takes the root as an argument.
+
+### G4 (minor). `naming-dropped.txt` puts the history of the project into the gate
+
+37 parts of names that the package used to have, each with its replacement; a declaration whose
+name contains one fails step 7. Several are ordinary words at the start of a component: `key`,
+`logic`, `global`, `support`, `supported`, `execute`, `disj`, `judgment`, and `_fix` anywhere. A
+contributor who names a lemma after the support of a finite map is told to write `fitsAll`. The
+list served the renaming; in a published package it is a record of old names, and
+`docs/naming.md` is the rule. Remove it, or keep full old names only.
+
+### G5 (nit)
+
+- `check-all.sh` step 1 fails when the output of the build contains `warning` or `sorry`
+  anywhere, the name of a module and the text of an info message included.
+- `StatementBase.lean` allows four modules "beside the path" by name (`beside`, l. 30); T3 is
+  what that list shows: the closing theorems are stated with the signature, the heap and the
+  state of HeapLang, and with 291 definitions.
+- The 13 expected findings of `LintAll.lean` are in C6.
+- Every script has the licence header that no Lean file of the package has (B1).

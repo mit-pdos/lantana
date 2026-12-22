@@ -481,9 +481,10 @@ of the README that lives in `HeapLang/Lib/`.
   `RwSpinLock.lean`). The guide presents these as the user's vocabulary, so "written against
   `HeapLang/Sig/`" is true of the logic of the statements and not of their ghost state (T9).
   `Counter`, `Spawn` and `SpinLock` go through `Lib/MonoNat` and `Lib/Token`, the better pattern.
-- The guide's table of libraries has a "Lines" column that is out of date on every row checked
-  (`Diverge.lean` 48 for 34, `Lock.lean` 97 for 87, the three new libraries 152, 223, 193 for
-  134, 200, 179). Generate it or drop it.
+- The guide's table of libraries has a "Lines" column that is out of date on all 16 rows
+  (`Arith.lean` 86 for 77, `Counter.lean` 311 for 261, `RwSpinLock.lean` 484 for 385, …), and so
+  are the three counts below the table (152, 223, 193 for 134, 200, 179). The column of Iris-Lean
+  is right on every row. Generate the column or drop it.
 - Six files open a `noncomputable section` for values and theorems only; three have no "Main
   statements" header.
 

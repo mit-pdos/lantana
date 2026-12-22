@@ -101,12 +101,12 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 24 | `HeapLang.Arith.minimum` | def | 2 (hllib 2) | C |  | keep· |  |
-| 27 | `HeapLang.Arith.maximum` | def | 2 (hllib 2) | C |  | keep· |  |
-| 32 | `HeapLang.Arith.minimum_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 45 | `HeapLang.Arith.minimum_spec_nat` | theorem | 0 | – |  | keep· | part of an interface; nothing in the package uses it |
-| 53 | `HeapLang.Arith.maximum_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 66 | `HeapLang.Arith.maximum_spec_nat` | theorem | 0 | – |  | keep· | part of an interface; nothing in the package uses it |
+| 24 | `HeapLang.Arith.minimum` | def | 2 (hllib 2) | C |  | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 27 | `HeapLang.Arith.maximum` | def | 2 (hllib 2) | C |  | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 32 | `HeapLang.Arith.minimum_spec` | theorem | 1 (hllib 1) | C | D | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 45 | `HeapLang.Arith.minimum_spec_nat` | theorem | 0 | – |  | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 53 | `HeapLang.Arith.maximum_spec` | theorem | 1 (hllib 1) | C | D | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 66 | `HeapLang.Arith.maximum_spec_nat` | theorem | 0 | – |  | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
 
 ## `HeapLang/Lib/Array.lean` — 259 lines, 14 declarations
 
@@ -117,22 +117,22 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 38 | `HeapLang.Array.arrayClone` | def | 3 (hllib 1, examples 2) | C |  | keep· |  |
 | 45 | `HeapLang.Array.arrayInitLoop` | def | 3 (hllib 3) | C |  | keep· |  |
 | 52 | `HeapLang.Array.arrayInit` | def | 4 (hllib 2, examples 2) | C | D | keep· |  |
-| 59 | `HeapLang.Array.loc_add_ofNat_succ` | private theorem | 1 (hllib 1) | C |  | keep· |  |
-| 64 | `HeapLang.Array.loc_add_nat_zero` | private theorem | 1 (hllib 1) | C |  | keep· |  |
+| 59 | `HeapLang.Array.loc_add_ofNat_succ` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23) |
+| 64 | `HeapLang.Array.loc_add_nat_zero` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23) |
 | 73 | `HeapLang.Array.arrayFree_spec` | theorem | 1 (examples 1) | C | D | keep· |  |
 | 95 | `HeapLang.Array.arrayCopyTo_spec` | theorem | 1 (hllib 1) | C |  | keep· |  |
 | 128 | `HeapLang.Array.arrayClone_spec` | theorem | 1 (examples 1) | C | D | keep· |  |
-| 146 | `HeapLang.Array.arrayInitLoop_spec` | theorem | 1 (hllib 1) | C |  | keep· |  |
-| 190 | `HeapLang.Array.arrayInit_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
-| 218 | `HeapLang.Array.bigSepL_exists_eq` | private theorem | 1 (hllib 1) | C |  | keep· |  |
-| 236 | `HeapLang.Array.arrayInit_spec_fmap` | theorem | 0 | – |  | keep· | part of an interface; nothing in the package uses it |
+| 146 | `HeapLang.Array.arrayInitLoop_spec` | theorem | 1 (hllib 1) | C |  | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13) |
+| 190 | `HeapLang.Array.arrayInit_spec` | theorem | 2 (hllib 1, examples 1) | C | D | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13) |
+| 218 | `HeapLang.Array.bigSepL_exists_eq` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23) |
+| 236 | `HeapLang.Array.arrayInit_spec_fmap` | theorem | 0 | – |  | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13); no user; the name says `fmap`, the statement `map` (H24) |
 
 ## `HeapLang/Lib/Assert.lean` — 47 lines, 2 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 26 | `HeapLang.Assert.wp_assert` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
-| 35 | `HeapLang.Assert.twp_assert` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
+| 26 | `HeapLang.Assert.wp_assert` | theorem | 0 | – | D | decide | at no hypothesis of coinduction on both sides: restate at `WP[r, g]` (H18, check C13); no user (H22) |
+| 35 | `HeapLang.Assert.twp_assert` | theorem | 0 | – | D | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
 
 ## `HeapLang/Lib/Counter.lean` — 261 lines, 23 declarations
 
@@ -159,15 +159,15 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 195 | `HeapLang.Counter.ccounter_op` | theorem | 2 (examples 2) | C |  | keep· |  |
 | 199 | `HeapLang.Counter.newcounter_contrib_spec` | theorem | 1 (examples 1) | C |  | keep· |  |
 | 214 | `HeapLang.Counter.incr_contrib_spec` | theorem | 1 (examples 1) | C | D | keep· |  |
-| 226 | `HeapLang.Counter.read_contrib_spec` | theorem | 0 | – |  | keep· | part of an interface; nothing in the package uses it |
+| 226 | `HeapLang.Counter.read_contrib_spec` | theorem | 0 | – |  | test | no user (H22) |
 | 242 | `HeapLang.Counter.read_contrib_spec_1` | theorem | 1 (examples 1) | C |  | keep· |  |
 
 ## `HeapLang/Lib/Diverge.lean` — 34 lines, 2 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 20 | `HeapLang.Diverge.diverge` | def | 1 (hllib 1) | C |  | keep· |  |
-| 25 | `HeapLang.Diverge.wp_diverge` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
+| 20 | `HeapLang.Diverge.diverge` | def | 1 (hllib 1) | C |  | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 25 | `HeapLang.Diverge.wp_diverge` | theorem | 0 | – | D | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
 
 ## `HeapLang/Lib/LandinsKnot.lean` — 168 lines, 7 declarations
 
@@ -175,17 +175,17 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|:-:|:-:|---|---|
 | 29 | `HeapLang.LandinsKnot.landinsKnot` | def | 8 (hllib 3, examples 5) | C |  | keep· |  |
 | 33 | `HeapLang.LandinsKnot.landinN` | abbrev | 4 (hllib 3, tests 1) | C |  | keep· |  |
-| 41 | `HeapLang.LandinsKnot.knotInv` | abbrev | 6 (hllib 4, tests 2) | C |  | keep· |  |
-| 45 | `HeapLang.LandinsKnot.landinsKnot_spec` | theorem | 2 (examples 2) | C | D | keep· |  |
-| 79 | `HeapLang.LandinsKnot.wp_landinsKnot` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
-| 121 | `HeapLang.LandinsKnot.knotTotalInv` | abbrev | 1 (hllib 1) | C |  | keep· |  |
-| 126 | `HeapLang.LandinsKnot.landinsKnot_total_spec` | theorem | 1 (examples 1) | C | D | keep· |  |
+| 41 | `HeapLang.LandinsKnot.knotInv` | abbrev | 6 (hllib 4, tests 2) | C |  | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
+| 45 | `HeapLang.LandinsKnot.landinsKnot_spec` | theorem | 2 (examples 2) | C | D | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
+| 79 | `HeapLang.LandinsKnot.wp_landinsKnot` | theorem | 0 | – | D | drop | no user; no example shows how to obtain its precondition (H20) |
+| 121 | `HeapLang.LandinsKnot.knotTotalInv` | abbrev | 1 (hllib 1) | C |  | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
+| 126 | `HeapLang.LandinsKnot.landinsKnot_total_spec` | theorem | 1 (examples 1) | C | D | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
 
 ## `HeapLang/Lib/Lock.lean` — 87 lines, 2 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 28 | `HeapLang.Lock` | class | 47 (hllib 16, examples 26, tests 5) | C | D | keep· |  |
+| 28 | `HeapLang.Lock` | class | 47 (hllib 16, examples 26, tests 5) | C | D | decide | the field `newlock_spec_delay_init` fixes the resource before the call (H19, check C14) |
 | 72 | `HeapLang.Lock.newlock_spec` | theorem | 8 (hllib 1, examples 7) | C | D | keep· |  |
 
 ## `HeapLang/Lib/LockedQueue.lean` — 200 lines, 14 declarations
@@ -203,8 +203,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 76 | `HeapLang.LockedQueue.newQueue_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
 | 94 | `HeapLang.LockedQueue.push_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
 | 112 | `HeapLang.LockedQueue.pop_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
-| 153 | `HeapLang.LockedQueue.put_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 165 | `HeapLang.LockedQueue.take_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
+| 153 | `HeapLang.LockedQueue.put_spec` | theorem | 1 (hllib 1) | C | D | merge | the same 28 lines as in `Mailbox.lean`: once, over a class of containers (H21) |
+| 165 | `HeapLang.LockedQueue.take_spec` | theorem | 1 (hllib 1) | C | D | merge | the same 28 lines as in `Mailbox.lean`: once, over a class of containers (H21) |
 | 182 | `HeapLang.LockedQueue.instTaskQueue` | def | 1 (examples 1) | C | D | keep· |  |
 
 ## `HeapLang/Lib/Mailbox.lean` — 179 lines, 14 declarations
@@ -219,20 +219,20 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 48 | `HeapLang.Mailbox.isMailbox` | def | 10 (hllib 8, examples 1, tests 1) | C |  | keep· |  |
 | 53 | `HeapLang.Mailbox.isMailbox_persistent` | instance | 4 (hllib 3, examples 1) | C |  | keep· |  |
 | 56 | `HeapLang.Mailbox.isMailbox_hasCode` | instance | 2 (hllib 1, tests 1) | C |  | keep· |  |
-| 66 | `HeapLang.Mailbox.newMailbox_spec` | theorem | 2 (hllib 1, examples 1) | C |  | keep· |  |
-| 80 | `HeapLang.Mailbox.send_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
-| 98 | `HeapLang.Mailbox.take_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
-| 133 | `HeapLang.Mailbox.put_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 145 | `HeapLang.Mailbox.take_task_spec` | theorem | 1 (hllib 1) | C |  | keep· |  |
+| 66 | `HeapLang.Mailbox.newMailbox_spec` | theorem | 2 (hllib 1, examples 1) | C |  | decide | stated for one code; `Examples/RecursiveMailbox.lean` proves it again at another code with the same meaning (H21, E2) |
+| 80 | `HeapLang.Mailbox.send_spec` | theorem | 2 (hllib 1, examples 1) | C | D | decide | stated for one code; `Examples/RecursiveMailbox.lean` proves it again at another code with the same meaning (H21, E2) |
+| 98 | `HeapLang.Mailbox.take_spec` | theorem | 2 (hllib 1, examples 1) | C | D | decide | stated for one code; `Examples/RecursiveMailbox.lean` proves it again at another code with the same meaning (H21, E2) |
+| 133 | `HeapLang.Mailbox.put_spec` | theorem | 1 (hllib 1) | C | D | merge | the same 28 lines as in `LockedQueue.lean`: once, over a class of containers (H21) |
+| 145 | `HeapLang.Mailbox.take_task_spec` | theorem | 1 (hllib 1) | C |  | merge | the same 28 lines as in `LockedQueue.lean`: once, over a class of containers (H21) |
 | 162 | `HeapLang.Mailbox.instTaskQueue` | def | 1 (examples 1) | C | D | keep· |  |
 
 ## `HeapLang/Lib/NondetBool.lean` — 50 lines, 3 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 21 | `HeapLang.NondetBool.nondetBool` | def | 1 (hllib 1) | C |  | keep· |  |
-| 24 | `HeapLang.NondetBool.nondetBoolN` | abbrev | 1 (hllib 1) | C |  | keep· |  |
-| 29 | `HeapLang.NondetBool.nondetBool_spec` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
+| 21 | `HeapLang.NondetBool.nondetBool` | def | 1 (hllib 1) | C |  | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 24 | `HeapLang.NondetBool.nondetBoolN` | abbrev | 1 (hllib 1) | C |  | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 29 | `HeapLang.NondetBool.nondetBool_spec` | theorem | 0 | – | D | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
 
 ## `HeapLang/Lib/Par.lean` — 87 lines, 5 declarations
 
@@ -240,9 +240,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|:-:|:-:|---|---|
 | 29 | `HeapLang.Par.parN` | abbrev | 1 (hllib 1) | C |  | keep· |  |
 | 32 | `HeapLang.Par.par` | def | 8 (hllib 2, examples 6) | C |  | keep· |  |
-| 41 | `HeapLang.Par.«hl_exp_‖_»` | def | 0 |  |  | keep· |  |
-| 51 | `HeapLang.Par.par_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 69 | `HeapLang.Par.wp_par` | theorem | 3 (examples 3) | C | D | keep· |  |
+| 41 | `HeapLang.Par.«hl_exp_‖_»` | def | 0 |  |  | decide | the notation `‖`, unscoped and identical to Iris-Lean's production: make it `scoped` (H24) |
+| 51 | `HeapLang.Par.par_spec` | theorem | 1 (hllib 1) | C | D | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13) |
+| 69 | `HeapLang.Par.wp_par` | theorem | 3 (examples 3) | C | D | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13) |
 
 ## `HeapLang/Lib/Quicksort.lean` — 308 lines, 20 declarations
 
@@ -263,17 +263,17 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 143 | `HeapLang.Quicksort.append_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
 | 164 | `HeapLang.Quicksort.partition_spec` | theorem | 1 (hllib 1) | C |  | keep· |  |
 | 196 | `HeapLang.Quicksort.quicksort_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
-| 226 | `HeapLang.Quicksort.wp_makeList` | theorem | 1 (hllib 1) | C |  | keep· |  |
-| 241 | `HeapLang.Quicksort.wp_checkSorted` | theorem | 1 (hllib 1) | C |  | keep· |  |
-| 280 | `HeapLang.Quicksort.sortAndCheck` | def | 2 (hllib 2) | C |  | keep· |  |
-| 286 | `HeapLang.Quicksort.sortAndCheck_spec` | theorem | 1 (hllib 1) | C |  | keep· |  |
-| 299 | `HeapLang.Quicksort.sortAndCheck_adequate` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
+| 226 | `HeapLang.Quicksort.wp_makeList` | theorem | 1 (hllib 1) | C |  | rename | a triple among `…_spec`: `makeList_spec`, `checkSorted_spec` (H24) |
+| 241 | `HeapLang.Quicksort.wp_checkSorted` | theorem | 1 (hllib 1) | C |  | rename | a triple among `…_spec`: `makeList_spec`, `checkSorted_spec` (H24) |
+| 280 | `HeapLang.Quicksort.sortAndCheck` | def | 2 (hllib 2) | C |  | move | a closed case study inside a library: `Examples/` (H22) |
+| 286 | `HeapLang.Quicksort.sortAndCheck_spec` | theorem | 1 (hllib 1) | C |  | move | a closed case study inside a library: `Examples/` (H22) |
+| 299 | `HeapLang.Quicksort.sortAndCheck_adequate` | theorem | 0 | – | D | move | a closed case study inside a library: `Examples/` (H22) |
 
 ## `HeapLang/Lib/RwLock.lean` — 98 lines, 1 declarations
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 30 | `HeapLang.RwLock` | class | 10 (hllib 2, examples 7, tests 1) | C | D | keep· |  |
+| 30 | `HeapLang.RwLock` | class | 10 (hllib 2, examples 7, tests 1) | C | D | decide | the handle takes a meaning and an instance, where every other handle is a function of its codes (H21) |
 
 ## `HeapLang/Lib/RwSpinLock.lean` — 385 lines, 34 declarations
 
@@ -291,15 +291,15 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 61 | `HeapLang.RwSpinLock.rwLockN` | abbrev | 8 (hllib 8) | C |  | keep· |  |
 | 68 | `HeapLang.RwSpinLock.own` | abbrev | 18 (hllib 18) | C | D | keep· |  |
 | 71 | `HeapLang.RwSpinLock.rwStateInv` | abbrev | 10 (hllib 10) | C |  | keep· |  |
-| 79 | `HeapLang.RwSpinLock.isRwLock` | def | 11 (hllib 10, tests 1) | C |  | keep· |  |
-| 85 | `HeapLang.RwSpinLock.isRwLock_persistent` | instance | 3 (hllib 3) | C |  | keep· |  |
-| 89 | `HeapLang.RwSpinLock.isRwLock_hasCode` | instance | 2 (hllib 1, tests 1) | C |  | keep· |  |
+| 79 | `HeapLang.RwSpinLock.isRwLock` | def | 11 (hllib 10, tests 1) | C |  | decide | the handle takes a meaning and an unused instance (the lint has an exception for it) (H21) |
+| 85 | `HeapLang.RwSpinLock.isRwLock_persistent` | instance | 3 (hllib 3) | C |  | decide | the handle takes a meaning and an unused instance (the lint has an exception for it) (H21) |
+| 89 | `HeapLang.RwSpinLock.isRwLock_hasCode` | instance | 2 (hllib 1, tests 1) | C |  | decide | the handle takes a meaning and an unused instance (the lint has an exception for it) (H21) |
 | 93 | `HeapLang.RwSpinLock.readerLocked` | abbrev | 6 (hllib 6) | C |  | keep· |  |
 | 97 | `HeapLang.RwSpinLock.writerLocked` | abbrev | 7 (hllib 7) | C |  | keep· |  |
 | 101 | `HeapLang.RwSpinLock.readerLocked_hasRank` | instance | 1 (hllib 1) | C |  | keep· |  |
 | 105 | `HeapLang.RwSpinLock.writerLocked_hasRank` | instance | 1 (hllib 1) | C |  | keep· |  |
 | 110 | `HeapLang.RwSpinLock.auth_valid_singleton` | theorem | 1 (hllib 1) | C |  | keep· |  |
-| 114 | `HeapLang.RwSpinLock.own_auth_singleton_2` | theorem | 2 (hllib 2) | C |  | keep· |  |
+| 114 | `HeapLang.RwSpinLock.own_auth_singleton_2` | theorem | 2 (hllib 2) | C |  | rename | a Rocq suffix (H24) |
 | 118 | `HeapLang.RwSpinLock.own_auth_auth_false` | private theorem | 2 (hllib 2) | C |  | keep· |  |
 | 125 | `HeapLang.RwSpinLock.writerLocked_exclusive` | theorem | 1 (hllib 1) | C |  | keep· |  |
 | 129 | `HeapLang.RwSpinLock.writerLocked_not_readerLocked` | theorem | 1 (hllib 1) | C |  | keep· |  |
@@ -323,7 +323,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 41 | `HeapLang.Spawn.spawnInv` | abbrev | 4 (hllib 4) | C |  | keep· |  |
 | 47 | `HeapLang.Spawn.joinHandle` | def | 7 (hllib 4, examples 2, tests 1) | C |  | keep· |  |
 | 51 | `HeapLang.Spawn.joinHandle_hasCode` | instance | 3 (examples 2, tests 1) | C |  | keep· |  |
-| 61 | `HeapLang.Spawn.spawn_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
+| 61 | `HeapLang.Spawn.spawn_spec` | theorem | 2 (hllib 1, examples 1) | C | D | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13) |
 | 90 | `HeapLang.Spawn.join_spec` | theorem | 2 (hllib 1, examples 1) | C | D | keep· |  |
 
 ## `HeapLang/Lib/SpinLock.lean` — 177 lines, 17 declarations
@@ -342,7 +342,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 60 | `HeapLang.SpinLock.isLock_persistent` | instance | 7 (hllib 4, tests 3) | C |  | keep· |  |
 | 64 | `HeapLang.SpinLock.isLock_hasCode` | instance | 3 (hllib 1, tests 2) | C | D | keep· |  |
 | 68 | `HeapLang.SpinLock.locked_exclusive` | theorem | 1 (hllib 1) | C |  | keep· |  |
-| 78 | `HeapLang.SpinLock.newlock_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
+| 78 | `HeapLang.SpinLock.newlock_spec` | theorem | 1 (hllib 1) | C | D | decide | the resource is an argument of the theorem, where Iris-Lean quantifies it in the postcondition (H19, check C14) |
 | 100 | `HeapLang.SpinLock.tryAcquire_spec` | theorem | 2 (hllib 1, tests 1) | C | D | keep· |  |
 | 125 | `HeapLang.SpinLock.acquire_spec` | theorem | 2 (hllib 1, tests 1) | C | D | keep· |  |
 | 139 | `HeapLang.SpinLock.release_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
@@ -354,7 +354,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|:-:|:-:|---|---|
 | 32 | `HeapLang.TaskQueue.task` | abbrev | 14 (hllib 8, examples 6) | C | D | keep· |  |
 | 37 | `HeapLang.TaskQueue.taskCode` | abbrev | 6 (hllib 6) | C | D | keep· |  |
-| 46 | `HeapLang.TaskQueue` | class | 25 (hllib 9, examples 15, tests 1) | C | D | keep· |  |
+| 46 | `HeapLang.TaskQueue` | class | 25 (hllib 9, examples 15, tests 1) | C | D | decide | the instance at tasks of a container specification that both implementations prove at any family of codes (H21) |
 | 80 | `HeapLang.TaskQueue.run` | def | 9 (hllib 3, examples 6) | C |  | keep· |  |
 | 86 | `HeapLang.TaskQueue.worker` | def | 3 (hllib 3) | C |  | keep· |  |
 | 90 | `HeapLang.TaskQueue.start` | def | 5 (hllib 1, examples 4) | C |  | keep· |  |
@@ -380,14 +380,14 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 73 | `HeapLang.TicketLock.lockInv` | abbrev | 7 (hllib 7) | C | D | keep· |  |
 | 79 | `HeapLang.TicketLock.isLock` | def | 8 (hllib 7, tests 1) | C | D | keep· |  |
 | 83 | `HeapLang.TicketLock.issued` | def | 2 (hllib 2) | C |  | keep· |  |
-| 86 | `HeapLang.TicketLock.locked` | def | 6 (hllib 6) | C | D | keep· |  |
+| 86 | `HeapLang.TicketLock.locked` | def | 6 (hllib 6) | C | D | decide | a `def`, where `SpinLock.locked` is an `abbrev` (H23) |
 | 89 | `HeapLang.TicketLock.isLock_persistent` | instance | 1 (hllib 1) | C |  | keep· |  |
 | 93 | `HeapLang.TicketLock.isLock_hasCode` | instance | 2 (hllib 1, tests 1) | C | D | keep· |  |
 | 97 | `HeapLang.TicketLock.locked_hasRank` | instance | 1 (hllib 1) | C | D | keep· |  |
 | 102 | `HeapLang.TicketLock.own_owner_exclusive` | private theorem | 2 (hllib 2) | C |  | keep· |  |
 | 105 | `HeapLang.TicketLock.own_ticket_exclusive` | private theorem | 1 (hllib 1) | C |  | keep· |  |
 | 110 | `HeapLang.TicketLock.locked_exclusive` | theorem | 1 (hllib 1) | C |  | keep· |  |
-| 119 | `HeapLang.TicketLock.newlock_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
+| 119 | `HeapLang.TicketLock.newlock_spec` | theorem | 1 (hllib 1) | C | D | decide | the resource is an argument of the theorem, where Iris-Lean quantifies it in the postcondition (H19, check C14) |
 | 145 | `HeapLang.TicketLock.waitLoop_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
 | 173 | `HeapLang.TicketLock.acquire_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
 | 211 | `HeapLang.TicketLock.release_spec` | theorem | 1 (hllib 1) | C | D | keep· |  |
@@ -397,8 +397,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | Reach | D | Verdict | Note |
 |---:|---|---|---|:-:|:-:|---|---|
-| 19 | `HeapLang.Unwrap.unwrap` | def | 1 (hllib 1) | C | D | keep· |  |
-| 24 | `HeapLang.Unwrap.unwrap_spec` | theorem | 0 | – | D | keep· | part of an interface; nothing in the package uses it |
+| 19 | `HeapLang.Unwrap.unwrap` | def | 1 (hllib 1) | C | D | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
+| 24 | `HeapLang.Unwrap.unwrap_spec` | theorem | 0 | – | D | test | a small port with no user, not even a test: apply it once in `Tests/` (H22) |
 
 ## `HeapLang/Sig/Adequacy.lean` — 66 lines, 6 declarations
 

@@ -17,10 +17,10 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 530 | `Tests.HeapLang.ProofMode.split_spec` | theorem | 1 (tests 1) |  | keep· |  |
 | 547 | `Tests.HeapLang.ProofMode.gwp_mask_mono_pure` | theorem | 2 (tests 2) |  | keep· |  |
 | 579 | `Tests.HeapLang.ProofMode.exchange_spec` | theorem | 2 (tests 2) |  | keep· |  |
-| 620 | `Tests.HeapLang.ProofMode.true_spec` | theorem | 1 (tests 1) |  | keep· |  |
-| 637 | `Tests.HeapLang.ProofMode.emp_spec` | theorem | 1 (tests 1) |  | keep· |  |
-| 654 | `Tests.HeapLang.ProofMode.trueByDef` | abbrev | 2 (tests 2) |  | keep· |  |
-| 657 | `Tests.HeapLang.ProofMode.trueByDef_spec` | theorem | 1 (tests 1) |  | keep· |  |
+| 620 | `Tests.HeapLang.ProofMode.true_spec` | theorem | 1 (tests 1) |  | merge | three tests of one thing (a triple with the precondition `True`) (E19) |
+| 637 | `Tests.HeapLang.ProofMode.emp_spec` | theorem | 1 (tests 1) |  | merge | three tests of one thing (a triple with the precondition `True`) (E19) |
+| 654 | `Tests.HeapLang.ProofMode.trueByDef` | abbrev | 2 (tests 2) |  | merge | three tests of one thing (a triple with the precondition `True`) (E19) |
+| 657 | `Tests.HeapLang.ProofMode.trueByDef_spec` | theorem | 1 (tests 1) |  | merge | three tests of one thing (a triple with the precondition `True`) (E19) |
 | 677 | `Tests.HeapLang.ProofMode.gwp_pure_step_reduct` | theorem | 2 (tests 2) |  | keep· |  |
 | 699 | `Tests.HeapLang.ProofMode.count` | def | 4 (tests 4) |  | keep· |  |
 | 808 | `Tests.HeapLang.ProofMode.cellN` | abbrev | 1 (tests 1) |  | keep· |  |
@@ -32,9 +32,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 25 | `Tests.Interface.Adequacy.load` | def | 4 (tests 4) |  | keep· |  |
 | 28 | `Tests.Interface.Adequacy.load_wpAt` | theorem | 1 (tests 1) |  | keep· |  |
 | 35 | `Tests.Interface.Adequacy.load_twpAt` | theorem | 1 (tests 1) |  | keep· |  |
-| 42 | `Tests.Interface.Adequacy.initial_pointsTo` | theorem | 3 (tests 3) |  | keep· |  |
-| 52 | `Tests.Interface.Adequacy.initial_nodup` | theorem | 3 (tests 3) |  | keep· |  |
-| 54 | `Tests.Interface.Adequacy.initial_allocated` | theorem | 3 (tests 3) |  | keep· |  |
+| 42 | `Tests.Interface.Adequacy.initial_pointsTo` | theorem | 3 (tests 3) |  | move | what a user of `Sig.wp_adequacy_pointsTo` needs: beside the statement, for a list of locations (E18) |
+| 52 | `Tests.Interface.Adequacy.initial_nodup` | theorem | 3 (tests 3) |  | move | what a user of `Sig.wp_adequacy_pointsTo` needs: beside the statement, for a list of locations (E18) |
+| 54 | `Tests.Interface.Adequacy.initial_allocated` | theorem | 3 (tests 3) |  | move | what a user of `Sig.wp_adequacy_pointsTo` needs: beside the statement, for a list of locations (E18) |
 | 58 | `Tests.Interface.Adequacy.load_adequate` | theorem | 0 | D | keep· |  |
 | 63 | `Tests.Interface.Adequacy.load_terminates` | theorem | 0 | D | keep· |  |
 | 68 | `Tests.Interface.Adequacy.countdown_terminatesAt` | theorem | 0 | D | keep· |  |
@@ -56,23 +56,23 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
 | 238 | `Tests.Interface.Codes.pointsToZero` | abbrev | 18 (tests 18) |  | keep· |  |
-| 260 | `Tests.Interface.Codes.isLock` | def | 4 (tests 4) | D | keep· |  |
-| 585 | `Tests.Interface.Codes.again` | abbrev | 0 |  | keep· |  |
-| 588 | `Tests.Interface.Codes.nativeCode` | abbrev | 0 |  | keep· |  |
-| 591 | `Tests.Interface.Codes.pureCode` | abbrev | 0 |  | keep· |  |
-| 594 | `Tests.Interface.Codes.claimCode` | abbrev | 0 |  | keep· |  |
-| 597 | `Tests.Interface.Codes.invCode` | abbrev | 0 |  | keep· |  |
-| 600 | `Tests.Interface.Codes.sepCode` | abbrev | 0 | D | keep· |  |
-| 603 | `Tests.Interface.Codes.wandCode` | abbrev | 0 |  | keep· |  |
-| 606 | `Tests.Interface.Codes.orCode` | abbrev | 0 |  | keep· |  |
-| 609 | `Tests.Interface.Codes.boxCode` | abbrev | 0 |  | keep· |  |
-| 612 | `Tests.Interface.Codes.existsCode` | abbrev | 0 |  | keep· |  |
-| 616 | `Tests.Interface.Codes.forallCode` | abbrev | 0 |  | keep· |  |
-| 620 | `Tests.Interface.Codes.existsTyCode` | abbrev | 0 |  | keep· |  |
-| 624 | `Tests.Interface.Codes.forallTyCode` | abbrev | 0 |  | keep· |  |
-| 628 | `Tests.Interface.Codes.listCode` | abbrev | 0 |  | keep· |  |
-| 631 | `Tests.Interface.Codes.iteCode` | abbrev | 0 |  | keep· |  |
-| 635 | `Tests.Interface.Codes.diteCode` | abbrev | 0 |  | keep· |  |
+| 260 | `Tests.Interface.Codes.isLock` | def | 4 (tests 4) | D | drop | a second definition of the handle of `HeapLang/Lib/SpinLock.lean` (E19) |
+| 585 | `Tests.Interface.Codes.again` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 588 | `Tests.Interface.Codes.nativeCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 591 | `Tests.Interface.Codes.pureCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 594 | `Tests.Interface.Codes.claimCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 597 | `Tests.Interface.Codes.invCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 600 | `Tests.Interface.Codes.sepCode` | abbrev | 0 | D | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 603 | `Tests.Interface.Codes.wandCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 606 | `Tests.Interface.Codes.orCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 609 | `Tests.Interface.Codes.boxCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 612 | `Tests.Interface.Codes.existsCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 616 | `Tests.Interface.Codes.forallCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 620 | `Tests.Interface.Codes.existsTyCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 624 | `Tests.Interface.Codes.forallTyCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 628 | `Tests.Interface.Codes.listCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 631 | `Tests.Interface.Codes.iteCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
+| 635 | `Tests.Interface.Codes.diteCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
 | 639 | `Tests.Interface.Codes.counterCode` | abbrev | 1 (tests 1) | D | keep· |  |
 | 643 | `Tests.Interface.Codes.boundCode` | abbrev | 0 |  | keep· |  |
 
@@ -83,16 +83,16 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 51 | `Tests.Interface.Extended.mailSig` | abbrev | 11 (tests 11) | D | keep· |  |
 | 74 | `Tests.Interface.Extended.varClient_adequate` | theorem | 0 | D | keep· |  |
 | 84 | `Tests.Interface.Extended.factSig` | abbrev | 3 (tests 3) | D | keep· |  |
-| 96 | `Tests.Interface.Extended.factClaim` | abbrev | 4 (tests 4) |  | keep· |  |
-| 99 | `Tests.Interface.Extended.known_fact` | theorem | 1 (tests 1) |  | keep· |  |
-| 102 | `Tests.Interface.Extended.fact_of_known` | theorem | 1 (tests 1) |  | keep· |  |
+| 96 | `Tests.Interface.Extended.factClaim` | abbrev | 4 (tests 4) |  | decide | the rules of an ask of the user, stated with `Claim.inject` and `S.theory.known_inject_*`: the interface has no word for the claim of an ask (E18) |
+| 99 | `Tests.Interface.Extended.known_fact` | theorem | 1 (tests 1) |  | decide | the rules of an ask of the user, stated with `Claim.inject` and `S.theory.known_inject_*`: the interface has no word for the claim of an ask (E18) |
+| 102 | `Tests.Interface.Extended.fact_of_known` | theorem | 1 (tests 1) |  | decide | the rules of an ask of the user, stated with `Claim.inject` and `S.theory.known_inject_*`: the interface has no word for the claim of an ask (E18) |
 | 105 | `Tests.Interface.Extended.evenN` | abbrev | 1 (tests 1) |  | keep· |  |
-| 108 | `Tests.Interface.Extended.evenCell` | abbrev | 1 (tests 1) |  | keep· |  |
+| 108 | `Tests.Interface.Extended.evenCell` | abbrev | 1 (tests 1) |  | decide | written with raw constructors and a universe; `code(…)` gives the same term by `rfl` (E18, check C20) |
 | 113 | `Tests.Interface.Extended.evenClient` | def | 2 (tests 2) |  | keep· |  |
 | 116 | `Tests.Interface.Extended.evenClient_wp` | theorem | 1 (tests 1) |  | keep· |  |
 | 148 | `Tests.Interface.Extended.evenClient_adequate` | theorem | 0 | D | keep· |  |
 | 159 | `Tests.Interface.Extended.omegaSig` | abbrev | 2 (tests 2) | D | keep· |  |
-| 164 | `Tests.Interface.Extended.varClient_omega_wp` | theorem | 0 |  | keep· |  |
+| 164 | `Tests.Interface.Extended.varClient_omega_wp` | theorem | 0 |  | decide | the docstring and the guide say this client is closed; the closing is one line and is not there (E18, check C20) |
 
 ## `Tests/Interface/Iterate.lean` — 66 lines, 2 declarations
 
@@ -105,17 +105,17 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 27 | `Tests.Interface.Linking.incrSpec` | abbrev | 3 (tests 3) |  | keep· |  |
-| 31 | `Tests.Interface.Linking.twice_wp` | theorem | 1 (tests 1) | D | keep· |  |
-| 57 | `Tests.Interface.Linking.client_wp` | theorem | 1 (tests 1) | D | keep· |  |
-| 73 | `Tests.Interface.Linking.client_closed` | theorem | 0 | D | keep· |  |
+| 27 | `Tests.Interface.Linking.incrSpec` | abbrev | 3 (tests 3) |  | decide | the only worked case of linking, in the words of the model (`S.level.gwpAt`, `CallSpec.*`); the model's test again at the base of a signature (E18) |
+| 31 | `Tests.Interface.Linking.twice_wp` | theorem | 1 (tests 1) | D | decide | the only worked case of linking, in the words of the model (`S.level.gwpAt`, `CallSpec.*`); the model's test again at the base of a signature (E18) |
+| 57 | `Tests.Interface.Linking.client_wp` | theorem | 1 (tests 1) | D | decide | the only worked case of linking, in the words of the model (`S.level.gwpAt`, `CallSpec.*`); the model's test again at the base of a signature (E18) |
+| 73 | `Tests.Interface.Linking.client_closed` | theorem | 0 | D | decide | the only worked case of linking, in the words of the model (`S.level.gwpAt`, `CallSpec.*`); the model's test again at the base of a signature (E18) |
 
 ## `Tests/Interface/Lock.lean` — 46 lines, 2 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 23 | `Tests.Interface.Lock.acquire_spec_wand` | theorem | 0 | D | keep· |  |
-| 33 | `Tests.Interface.Lock.release_spec_wand` | theorem | 0 | D | keep· |  |
+| 23 | `Tests.Interface.Lock.acquire_spec_wand` | theorem | 0 | D | decide | two weakenings of the lock's rules with no user: into `HeapLang/Lib/Lock.lean` with the equivalence of H19, or remove |
+| 33 | `Tests.Interface.Lock.release_spec_wand` | theorem | 0 | D | decide | two weakenings of the lock's rules with no user: into `HeapLang/Lib/Lock.lean` with the equivalence of H19, or remove |
 
 ## `Tests/Interface/Par.lean` — 79 lines, 4 declarations
 
@@ -131,7 +131,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
 | 27 | `Tests.Interface.Saved.saved_pointsTo` | theorem | 0 | D | keep· |  |
-| 31 | `Tests.Interface.Saved.runs` | abbrev | 5 (tests 5) | D | keep· |  |
+| 31 | `Tests.Interface.Saved.runs` | abbrev | 5 (tests 5) | D | merge | the claim "this closure runs", defined four times (here and in three examples) (E2, E19) |
 | 35 | `Tests.Interface.Saved.saved_runs` | theorem | 0 | D | keep· |  |
 | 44 | `Tests.Interface.Saved.saved_write` | theorem | 0 | D | keep· |  |
 | 55 | `Tests.Interface.Saved.saved_halves` | theorem | 0 | D | keep· |  |
@@ -146,28 +146,28 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 26 | `Tests.Interface.Total.countdown` | def | 2 (tests 2) |  | keep· |  |
-| 30 | `Tests.Interface.Total.countdown_spec` | theorem | 1 (tests 1) | D | keep· |  |
+| 26 | `Tests.Interface.Total.countdown` | def | 2 (tests 2) |  | move | the guide's example of a total triple: `Examples/` (E18) |
+| 30 | `Tests.Interface.Total.countdown_spec` | theorem | 1 (tests 1) | D | move | the guide's example of a total triple: `Examples/` (E18) |
 
 ## `Tests/Interface/Var.lean` — 131 lines, 15 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 26 | `Tests.Interface.Var.VarF` | abbrev | 18 (tests 18) | D | keep· |  |
-| 29 | `Tests.Interface.Var.VarF.instUCMRA` | instance | 7 (tests 7) |  | keep· |  |
-| 38 | `Tests.Interface.Var.auth` | def | 7 (tests 7) |  | keep· |  |
-| 42 | `Tests.Interface.Var.frag` | def | 5 (tests 5) |  | keep· |  |
-| 46 | `Tests.Interface.Var.auth_hasRank` | instance | 1 (tests 1) |  | keep· |  |
-| 49 | `Tests.Interface.Var.frag_hasRank` | instance | 0 |  | keep· |  |
-| 52 | `Tests.Interface.Var.alloc` | theorem | 1 (tests 1) | D | keep· |  |
-| 57 | `Tests.Interface.Var.agree` | theorem | 1 (tests 1) | D | keep· |  |
-| 61 | `Tests.Interface.Var.update` | theorem | 1 (tests 1) | D | keep· |  |
-| 69 | `Tests.Interface.Var.varClient` | def | 4 (tests 4) |  | keep· |  |
-| 72 | `Tests.Interface.Var.varN` | abbrev | 1 (tests 1) |  | keep· |  |
-| 77 | `Tests.Interface.Var.varBody` | abbrev | 1 (tests 1) |  | keep· |  |
-| 81 | `Tests.Interface.Var.cell` | abbrev | 1 (tests 1) |  | keep· |  |
-| 85 | `Tests.Interface.Var.varClient_wpAt` | theorem | 2 (tests 2) |  | keep· |  |
-| 124 | `Tests.Interface.Var.varClient_wp` | theorem | 1 (tests 1) | D | keep· |  |
+| 26 | `Tests.Interface.Var.VarF` | abbrev | 18 (tests 18) | D | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 29 | `Tests.Interface.Var.VarF.instUCMRA` | instance | 7 (tests 7) |  | drop | a workaround that is not needed: the files elaborate without it (E18, check C20) |
+| 38 | `Tests.Interface.Var.auth` | def | 7 (tests 7) |  | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 42 | `Tests.Interface.Var.frag` | def | 5 (tests 5) |  | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 46 | `Tests.Interface.Var.auth_hasRank` | instance | 1 (tests 1) |  | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 49 | `Tests.Interface.Var.frag_hasRank` | instance | 0 |  | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 52 | `Tests.Interface.Var.alloc` | theorem | 1 (tests 1) | D | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 57 | `Tests.Interface.Var.agree` | theorem | 1 (tests 1) | D | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 61 | `Tests.Interface.Var.update` | theorem | 1 (tests 1) | D | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
+| 69 | `Tests.Interface.Var.varClient` | def | 4 (tests 4) |  | decide | the client is written in the words of the model (`Carrier`, `lift`, `repr`, `lift_repr`): an example once the interface has the words (E18) |
+| 72 | `Tests.Interface.Var.varN` | abbrev | 1 (tests 1) |  | decide | the client is written in the words of the model (`Carrier`, `lift`, `repr`, `lift_repr`): an example once the interface has the words (E18) |
+| 77 | `Tests.Interface.Var.varBody` | abbrev | 1 (tests 1) |  | decide | the client is written in the words of the model (`Carrier`, `lift`, `repr`, `lift_repr`): an example once the interface has the words (E18) |
+| 81 | `Tests.Interface.Var.cell` | abbrev | 1 (tests 1) |  | decide | the client is written in the words of the model (`Carrier`, `lift`, `repr`, `lift_repr`): an example once the interface has the words (E18) |
+| 85 | `Tests.Interface.Var.varClient_wpAt` | theorem | 2 (tests 2) |  | decide | the client is written in the words of the model (`Carrier`, `lift`, `repr`, `lift_repr`): an example once the interface has the words (E18) |
+| 124 | `Tests.Interface.Var.varClient_wp` | theorem | 1 (tests 1) | D | decide | the client is written in the words of the model (`Carrier`, `lift`, `repr`, `lift_repr`): an example once the interface has the words (E18) |
 
 ## `Tests/Model/Formula/SmallWorlds.lean` — 181 lines, 18 declarations
 
@@ -196,41 +196,41 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 26 | `Tests.Model.Formula.Sums.GuardOp` | structure | 6 (tests 6) |  | keep· |  |
-| 31 | `Tests.Model.Formula.Sums.FactOp` | structure | 11 (tests 11) |  | keep· |  |
-| 36 | `Tests.Model.Formula.Sums.RefutationOp` | structure | 5 (tests 5) |  | keep· |  |
-| 41 | `Tests.Model.Formula.Sums.guard` | abbrev | 23 (tests 23) |  | keep· |  |
-| 44 | `Tests.Model.Formula.Sums.facts` | abbrev | 34 (tests 34) | D | keep· |  |
-| 47 | `Tests.Model.Formula.Sums.refutations` | abbrev | 21 (tests 21) |  | keep· |  |
-| 54 | `Tests.Model.Formula.Sums.guardAlgebra` | def | 17 (tests 17) |  | keep· |  |
-| 59 | `Tests.Model.Formula.Sums.factsValidity` | def | 25 (tests 25) |  | keep· |  |
-| 63 | `Tests.Model.Formula.Sums.refutationsValidity` | def | 16 (tests 16) |  | keep· |  |
-| 69 | `Tests.Model.Formula.Sums.guard_algebraFor` | instance | 2 (tests 2) |  | keep· |  |
-| 72 | `Tests.Model.Formula.Sums.facts_validityFor` | instance | 2 (tests 2) |  | keep· |  |
-| 75 | `Tests.Model.Formula.Sums.refutations_validityFor` | instance | 1 (tests 1) |  | keep· |  |
-| 79 | `Tests.Model.Formula.Sums.factsValidity_preservesFitsAll` | instance | 9 (tests 9) |  | keep· |  |
-| 83 | `Tests.Model.Formula.Sums.refutationsValidity_preservesFitsAll` | instance | 7 (tests 7) |  | keep· |  |
-| 91 | `Tests.Model.Formula.Sums.guardCode` | abbrev | 2 (tests 2) |  | keep· |  |
-| 96 | `Tests.Model.Formula.Sums.factCode` | abbrev | 3 (tests 3) |  | keep· |  |
-| 102 | `Tests.Model.Formula.Sums.guard_fact` | theorem | 1 (tests 1) | D | keep· |  |
-| 114 | `Tests.Model.Formula.Sums.El` | abbrev | 18 (tests 18) | D | keep· |  |
-| 117 | `Tests.Model.Formula.Sums.nodes` | abbrev | 37 (tests 37) | D | keep· |  |
-| 121 | `Tests.Model.Formula.Sums.asks` | abbrev | 35 (tests 35) | D | keep· |  |
-| 124 | `Tests.Model.Formula.Sums.GF` | abbrev | 33 (tests 33) | D | keep· |  |
-| 127 | `Tests.Model.Formula.Sums.algebras` | abbrev | 9 (tests 9) |  | keep· |  |
-| 132 | `Tests.Model.Formula.Sums.level` | abbrev | 20 (tests 20) | D | keep· |  |
-| 136 | `Tests.Model.Formula.Sums.theory` | abbrev | 11 (tests 11) | D | keep· |  |
-| 154 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFLevelTyNoneEl` | instance | 1 (tests 1) |  | keep· |  |
-| 199 | `Tests.Model.Formula.Sums.declaredLevel` | abbrev | 8 (tests 8) |  | keep· |  |
-| 203 | `Tests.Model.Formula.Sums.declaredTheory` | abbrev | 3 (tests 3) |  | keep· |  |
-| 211 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFDeclaredLevelTyNoneEl` | instance | 0 |  | keep· |  |
-| 236 | `Tests.Model.Formula.Sums.flag` | abbrev | 1 (tests 1) |  | keep· |  |
+| 26 | `Tests.Model.Formula.Sums.GuardOp` | structure | 6 (tests 6) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 31 | `Tests.Model.Formula.Sums.FactOp` | structure | 11 (tests 11) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 36 | `Tests.Model.Formula.Sums.RefutationOp` | structure | 5 (tests 5) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 41 | `Tests.Model.Formula.Sums.guard` | abbrev | 23 (tests 23) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 44 | `Tests.Model.Formula.Sums.facts` | abbrev | 34 (tests 34) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 47 | `Tests.Model.Formula.Sums.refutations` | abbrev | 21 (tests 21) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 54 | `Tests.Model.Formula.Sums.guardAlgebra` | def | 17 (tests 17) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 59 | `Tests.Model.Formula.Sums.factsValidity` | def | 25 (tests 25) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 63 | `Tests.Model.Formula.Sums.refutationsValidity` | def | 16 (tests 16) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 69 | `Tests.Model.Formula.Sums.guard_algebraFor` | instance | 2 (tests 2) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 72 | `Tests.Model.Formula.Sums.facts_validityFor` | instance | 2 (tests 2) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 75 | `Tests.Model.Formula.Sums.refutations_validityFor` | instance | 1 (tests 1) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 79 | `Tests.Model.Formula.Sums.factsValidity_preservesFitsAll` | instance | 9 (tests 9) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 83 | `Tests.Model.Formula.Sums.refutationsValidity_preservesFitsAll` | instance | 7 (tests 7) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 91 | `Tests.Model.Formula.Sums.guardCode` | abbrev | 2 (tests 2) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 96 | `Tests.Model.Formula.Sums.factCode` | abbrev | 3 (tests 3) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 102 | `Tests.Model.Formula.Sums.guard_fact` | theorem | 1 (tests 1) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 114 | `Tests.Model.Formula.Sums.El` | abbrev | 18 (tests 18) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 117 | `Tests.Model.Formula.Sums.nodes` | abbrev | 37 (tests 37) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 121 | `Tests.Model.Formula.Sums.asks` | abbrev | 35 (tests 35) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 124 | `Tests.Model.Formula.Sums.GF` | abbrev | 33 (tests 33) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 127 | `Tests.Model.Formula.Sums.algebras` | abbrev | 9 (tests 9) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 132 | `Tests.Model.Formula.Sums.level` | abbrev | 20 (tests 20) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 136 | `Tests.Model.Formula.Sums.theory` | abbrev | 11 (tests 11) | D | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 154 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFLevelTyNoneEl` | instance | 1 (tests 1) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 199 | `Tests.Model.Formula.Sums.declaredLevel` | abbrev | 8 (tests 8) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 203 | `Tests.Model.Formula.Sums.declaredTheory` | abbrev | 3 (tests 3) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 211 | `Tests.Model.Formula.Sums.instConnectivesOrdinalUnitGFDeclaredLevelTyNoneEl` | instance | 0 |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
+| 236 | `Tests.Model.Formula.Sums.flag` | abbrev | 1 (tests 1) |  | decide | a fixture that `Tests/Interface/Extended.lean` imports: name it as one (E3) |
 
 ## `Tests/Model/Formula/ThirdParty.lean` — 127 lines, 13 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 27 | `Tests.Model.Formula.ThirdParty.storedUpdate_seq` | theorem | 2 (tests 2) | D | keep· |  |
+| 27 | `Tests.Model.Formula.ThirdParty.storedUpdate_seq` | theorem | 2 (tests 2) | D | move | general in the level: `Theory.storedUpdate_seq` in `Model/Formula/Updates.lean` (E3) |
 | 51 | `Tests.Model.Formula.ThirdParty.AskSlot` | inductive | 9 (tests 9) |  | keep· |  |
 | 58 | `Tests.Model.Formula.ThirdParty.askParts` | def | 2 (tests 2) |  | keep· |  |
 | 63 | `Tests.Model.Formula.ThirdParty.asks` | abbrev | 14 (tests 14) | D | keep· |  |
@@ -248,103 +248,103 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 21 | `Tests.Model.Formula.TruthLibrary.TruthOp` | inductive | 4 (tests 4) |  | keep· |  |
-| 26 | `Tests.Model.Formula.TruthLibrary.truth` | abbrev | 18 (tests 18) | D | keep· |  |
-| 32 | `Tests.Model.Formula.TruthLibrary.truthValidity` | def | 8 (tests 8) | D | keep· |  |
-| 36 | `Tests.Model.Formula.TruthLibrary.truthValidity_preservesFits` | theorem | 2 (tests 2) | D | keep· |  |
-| 40 | `Tests.Model.Formula.TruthLibrary.Truth` | abbrev | 4 (tests 4) | D | keep· |  |
-| 44 | `Tests.Model.Formula.TruthLibrary.truthClaim` | abbrev | 7 (tests 7) | D | keep· |  |
-| 47 | `Tests.Model.Formula.TruthLibrary.truthCode` | abbrev | 5 (tests 5) | D | keep· |  |
-| 53 | `Tests.Model.Formula.TruthLibrary.truth_intro` | theorem | 1 (tests 1) | D | keep· |  |
-| 60 | `Tests.Model.Formula.TruthLibrary.truth_elim` | theorem | 3 (tests 3) | D | keep· |  |
+| 21 | `Tests.Model.Formula.TruthLibrary.TruthOp` | inductive | 4 (tests 4) |  | move | the documented template of a library of claims: an example, not a test (E3) |
+| 26 | `Tests.Model.Formula.TruthLibrary.truth` | abbrev | 18 (tests 18) | D | move | the documented template of a library of claims: an example, not a test (E3) |
+| 32 | `Tests.Model.Formula.TruthLibrary.truthValidity` | def | 8 (tests 8) | D | move | the documented template of a library of claims: an example, not a test (E3) |
+| 36 | `Tests.Model.Formula.TruthLibrary.truthValidity_preservesFits` | theorem | 2 (tests 2) | D | move | the documented template of a library of claims: an example, not a test (E3) |
+| 40 | `Tests.Model.Formula.TruthLibrary.Truth` | abbrev | 4 (tests 4) | D | move | the documented template of a library of claims: an example, not a test (E3) |
+| 44 | `Tests.Model.Formula.TruthLibrary.truthClaim` | abbrev | 7 (tests 7) | D | move | the documented template of a library of claims: an example, not a test (E3) |
+| 47 | `Tests.Model.Formula.TruthLibrary.truthCode` | abbrev | 5 (tests 5) | D | move | the documented template of a library of claims: an example, not a test (E3) |
+| 53 | `Tests.Model.Formula.TruthLibrary.truth_intro` | theorem | 1 (tests 1) | D | move | the documented template of a library of claims: an example, not a test (E3) |
+| 60 | `Tests.Model.Formula.TruthLibrary.truth_elim` | theorem | 3 (tests 3) | D | move | the documented template of a library of claims: an example, not a test (E3) |
 
 ## `Tests/Model/Formula/UpdateWorld.lean` — 121 lines, 11 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 26 | `Tests.Model.Formula.UpdateWorld.nodes` | abbrev | 21 (tests 18, limits 3) | D | keep· |  |
-| 29 | `Tests.Model.Formula.UpdateWorld.asks` | abbrev | 21 (tests 18, limits 3) | D | keep· |  |
-| 32 | `Tests.Model.Formula.UpdateWorld.GF` | abbrev | 20 (tests 17, limits 3) | D | keep· |  |
-| 35 | `Tests.Model.Formula.UpdateWorld.WProp` | abbrev | 2 (tests 2) |  | keep· |  |
-| 40 | `Tests.Model.Formula.UpdateWorld.theory` | abbrev | 14 (tests 11, limits 3) | D | keep· |  |
-| 70 | `Tests.Model.Formula.UpdateWorld.cell` | abbrev | 4 (tests 4) |  | keep· |  |
-| 75 | `Tests.Model.Formula.UpdateWorld.allocCell` | def | 3 (tests 3) |  | keep· |  |
-| 78 | `Tests.Model.Formula.UpdateWorld.allocCell_known` | theorem | 1 (tests 1) | D | keep· |  |
-| 82 | `Tests.Model.Formula.UpdateWorld.allocCell_run` | theorem | 1 (tests 1) | D | keep· |  |
-| 107 | `Tests.Model.Formula.UpdateWorld.level` | abbrev | 2 (tests 2) | D | keep· |  |
-| 111 | `Tests.Model.Formula.UpdateWorld.instHandlesOrdinalOneShotGFLevel` | instance | 1 (tests 1) |  | keep· |  |
+| 26 | `Tests.Model.Formula.UpdateWorld.nodes` | abbrev | 21 (tests 18, limits 3) | D | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 29 | `Tests.Model.Formula.UpdateWorld.asks` | abbrev | 21 (tests 18, limits 3) | D | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 32 | `Tests.Model.Formula.UpdateWorld.GF` | abbrev | 20 (tests 17, limits 3) | D | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 35 | `Tests.Model.Formula.UpdateWorld.WProp` | abbrev | 2 (tests 2) |  | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 40 | `Tests.Model.Formula.UpdateWorld.theory` | abbrev | 14 (tests 11, limits 3) | D | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 70 | `Tests.Model.Formula.UpdateWorld.cell` | abbrev | 4 (tests 4) |  | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 75 | `Tests.Model.Formula.UpdateWorld.allocCell` | def | 3 (tests 3) |  | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 78 | `Tests.Model.Formula.UpdateWorld.allocCell_known` | theorem | 1 (tests 1) | D | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 82 | `Tests.Model.Formula.UpdateWorld.allocCell_run` | theorem | 1 (tests 1) | D | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 107 | `Tests.Model.Formula.UpdateWorld.level` | abbrev | 2 (tests 2) | D | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
+| 111 | `Tests.Model.Formula.UpdateWorld.instHandlesOrdinalOneShotGFLevel` | instance | 1 (tests 1) |  | decide | a fixture that `Limits/Model/UpdateLimit.lean` and another test import: name it as one (E3) |
 
 ## `Tests/Model/Foundations/Storage.lean` — 110 lines, 11 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 25 | `Tests.Model.Foundations.Storage.receipt_rank` | theorem | 0 | D | keep· |  |
-| 32 | `Tests.Model.Foundations.Storage.save_twice` | theorem | 0 | D | keep· |  |
-| 53 | `Tests.Model.Foundations.Storage.SelfU` | abbrev | 5 (tests 5) | D | keep· |  |
-| 58 | `Tests.Model.Foundations.Storage.selfInterp` | def | 4 (tests 4) |  | keep· |  |
-| 62 | `Tests.Model.Foundations.Storage.selfInterp_stratified` | instance | 0 |  | keep· |  |
-| 65 | `Tests.Model.Foundations.Storage.exists_savedProp_self` | theorem | 0 | D | keep· |  |
-| 77 | `Tests.Model.Foundations.Storage.not_fits_selfInterp` | theorem | 0 | D | keep· |  |
-| 88 | `Tests.Model.Foundations.Storage.EmptyU` | abbrev | 7 (tests 7) |  | keep· |  |
-| 91 | `Tests.Model.Foundations.Storage.emptyInterp` | def | 5 (tests 5) |  | keep· |  |
-| 94 | `Tests.Model.Foundations.Storage.emptyInterp_stratified` | instance | 0 |  | keep· |  |
-| 97 | `Tests.Model.Foundations.Storage.not_storable_emptyInterp` | theorem | 1 (tests 1) | D | keep· |  |
+| 25 | `Tests.Model.Foundations.Storage.receipt_rank` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 32 | `Tests.Model.Foundations.Storage.save_twice` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 53 | `Tests.Model.Foundations.Storage.SelfU` | abbrev | 5 (tests 5) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 58 | `Tests.Model.Foundations.Storage.selfInterp` | def | 4 (tests 4) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 62 | `Tests.Model.Foundations.Storage.selfInterp_stratified` | instance | 0 |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 65 | `Tests.Model.Foundations.Storage.exists_savedProp_self` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 77 | `Tests.Model.Foundations.Storage.not_fits_selfInterp` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 88 | `Tests.Model.Foundations.Storage.EmptyU` | abbrev | 7 (tests 7) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 91 | `Tests.Model.Foundations.Storage.emptyInterp` | def | 5 (tests 5) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 94 | `Tests.Model.Foundations.Storage.emptyInterp_stratified` | instance | 0 |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 97 | `Tests.Model.Foundations.Storage.not_storable_emptyInterp` | theorem | 1 (tests 1) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
 
 ## `Tests/Model/Foundations/StoredUpdate.lean` — 210 lines, 30 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 27 | `Tests.Model.Foundations.StoredUpdate.Claim` | inductive | 28 (tests 28) | D | keep· |  |
-| 34 | `Tests.Model.Foundations.StoredUpdate.CellU` | inductive | 29 (tests 29) | D | keep· |  |
-| 39 | `Tests.Model.Foundations.StoredUpdate.WProp` | abbrev | 22 (tests 22) |  | keep· |  |
-| 44 | `Tests.Model.Foundations.StoredUpdate.cellInv` | abbrev | 12 (tests 12) |  | keep· |  |
-| 47 | `Tests.Model.Foundations.StoredUpdate.post` | def | 9 (tests 9) |  | keep· |  |
-| 53 | `Tests.Model.Foundations.StoredUpdate.cellInterp` | def | 16 (tests 16) | D | keep· |  |
-| 58 | `Tests.Model.Foundations.StoredUpdate.valid` | def | 12 (tests 12) | D | keep· |  |
-| 62 | `Tests.Model.Foundations.StoredUpdate.update` | def | 8 (tests 8) | D | keep· |  |
-| 68 | `Tests.Model.Foundations.StoredUpdate.cellInterp_cell` | theorem | 1 (tests 1) |  | keep· |  |
-| 71 | `Tests.Model.Foundations.StoredUpdate.cellInterp_self` | theorem | 3 (tests 3) | D | keep· |  |
-| 76 | `Tests.Model.Foundations.StoredUpdate.fits_tokState` | theorem | 1 (tests 1) |  | keep· |  |
-| 79 | `Tests.Model.Foundations.StoredUpdate.fits_post` | theorem | 1 (tests 1) |  | keep· |  |
-| 84 | `Tests.Model.Foundations.StoredUpdate.cellInterp_stratified` | theorem | 2 (tests 2) | D | keep· |  |
-| 93 | `Tests.Model.Foundations.StoredUpdate.fits_valid` | theorem | 2 (tests 2) | D | keep· |  |
-| 98 | `Tests.Model.Foundations.StoredUpdate.fits_update` | theorem | 1 (tests 1) | D | keep· |  |
-| 101 | `Tests.Model.Foundations.StoredUpdate.cellInterp_update_stratified` | instance | 0 |  | keep· |  |
-| 106 | `Tests.Model.Foundations.StoredUpdate.cellInv_acc` | theorem | 3 (tests 3) |  | keep· |  |
-| 112 | `Tests.Model.Foundations.StoredUpdate.cellInv_alloc` | theorem | 1 (tests 1) |  | keep· |  |
-| 117 | `Tests.Model.Foundations.StoredUpdate.cellInv_alloc_self` | theorem | 1 (tests 1) |  | keep· |  |
-| 124 | `Tests.Model.Foundations.StoredUpdate.cell_run_of` | theorem | 2 (tests 2) |  | keep· |  |
-| 132 | `Tests.Model.Foundations.StoredUpdate.cell_run` | theorem | 1 (tests 1) | D | keep· |  |
-| 140 | `Tests.Model.Foundations.StoredUpdate.finish_valid` | theorem | 1 (tests 1) |  | keep· |  |
-| 150 | `Tests.Model.Foundations.StoredUpdate.finish_update` | theorem | 1 (tests 1) | D | keep· |  |
-| 154 | `Tests.Model.Foundations.StoredUpdate.copy_valid` | theorem | 1 (tests 1) |  | keep· |  |
-| 166 | `Tests.Model.Foundations.StoredUpdate.copy_update` | theorem | 0 | D | keep· |  |
-| 173 | `Tests.Model.Foundations.StoredUpdate.finish_run` | theorem | 1 (tests 1) | D | keep· |  |
-| 187 | `Tests.Model.Foundations.StoredUpdate.finish_adequate` | theorem | 0 | D | keep· |  |
-| 192 | `Tests.Model.Foundations.StoredUpdate.update_valid_true` | theorem | 0 | D | keep· |  |
-| 198 | `Tests.Model.Foundations.StoredUpdate.fits_updateAt` | theorem | 0 | D | keep· |  |
-| 202 | `Tests.Model.Foundations.StoredUpdate.cell_runAt` | theorem | 0 | D | keep· |  |
+| 27 | `Tests.Model.Foundations.StoredUpdate.Claim` | inductive | 28 (tests 28) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 34 | `Tests.Model.Foundations.StoredUpdate.CellU` | inductive | 29 (tests 29) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 39 | `Tests.Model.Foundations.StoredUpdate.WProp` | abbrev | 22 (tests 22) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 44 | `Tests.Model.Foundations.StoredUpdate.cellInv` | abbrev | 12 (tests 12) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 47 | `Tests.Model.Foundations.StoredUpdate.post` | def | 9 (tests 9) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 53 | `Tests.Model.Foundations.StoredUpdate.cellInterp` | def | 16 (tests 16) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 58 | `Tests.Model.Foundations.StoredUpdate.valid` | def | 12 (tests 12) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 62 | `Tests.Model.Foundations.StoredUpdate.update` | def | 8 (tests 8) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 68 | `Tests.Model.Foundations.StoredUpdate.cellInterp_cell` | theorem | 1 (tests 1) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 71 | `Tests.Model.Foundations.StoredUpdate.cellInterp_self` | theorem | 3 (tests 3) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 76 | `Tests.Model.Foundations.StoredUpdate.fits_tokState` | theorem | 1 (tests 1) |  | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
+| 79 | `Tests.Model.Foundations.StoredUpdate.fits_post` | theorem | 1 (tests 1) |  | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
+| 84 | `Tests.Model.Foundations.StoredUpdate.cellInterp_stratified` | theorem | 2 (tests 2) | D | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
+| 93 | `Tests.Model.Foundations.StoredUpdate.fits_valid` | theorem | 2 (tests 2) | D | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
+| 98 | `Tests.Model.Foundations.StoredUpdate.fits_update` | theorem | 1 (tests 1) | D | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
+| 101 | `Tests.Model.Foundations.StoredUpdate.cellInterp_update_stratified` | instance | 0 |  | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
+| 106 | `Tests.Model.Foundations.StoredUpdate.cellInv_acc` | theorem | 3 (tests 3) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 112 | `Tests.Model.Foundations.StoredUpdate.cellInv_alloc` | theorem | 1 (tests 1) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 117 | `Tests.Model.Foundations.StoredUpdate.cellInv_alloc_self` | theorem | 1 (tests 1) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 124 | `Tests.Model.Foundations.StoredUpdate.cell_run_of` | theorem | 2 (tests 2) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 132 | `Tests.Model.Foundations.StoredUpdate.cell_run` | theorem | 1 (tests 1) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 140 | `Tests.Model.Foundations.StoredUpdate.finish_valid` | theorem | 1 (tests 1) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 150 | `Tests.Model.Foundations.StoredUpdate.finish_update` | theorem | 1 (tests 1) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 154 | `Tests.Model.Foundations.StoredUpdate.copy_valid` | theorem | 1 (tests 1) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 166 | `Tests.Model.Foundations.StoredUpdate.copy_update` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 173 | `Tests.Model.Foundations.StoredUpdate.finish_run` | theorem | 1 (tests 1) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 187 | `Tests.Model.Foundations.StoredUpdate.finish_adequate` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 192 | `Tests.Model.Foundations.StoredUpdate.update_valid_true` | theorem | 0 | D | drop | restates `Lattice.known_elim_true` under the heading "What cannot be had" (E13) |
+| 198 | `Tests.Model.Foundations.StoredUpdate.fits_updateAt` | theorem | 0 | D | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
+| 202 | `Tests.Model.Foundations.StoredUpdate.cell_runAt` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
 
 ## `Tests/Model/Foundations/TwoClaims.lean` — 37 lines, 4 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 17 | `Tests.Model.Foundations.TwoClaims.valid` | def | 3 (tests 3) | D | keep· |  |
-| 22 | `Tests.Model.Foundations.TwoClaims.first_known` | theorem | 0 | D | keep· |  |
-| 26 | `Tests.Model.Foundations.TwoClaims.second_not_known` | theorem | 0 | D | keep· |  |
-| 29 | `Tests.Model.Foundations.TwoClaims.no_solution` | theorem | 0 | D | keep· |  |
+| 17 | `Tests.Model.Foundations.TwoClaims.valid` | def | 3 (tests 3) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 22 | `Tests.Model.Foundations.TwoClaims.first_known` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 26 | `Tests.Model.Foundations.TwoClaims.second_not_known` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 29 | `Tests.Model.Foundations.TwoClaims.no_solution` | theorem | 0 | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
 
 ## `Tests/Model/Ghost/BaseNames.lean` — 96 lines, 8 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 23 | `Tests.Model.Ghost.BaseNames.Tok` | abbrev | 15 (tests 15) |  | keep· |  |
-| 32 | `Tests.Model.Ghost.BaseNames.tok` | def | 10 (tests 10) | D | keep· |  |
-| 35 | `Tests.Model.Ghost.BaseNames.tok_alloc` | theorem | 1 (tests 1) |  | keep· |  |
-| 38 | `Tests.Model.Ghost.BaseNames.tok_exclusive` | theorem | 2 (tests 2) |  | keep· |  |
-| 43 | `Tests.Model.Ghost.BaseNames.tok_update` | theorem | 1 (tests 1) |  | keep· |  |
-| 46 | `Tests.Model.Ghost.BaseNames.fits_tok` | theorem | 1 (tests 1) | D | keep· |  |
-| 49 | `Tests.Model.Ghost.BaseNames.hasRank_tok` | instance | 2 (tests 2) |  | keep· |  |
+| 23 | `Tests.Model.Ghost.BaseNames.Tok` | abbrev | 15 (tests 15) |  | merge | `Lib/Token` again, over every rank order: generalize the library and use it (E3, E16) |
+| 32 | `Tests.Model.Ghost.BaseNames.tok` | def | 10 (tests 10) | D | merge | `Lib/Token` again, over every rank order: generalize the library and use it (E3, E16) |
+| 35 | `Tests.Model.Ghost.BaseNames.tok_alloc` | theorem | 1 (tests 1) |  | merge | `Lib/Token` again, over every rank order: generalize the library and use it (E3, E16) |
+| 38 | `Tests.Model.Ghost.BaseNames.tok_exclusive` | theorem | 2 (tests 2) |  | merge | `Lib/Token` again, over every rank order: generalize the library and use it (E3, E16) |
+| 43 | `Tests.Model.Ghost.BaseNames.tok_update` | theorem | 1 (tests 1) |  | merge | `Lib/Token` again, over every rank order: generalize the library and use it (E3, E16) |
+| 46 | `Tests.Model.Ghost.BaseNames.fits_tok` | theorem | 1 (tests 1) | D | merge | `Lib/Token` again, over every rank order: generalize the library and use it (E3, E16) |
+| 49 | `Tests.Model.Ghost.BaseNames.hasRank_tok` | instance | 2 (tests 2) |  | merge | `Lib/Token` again, over every rank order: generalize the library and use it (E3, E16) |
 | 62 | `Tests.Model.Ghost.BaseNames.TBase` | abbrev | 5 (tests 5) |  | keep· |  |
 
 ## `Tests/Model/Ghost/Libraries.lean` — 169 lines, 12 declarations
@@ -368,42 +368,42 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 21 | `Tests.Model.Ghost.OneShot` | def | 74 (tests 60, limits 14) | D | keep· |  |
-| 26 | `Tests.Model.Ghost.OneShot.instUCMRA` | instance | 70 (tests 56, limits 14) |  | keep· |  |
-| 29 | `Tests.Model.Ghost.OneShot.instIsInc` | instance | 9 (tests 8, limits 1) |  | keep· |  |
-| 32 | `Tests.Model.Ghost.OneShot.empty` | def | 6 (tests 3, limits 3) | D | keep· |  |
-| 35 | `Tests.Model.Ghost.OneShot.pending` | def | 23 (tests 16, limits 7) |  | keep· |  |
-| 38 | `Tests.Model.Ghost.OneShot.shot` | def | 24 (tests 18, limits 6) |  | keep· |  |
-| 43 | `Tests.Model.Ghost.OneShot.shot_coreId` | instance | 4 (tests 4) |  | keep· |  |
-| 45 | `Tests.Model.Ghost.OneShot.not_valid_pending_op_shot` | theorem | 1 (limits 1) |  | keep· |  |
-| 47 | `Tests.Model.Ghost.OneShot.valid_shot_op_of_valid_op` | theorem | 1 (tests 1) |  | keep· |  |
-| 51 | `Tests.Model.Ghost.OneShot.pending_shot` | theorem | 2 (tests 1, limits 1) | D | keep· |  |
-| 57 | `Tests.Model.Ghost.OneShot.eq_empty_of_valid_pending_op` | theorem | 2 (tests 1, limits 1) |  | keep· |  |
-| 62 | `Tests.Model.Ghost.OneShot.eq_pending_of_ord` | theorem | 1 (limits 1) |  | keep· |  |
-| 67 | `Tests.Model.Ghost.OneShot.eq_shot_of_ord` | theorem | 1 (limits 1) |  | keep· |  |
-| 76 | `Tests.Model.Ghost.OneShot.tokState` | abbrev | 15 (tests 15) |  | keep· |  |
-| 79 | `Tests.Model.Ghost.OneShot.tokState_shot` | theorem | 3 (tests 3) |  | keep· |  |
+| 21 | `Tests.Model.Ghost.OneShot` | def | 74 (tests 60, limits 14) | D | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 26 | `Tests.Model.Ghost.OneShot.instUCMRA` | instance | 70 (tests 56, limits 14) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 29 | `Tests.Model.Ghost.OneShot.instIsInc` | instance | 9 (tests 8, limits 1) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 32 | `Tests.Model.Ghost.OneShot.empty` | def | 6 (tests 3, limits 3) | D | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 35 | `Tests.Model.Ghost.OneShot.pending` | def | 23 (tests 16, limits 7) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 38 | `Tests.Model.Ghost.OneShot.shot` | def | 24 (tests 18, limits 6) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 43 | `Tests.Model.Ghost.OneShot.shot_coreId` | instance | 4 (tests 4) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 45 | `Tests.Model.Ghost.OneShot.not_valid_pending_op_shot` | theorem | 1 (limits 1) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 47 | `Tests.Model.Ghost.OneShot.valid_shot_op_of_valid_op` | theorem | 1 (tests 1) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 51 | `Tests.Model.Ghost.OneShot.pending_shot` | theorem | 2 (tests 1, limits 1) | D | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 57 | `Tests.Model.Ghost.OneShot.eq_empty_of_valid_pending_op` | theorem | 2 (tests 1, limits 1) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 62 | `Tests.Model.Ghost.OneShot.eq_pending_of_ord` | theorem | 1 (limits 1) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 67 | `Tests.Model.Ghost.OneShot.eq_shot_of_ord` | theorem | 1 (limits 1) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 76 | `Tests.Model.Ghost.OneShot.tokState` | abbrev | 15 (tests 15) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
+| 79 | `Tests.Model.Ghost.OneShot.tokState_shot` | theorem | 3 (tests 3) |  | move | a resource algebra that Iris-Lean does not have, imported by a limit and two tests: `Lib/OneShot.lean` (E3) |
 
 ## `Tests/Model/Ghost/Saved.lean` — 173 lines, 16 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 58 | `Tests.Model.Ghost.Saved.AuthPtr.Ptr` | abbrev | 17 (tests 17) |  | keep· |  |
-| 61 | `Tests.Model.Ghost.Saved.AuthPtr.WProp` | abbrev | 16 (tests 16) |  | keep· |  |
-| 64 | `Tests.Model.Ghost.Saved.AuthPtr.ptrAuth` | def | 9 (tests 9) |  | keep· |  |
-| 67 | `Tests.Model.Ghost.Saved.AuthPtr.ptrFrag` | def | 7 (tests 7) |  | keep· |  |
-| 70 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_ptrAuth` | instance | 1 (tests 1) |  | keep· |  |
-| 73 | `Tests.Model.Ghost.Saved.AuthPtr.ptrNone` | abbrev | 2 (tests 2) |  | keep· |  |
-| 76 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_alloc` | theorem | 1 (tests 1) |  | keep· |  |
-| 80 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_agree` | theorem | 2 (tests 2) |  | keep· |  |
-| 84 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_update` | theorem | 1 (tests 1) |  | keep· |  |
-| 88 | `Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth` | def | 8 (tests 8) |  | keep· |  |
-| 92 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp` | def | 4 (tests 4) |  | keep· |  |
-| 98 | `Tests.Model.Ghost.Saved.AuthPtr.fits_mutablePropAuth` | theorem | 1 (tests 1) |  | keep· |  |
-| 102 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_mutablePropAuth` | instance | 2 (tests 2) |  | keep· |  |
-| 106 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_alloc` | theorem | 0 |  | keep· |  |
-| 119 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_agree` | theorem | 1 (tests 1) |  | keep· |  |
-| 128 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_update` | theorem | 1 (tests 1) | D | keep· |  |
+| 58 | `Tests.Model.Ghost.Saved.AuthPtr.Ptr` | abbrev | 17 (tests 17) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 61 | `Tests.Model.Ghost.Saved.AuthPtr.WProp` | abbrev | 16 (tests 16) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 64 | `Tests.Model.Ghost.Saved.AuthPtr.ptrAuth` | def | 9 (tests 9) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 67 | `Tests.Model.Ghost.Saved.AuthPtr.ptrFrag` | def | 7 (tests 7) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 70 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_ptrAuth` | instance | 1 (tests 1) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 73 | `Tests.Model.Ghost.Saved.AuthPtr.ptrNone` | abbrev | 2 (tests 2) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 76 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_alloc` | theorem | 1 (tests 1) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 80 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_agree` | theorem | 2 (tests 2) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 84 | `Tests.Model.Ghost.Saved.AuthPtr.ptr_update` | theorem | 1 (tests 1) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 88 | `Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth` | def | 8 (tests 8) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 92 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp` | def | 4 (tests 4) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 98 | `Tests.Model.Ghost.Saved.AuthPtr.fits_mutablePropAuth` | theorem | 1 (tests 1) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 102 | `Tests.Model.Ghost.Saved.AuthPtr.hasRank_mutablePropAuth` | instance | 2 (tests 2) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 106 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_alloc` | theorem | 0 |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 119 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_agree` | theorem | 1 (tests 1) |  | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
+| 128 | `Tests.Model.Ghost.Saved.AuthPtr.mutableProp_update` | theorem | 1 (tests 1) | D | decide | theory that no document and no other file mentions (a saved proposition that an authority replaces): an example, or remove (E3) |
 
 ## `Tests/Model/Ghost/Worlds.lean` — 194 lines, 12 declarations
 
@@ -426,8 +426,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 102 | `Tests.Model.Inv.Tower.flag` | abbrev | 3 (tests 3) |  | keep· |  |
-| 106 | `Tests.Model.Inv.Tower.hasRank_exists_flag` | theorem | 2 (tests 2) |  | keep· |  |
+| 102 | `Tests.Model.Inv.Tower.flag` | abbrev | 3 (tests 3) |  | merge | the same fixture in two files (E16) |
+| 106 | `Tests.Model.Inv.Tower.hasRank_exists_flag` | theorem | 2 (tests 2) |  | merge | the same fixture in two files (E16) |
 
 ## `Tests/Model/Knowledge/Strata.lean` — 44 lines, 7 declarations
 
@@ -439,22 +439,22 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 25 | `Tests.Model.Knowledge.Strata.valid` | def | 3 (tests 3) | D | keep· |  |
 | 30 | `Tests.Model.Knowledge.Strata.Known` | abbrev | 2 (tests 2) |  | keep· |  |
 | 34 | `Tests.Model.Knowledge.Strata.upper_eq` | theorem | 0 | D | keep· |  |
-| 37 | `Tests.Model.Knowledge.Strata.upper_zero` | theorem | 0 | D | keep· |  |
+| 37 | `Tests.Model.Knowledge.Strata.upper_zero` | theorem | 0 | D | decide | vacuous: nothing is known at the upper stratum (E13, check C16) |
 
 ## `Tests/Model/Ranks/Naturals.lean` — 34 lines, 3 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 15 | `instRankNat` | instance | 58 (tests 58) |  | keep· |  |
-| 25 | `RankLe.nat_zero` | instance | 18 (tests 18) | D | keep· |  |
-| 27 | `RankLe.nat_succ` | instance | 19 (tests 19) | D | keep· |  |
+| 15 | `instRankNat` | instance | 58 (tests 58) |  | move | library content: the only rank order besides the ordinals, as a global instance in a test (E3, E14) |
+| 25 | `RankLe.nat_zero` | instance | 18 (tests 18) | D | move | library content: the only rank order besides the ordinals, as a global instance in a test (E3, E14) |
+| 27 | `RankLe.nat_succ` | instance | 19 (tests 19) | D | move | library content: the only rank order besides the ordinals, as a global instance in a test (E3, E14) |
 
 ## `Tests/Model/Ranks/Omega.lean` — 33 lines, 2 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
 | 20 | `Tests.Model.Ranks.Omega.ofNat_lt_succ_omega` | theorem | 1 (tests 1) |  | keep· |  |
-| 26 | `Tests.Model.Ranks.Omega.hasRank_exists` | theorem | 3 (tests 3) | D | keep· |  |
+| 26 | `Tests.Model.Ranks.Omega.hasRank_exists` | theorem | 3 (tests 3) | D | move | a library lemma in a special form: `HasRank.exists_of_le` at every rank order, in `Model/Tower/HasRank.lean` (E3; checked) |
 
 ## `Tests/Model/Ranks/RankInference.lean` — 364 lines, 9 declarations
 
@@ -462,13 +462,13 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 |---:|---|---|---|---|---|---|
 | 74 | `Tests.Model.Ranks.RankInference.ownZero` | def | 2 (tests 2) |  | keep· |  |
 | 84 | `Tests.Model.Ranks.RankInference.instHasRankNatOwnZeroOfNat` | theorem | 1 (tests 1) |  | keep· |  |
-| 106 | `Tests.Model.Ranks.RankInference.defaultHandle` | def | 2 (tests 2) |  | keep· |  |
-| 109 | `Tests.Model.Ranks.RankInference.weakenedHandle` | def | 2 (tests 2) |  | keep· |  |
-| 114 | `Tests.Model.Ranks.RankInference.fits_defaultHandle` | theorem | 1 (tests 1) |  | keep· |  |
-| 118 | `Tests.Model.Ranks.RankInference.not_fits_weakenedHandle` | theorem | 1 (tests 1) |  | keep· |  |
-| 122 | `Tests.Model.Ranks.RankInference.defaultHandle_ne_weakenedHandle` | theorem | 0 | D | keep· |  |
-| 151 | `Tests.Model.Ranks.RankInference.flag` | abbrev | 6 (tests 6) |  | keep· |  |
-| 165 | `Tests.Model.Ranks.RankInference.hasRank_exists_flag` | theorem | 3 (tests 3) |  | keep· |  |
+| 106 | `Tests.Model.Ranks.RankInference.defaultHandle` | def | 2 (tests 2) |  | move | a negative result (an invariant at two ranks is two invariants): state it generally in `Limits/Model/` (E3) |
+| 109 | `Tests.Model.Ranks.RankInference.weakenedHandle` | def | 2 (tests 2) |  | move | a negative result (an invariant at two ranks is two invariants): state it generally in `Limits/Model/` (E3) |
+| 114 | `Tests.Model.Ranks.RankInference.fits_defaultHandle` | theorem | 1 (tests 1) |  | move | a negative result (an invariant at two ranks is two invariants): state it generally in `Limits/Model/` (E3) |
+| 118 | `Tests.Model.Ranks.RankInference.not_fits_weakenedHandle` | theorem | 1 (tests 1) |  | move | a negative result (an invariant at two ranks is two invariants): state it generally in `Limits/Model/` (E3) |
+| 122 | `Tests.Model.Ranks.RankInference.defaultHandle_ne_weakenedHandle` | theorem | 0 | D | move | a negative result (an invariant at two ranks is two invariants): state it generally in `Limits/Model/` (E3) |
+| 151 | `Tests.Model.Ranks.RankInference.flag` | abbrev | 6 (tests 6) |  | merge | the same fixture in two files (E16) |
+| 165 | `Tests.Model.Ranks.RankInference.hasRank_exists_flag` | theorem | 3 (tests 3) |  | merge | the same fixture in two files (E16) |
 
 ## `Tests/ProgramLogic/Formula/Ambient.lean` — 168 lines, 20 declarations
 
