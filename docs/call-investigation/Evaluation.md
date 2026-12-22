@@ -49,10 +49,15 @@ what is known (`Separation.different`), so the study keeps `known` and offers `H
 introduction rule only. That is the right call, and it means the decision adds no theorem that
 `V` did not already give.
 
-**One loose end.** For HeapLang the study proves neither that the guarded rule is complete
-(`H = V`) nor a separation. `Returns A` quantifies over every function that satisfies the class
-`Context`, which is semantic, so the syntactic argument (a return replaces a non-value by a
-value) does not apply as it stands.
+**For HeapLang the guarded rule is complete.** When this evaluation was written the study
+proved neither `H = V` for HeapLang nor a separation: `Returns A` quantifies over every function
+of the semantic class `Context`, so the syntactic argument (a return replaces a non-value by a
+value) did not apply as it stood. Milestone M4 closed the question
+([HeapReturns.lean](CallStudy/HeapReturns.lean)): on HeapLang every `Context` is an evaluation
+context `fill Ks` (`context_fill`, by probing the context with a load from the heap), so
+`Returns A` is well-founded for every family of claims (`wf_returns`) and
+`direct A β = valid A β` (`heap_direct_eq_valid`). The guarded rule loses nothing in HeapLang,
+and there the guarded form could even stand inside `known` (`direct_eq_known`).
 
 **The call rules are more general than the prototype's six.** `close_iff`,
 `compare_guarded_iff`, `union_iff`, `family_iff`, `staged_iff` and `triples_target_iff`
@@ -82,7 +87,7 @@ real examples have no exact same-rank solution. So a source-compatible proof of 
 
 | Component | More general than the prototype? |
 |---|---|
-| Guarded introduction `valid_of_guarded` | No: a sound specialization; equal for `Val = Empty` |
+| Guarded introduction `valid_of_guarded` | No: a sound specialization; equal to validity for `Val = Empty` and for HeapLang |
 | Exact call rules | Yes: converses, common guards, unrelated interfaces |
 | Factorization (Design A) | A representation theorem; no new provable statement |
 | Exactness theory ([Decoder](Decoder.md)) | Yes as theory: necessary and sufficient tests, with counterexamples |
@@ -137,7 +142,8 @@ and narrowed in form:
    set and the comparison `known V ≤ E`, so that the theory lane can decide with the cost of
    the change in hand. Redefining `known` itself is that lane's decision.
 5. **Do not commit the xv6 port to tickets and wrappers yet.** First test the alternative of
-   [Alternatives.md](Alternatives.md) that accepts the caller's continuation as it is.
+   [Alternatives.md](Alternatives.md) that accepts the caller's continuation as it is. That
+   test has since succeeded on two small machines ([Results.md](Results.md)).
 
 The work that follows from this is planned in
 [Alternatives.md](Alternatives.md#plan-and-milestones).

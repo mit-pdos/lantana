@@ -1,8 +1,9 @@
 # Closing call specifications and proving stored claims
 
 Study of [Call.lean](../../no-step-index/NoStepIndex/ProgramLogic/WeakestPre/Call.lean)
-at `db320d1b`. The Lean files in this directory are experiments. The package, its API,
-and its build configuration are unchanged.
+at `db320d1b`. The Lean files in this directory are experiments. The study itself left the
+package, its API and its build configuration unchanged; the work that followed the evaluation
+added extension modules to the package and nothing else ([Results.md](Results.md)).
 
 **Implementing the guarded interface?** Start with the
 [agent handoff](Handoff.md). It includes two checked Lean examples,
@@ -534,6 +535,10 @@ LEAN_NUM_THREADS=8 docs/call-investigation/check.sh
   that output on exit. It checks the dependency graph of `Rules` excludes
   `NoStepIndex.ProgramLogic.WeakestPre.Call`. Applications may import it through
   the package's knowledge layer.
+* After the extended investigation the same two commands pass with 471 build jobs,
+  6,042 audited package declarations, 49 study modules and 1,517 study declarations
+  ([Results.md](Results.md#checks)). The figures in this list are those of the
+  original study.
 * [The separate audit](Audit.lean) walked all 1,127 experimental declarations,
   including generated helpers. Both audits reported only `propext`,
   `Classical.choice` and `Quot.sound`. The final checks found no new axioms, `sorry`

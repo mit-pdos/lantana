@@ -3,8 +3,9 @@
 The prototype and the study in this directory solve one problem in one way. This note states
 the problem independently of that way, sorts the known and the conceivable solutions into four
 families, and proposes to prototype one that neither branch has tried. It follows the
-[evaluation](Evaluation.md). Sections marked **paper argument** are not machine-checked; the
-[plan](#plan-and-milestones) says which of them are to be checked and where the results go.
+[evaluation](Evaluation.md). The proposed family has since been prototyped and checked in
+Lean; [Results.md](Results.md) records the outcome of the [plan](#plan-and-milestones).
+Sections marked **paper argument** are not machine-checked.
 
 ## The problem
 
@@ -75,11 +76,14 @@ step of the weakest precondition hands them to the adequacy proof, which holds t
 separating conjunction beside the state interpretation. Nothing has to fit in an invariant,
 because nothing is stored in one. **Family D treats a suspended continuation in the same
 way.** The proof is handed to the adequacy proof at a step, and the invariant stores a
-first-order *token* for it. Neither branch has tried this.
+first-order *token* for it. Neither branch had tried this.
 
 ## Parked proofs
 
-**Paper argument**, to be checked by milestone M2.
+**Checked in Lean** by milestone M2: [Park.lean](CallStudy/Park.lean),
+[ParkAdequacy.lean](CallStudy/ParkAdequacy.lean), [ParkSwitch.lean](CallStudy/ParkSwitch.lean)
+and [ParkMigrate.lean](CallStudy/ParkMigrate.lean). The definitions below are the ones proved,
+up to explicit parameters.
 
 ### Definitions
 
@@ -119,8 +123,22 @@ This is `wpPre` of `ProgramLogic/WeakestPre/Core.lean` with two additions. After
 step the prover may **park** a list of entries and receives a fresh token for each. In the
 place of the weakest precondition of the next configuration it may **hand off**: give a token
 and the contract's condition at that configuration. `W` occurs only positively, so `parkPre`
-is monotone and the parked weakest precondition is its greatest fixed point `pkwp`, with the
-package's parameterized coinduction and no new fixed-point theory.
+is monotone. The parked weakest precondition is a greatest fixed point, with the package's
+coinduction and no new fixed-point theory:
+
+```lean
+def pkwp := Lattice.gfp (fun W x => handoff x ∨ parkPre W x)
+```
+
+The first disjunct lets a token run **at once**, with no step before it:
+
+```lean
+theorem pkwp_handoff : tk.tok n φ ∗ interp φ x ⊢ pkwp x
+theorem tok_entry : tk.tok n φ ⊢ entry pkwp φ
+```
+
+So parking turns an arbitrary wand into a first-order token, and the token turns back into the
+wand. Depositing needs a physical step; withdrawing needs none.
 
 ### Why it is sound
 
@@ -132,15 +150,25 @@ stateInterp σ ∗ tk.auth T ∗ ([∗list] e;Φ ∈ es;Φs, pkwp (⊤, e, Φ)) 
 ```
 
 - **Park.** It allocates a token for each new contract, appends the contracts to `T` and the
-  entries to the pool.
+  entries to the pool. (In the Lean proof the table also marks each entry as spent or not, so
+  that the unspent ones can be counted.)
 - **Hand off.** Given `tk.tok n φ ∗ interp φ x`, `lookup` gives `T[n]? = some φ`; the pool's
   `n`-th conjunct cannot be the token, by `excl`, so it is the entry; the adequacy proof puts
   the token in its place and applies the entry, which yields `pkwp x`.
-- **The guard is the physical step.** An entry is created only at a step and a handoff
-  happens only after one, so no chain of handoffs replaces progress. This is the argument for
-  forked threads, with a table added.
+- **The guard is the physical step.** An entry is created only at a step. A token is
+  exclusive and a handoff spends it, so between two steps a chain of handoffs is no longer
+  than the number of unspent entries: `resolve` turns the weakest precondition of a thread
+  into a real step by recursion on that number. This is the argument for forked threads, with
+  a table added.
 
-An ordinary weakest precondition is a parked one that never parks: `pwp ≤ pkwp`.
+An ordinary weakest precondition is a parked one that never parks (`pwp_pkwp`). The adequacy
+theorem `pkwp_adequacy` has the conclusion `Adequate` of the package's `pwp_adequacy`, for
+thread pools with forks.
+
+**Duplicable tokens (paper argument).** The tokens above are exclusive. A persistent token
+for a persistent entry cannot be run at once: two entries could run each other with no step
+between. It can be run after a step, which is the first form of the handoff. The guard on the
+first step of a claim in the prototype is the same requirement.
 
 ### What it buys for `swtch`
 
@@ -155,16 +183,17 @@ An ordinary weakest precondition is a parked one that never parks: `pwp ≤ pkwp
 
 ### Limits
 
-- A token can be run at a handoff point; it does not entail a weakest precondition as a
-  proposition. Specifications that need "this value satisfies this triple" as a duplicable
-  fact still want family A, and the two combine: `pkwp` can be taken relative to a `CallSpec`.
+- A token is linear. Specifications that need "this value satisfies this triple" as a
+  duplicable fact still want family A, and the two should combine: `pkwp` taken relative to a
+  `CallSpec` is not yet defined.
+- `pkwp` has no rules yet for binding, for weakening a mask, or for an update before a handoff
+  that is run at once; `parkPre` absorbs a leading update (`fupd_parkPre`).
 - Stored *updates* (a view shift kept in an invariant) have no physical step to guard them,
   so they stay with `known` and a measure.
 - Liveness: an entry that is never resumed is never run. Fairness for parked computations
   needs an obligation on the tokens; this is open.
 - With evaluation contexts, handing off the evaluation of a subexpression needs the bind
-  closure of `gwp`; the prototype of M2 covers whole continuations, which is the case of a
-  hart.
+  closure of `gwp`; the prototype covers whole continuations, which is the case of a hart.
 
 ### A variant with no change to the logic
 
@@ -190,10 +219,10 @@ passing check, and with its result recorded in [Results.md](Results.md).
 
 | | Milestone | Deliverable | Done when |
 |---|---|---|---|
-| M1 | Evaluation and revised proposal | [Evaluation.md](Evaluation.md), this note, the revised [front page](README.md) and [handoff](Handoff.md) | Committed |
-| M2 | Parked proofs | `CallStudy/Park.lean`, `ParkAdequacy.lean`, `ParkSwitch.lean` | A generic switch accepts an arbitrary caller's entry; a client whose entry captures a private resource is adequate, with no hypothesis left |
-| M3 | Adoption | Package modules for the guarded rule, the exact call rules and the retained knowledge, with tests | The package gate passes and the study still checks |
-| M4 | The HeapLang loose end | `CallStudy/HeapReturns.lean` | `Returns` is well-founded over HeapLang's evaluation contexts, with the exact statement of what remains for the semantic class |
+| M1 | Evaluation and revised proposal | [Evaluation.md](Evaluation.md), this note, the revised [front page](README.md) and [handoff](Handoff.md) | Committed. **Done** |
+| M2 | Parked proofs | `CallStudy/Park.lean`, `ParkAdequacy.lean`, `ParkSwitch.lean` | A generic switch accepts an arbitrary caller's entry; a client whose entry captures a private resource is adequate, with no hypothesis left. **Done, and extended (M2d)** |
+| M3 | Adoption | Package modules for the guarded rule, the exact call rules and the retained knowledge, with tests | The package gate passes and the study still checks. **Done** |
+| M4 | The HeapLang loose end | `CallStudy/HeapReturns.lean` | `Returns` is well-founded over HeapLang's evaluation contexts, with the exact statement of what remains for the semantic class. **Done, with nothing remaining** |
 
 ### M2. Parked proofs
 
@@ -212,7 +241,12 @@ passing check, and with its result recorded in [Results.md](Results.md).
    concrete instance of `Tokens`.
 
 Order of retreat if time runs out: M2c with the instance of `Tokens` assumed, then M2b for one
-thread.
+thread. Neither was needed.
+
+4. **M2d, added after M2c** (`Park.lean`, `ParkAdequacy.lean`, `ParkMigrate.lean`). A token
+   runs at once (`pkwp_handoff`). A machine with two harts keeps the token of a suspended
+   process in an invariant of rank zero; the hart that polls first takes it out and resumes
+   the process.
 
 ### M3. Adoption into the package
 
@@ -233,10 +267,11 @@ A measure on HeapLang expressions that a return through an evaluation context bu
 strictly decreases, hence well-foundedness of `Returns` restricted to those contexts, and
 `direct = valid` under the hypothesis that every context met is of that form. The note states
 what is known about the semantic class `Context` beyond `fill`. M4 has the lowest priority and
-is cut first.
+is cut first. It was not cut, and it ended stronger than planned: every `Context` of HeapLang is
+a `fill`, so nothing remains.
 
 ### After the milestones
 
-If M2 succeeds: the bind closure for `pkwp`, a two-hart machine with migration, and a MachCSL
-pilot of `swtch` that passes `HΦ` unchanged. If it fails, the point of failure decides between
-tickets and wrappers (family A) and explicit stages (family C).
+M2 succeeded and the two-hart machine is done. What follows is in
+[Results.md](Results.md#what-to-do-next): the rules of `pkwp` for binding and masks, `pkwp`
+relative to a `CallSpec`, and a MachCSL pilot of `swtch` that passes `HΦ` unchanged.
