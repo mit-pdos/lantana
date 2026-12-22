@@ -3,6 +3,11 @@
 [Interface decision](README.md#accepted-interface-decision) ·
 [Earlier expressivity study](Expressivity.md) · [Reproduction](README.md#reproduction)
 
+For a port allowed to change the producer interface, see the
+[follow-up feasibility study](Feasibility.md). It derives a rule for
+capturing older claims and tests how far one-sided certification can go
+even when the equations below have no solution.
+
 **Certification gives a way to use a recursive claim. Exact recursion also
 gives a way to build it from its unfolding.** The missing direction matters
 when a client hands us a finished proof and we want to store it again.
