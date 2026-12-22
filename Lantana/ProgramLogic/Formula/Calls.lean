@@ -13,16 +13,16 @@ public import Lantana.ProgramLogic.Knowledge.Positions
 
 The claims about programs as one fragment of the asks (`liveCalls`), so that a stored contract
 may mention them: a live call claim is a triple, a mask, an expression, and at each thread that
-runs it a precondition and a postcondition (`tripleClaim`; of codes `Code.tripleClaim`, and with
-the precondition `True` `Code.callClaim`). Its validity freezes the call claims at a knowledge
-`G` as a family of claims (`callsClaims`) and asks validity there (`callsValidity`). Where the
-live calls are installed (`LiveCalls`), a theory has weakest preconditions at a knowledge and at
-what is known (`Theory.lwpAt`, `Theory.lwp`). The call part of what is known is consistent for
-the family frozen at it (`Theory.callsClaims_consistent`), so a known call runs as a plain
-weakest precondition against the ambient call specification alone, and no second knowledge is
-constructed. A first step that is a pure step is paid as every step is: with the thread's token
-of the pure step, one unit of fuel of its bill and its witness layers
-(`Theory.valid_of_pure_step_triple`). See `docs/two-foundations.md` §5.
+runs it a precondition and a postcondition (`tripleClaim`; of codes `Code.tripleClaim`). Its
+validity freezes the call claims at a knowledge `G` as a family of claims (`callsClaims`) and asks
+validity there (`callsValidity`). Where the live calls are installed (`LiveCalls`), a theory has
+weakest preconditions at a knowledge and at what is known (`Theory.lwpAt`, `Theory.lwp`). The
+call part of what is known is consistent for the family frozen at it
+(`Theory.callsClaims_consistent`), so a known call runs as a plain weakest precondition against
+the ambient call specification alone, and no second knowledge is constructed. A first step that
+is a pure step is paid as every step is: with the thread's token of the pure step, one unit of
+fuel of its bill and its witness layers (`Theory.valid_of_pure_step_triple`). See
+`docs/two-foundations.md` §5.
 
 ## Main statements
 `Theory.known_plain`, `Theory.known_lwp_triple`, `Theory.known_cofix_pure_step_triple`,
@@ -98,13 +98,6 @@ abbrev tripleClaim (E : NSet Name) (e : Expr) (p : ThreadId → Code L)
     (q : ThreadId → Val → Code L) : L.Local (liveCalls Expr Val) :=
   Formula.tripleClaim E e (fun i => (p i).form) fun i v => (q i v).form
 
-/-- The call claim about `e` at the mask `E` whose postcondition at the thread `i` is the family
-of codes `p i`: the triple claim whose precondition is the native code of `True`. A triple claim
-with another code of `True`, such as `code(⌜True⌝)`, is another claim with the same meaning. -/
-abbrev callClaim (E : NSet Name) (e : Expr) (p : ThreadId → Val → Code L) :
-    L.Local (liveCalls Expr Val) :=
-  tripleClaim E e (fun _ => .native iprop(True) (fits_true r)) p
-
 theorem eval_callPre_tripleClaim (G : L.Know) (E : NSet Name) (e : Expr)
     (p : ThreadId → Code L) (q : ThreadId → Val → Code L) (i : ThreadId) :
     L.eval G (callPre (tripleClaim E e p q) i) = (p i).pred G :=
@@ -114,16 +107,6 @@ theorem eval_callPost_tripleClaim (G : L.Know) (E : NSet Name) (e : Expr)
     (p : ThreadId → Code L) (q : ThreadId → Val → Code L) (i : ThreadId) (v : Val) :
     L.eval G (callPost (tripleClaim E e p q) i v) = (q i v).pred G :=
   (q i v).read G
-
-theorem eval_callPre_callClaim (G : L.Know) (E : NSet Name) (e : Expr)
-    (p : ThreadId → Val → Code L) (i : ThreadId) :
-    L.eval G (callPre (callClaim E e p) i) = iprop(True) :=
-  (Code.native iprop(True) (fits_true r)).read G
-
-theorem eval_callPost_callClaim (G : L.Know) (E : NSet Name) (e : Expr)
-    (p : ThreadId → Val → Code L) (i : ThreadId) (v : Val) :
-    L.eval G (callPost (callClaim E e p) i v) = (p i v).pred G :=
-  (p i v).read G
 
 variable [FragmentIn (liveCalls Expr Val) A]
 
@@ -309,19 +292,6 @@ theorem Theory.plain_tripleClaim (E : NSet Name) (e : Expr) (p : ThreadId → Co
       iprop(∀ i, (p i).pred T.known -∗ Theory.lwp T i E e fun v => (q i v).pred T.known) :=
   Theory.plainAt_tripleClaim T T.known E e p q
 
-theorem Theory.plainAt_callClaim (G : L.Know) (E : NSet Name) (e : Expr)
-    (p : ThreadId → Val → Code L) :
-    Theory.plainAt T G (Code.callClaim E e p) =
-      iprop(∀ i, Theory.lwpAt T G i E e fun v => (p i v).pred G) := by
-  rw [Theory.plainAt_tripleClaim]
-  exact BI.equiv_iff.2 ⟨forall_mono fun _ => sep_true_mpr.trans wand_elim_left,
-    forall_mono fun _ => wand_intro sep_elim_left⟩
-
-theorem Theory.plain_callClaim (E : NSet Name) (e : Expr) (p : ThreadId → Val → Code L) :
-    Theory.plain T (Code.callClaim E e p) =
-      iprop(∀ i, Theory.lwp T i E e fun v => (p i v).pred T.known) :=
-  Theory.plainAt_callClaim T T.known E e p
-
 end Lwp
 
 /-! ## The runs of the known call claims -/
@@ -356,14 +326,6 @@ theorem Theory.knownRuns_spec_of_known_triple {W : LConf B GF Expr Val → iProp
   · iintro %v Hv
     iapply HQ
     iapply (BiEntails.of_eq (Code.eval_callPost_tripleClaim G E e p q i v)).1 $$ Hv
-
-/-- A known call claim is a run of `Theory.knownRuns`. -/
-theorem Theory.knownRuns_spec_of_known {W : LConf B GF Expr Val → iProp B GF} {i : ThreadId}
-    {E E' : NSet Name} {e : Expr} {p : ThreadId → Val → Code L} {Q : Val → iProp B GF} :
-    T.known (Claim.inject (Code.callClaim E e p)) ∗
-        iprop(⌜E ⊆ E' ∧ toVal e = none⌝) ∗ (∀ v, (p i v).pred G -∗ Q v) ⊢
-      (Theory.knownRuns T G).spec W i E' e Q :=
-  (sep_mono_right (sep_mono_right true_sep_mpr)).trans Theory.knownRuns_spec_of_known_triple
 
 /-- A specification of a library below, by triples, holds with what is known as the tokens, where
 libraries of one theory are linked. -/
@@ -427,15 +389,6 @@ theorem Theory.known_lwp_triple (E : NSet Name) (e : Expr) (p : ThreadId → Cod
     (Code.eval_callPost_tripleClaim T.known E e p q)
 
 variable {T} in
-/-- A known call claim is the weakest precondition of its expression at what is known, at every
-thread. -/
-theorem Theory.known_lwp (E : NSet Name) (e : Expr) (p : ThreadId → Val → Code L) :
-    T.known (Claim.inject (Code.callClaim E e p)) ⊢
-      ∀ i, Theory.lwp T i E e fun v => (p i v).pred T.known :=
-  (Theory.known_lwp_triple E e _ p).trans
-    (forall_mono fun _ => sep_true_mpr.trans wand_elim_left)
-
-variable {T} in
 /-- A known triple claim runs at the thread `i` from its precondition, at any postcondition that
 follows from its own. -/
 theorem Theory.known_lwp_wand_triple {E : NSet Name} {e : Expr} {p : ThreadId → Code L}
@@ -445,14 +398,6 @@ theorem Theory.known_lwp_wand_triple {E : NSet Name} {e : Expr} {p : ThreadId �
       Theory.lwp T i E e Φ :=
   sep_assoc.2.trans <| (sep_mono_left (wand_elim
     ((Theory.known_lwp_triple E e p q).trans (forall_elim i)))).trans plwp_wand
-
-variable {T} in
-/-- A known call claim runs at the thread `i`, at any postcondition that follows from its own. -/
-theorem Theory.known_lwp_wand {E : NSet Name} {e : Expr} {p : ThreadId → Val → Code L}
-    {i : ThreadId} {Φ : Val → iProp B GF} :
-    T.known (Claim.inject (Code.callClaim E e p)) ∗ (∀ v, (p i v).pred T.known -∗ Φ v) ⊢
-      Theory.lwp T i E e Φ :=
-  (sep_mono_right true_sep_mpr).trans Theory.known_lwp_wand_triple
 
 /-- What is known closes the licence of what is known: the weakest precondition relative to it is
 one against `J` alone. -/
@@ -474,13 +419,6 @@ theorem Theory.valid_of_lwp_triple :
     ← Code.eval_callPost_tripleClaim G E e p q]
   exact LClaims.valid_of_plain (A := callsClaims L G) (c := Code.tripleClaim E e p q)
 
-/-- A call claim is valid at `G` when its expression has the weakest precondition at `G` at every
-thread. -/
-theorem Theory.valid_of_lwp {p : ThreadId → Val → Code L} :
-    (∀ i, Theory.lwpAt T G i E e fun v => (p i v).pred G) ⊢
-      T.valid G (Claim.inject (Code.callClaim E e p)) :=
-  (forall_mono fun _ => wand_intro sep_elim_left).trans (Theory.valid_of_lwp_triple T)
-
 /-- A first step that is a pure step to `e'`, paid by the thread as in
 `LClaims.valid_of_pure_step`. -/
 theorem Theory.valid_of_pure_step_triple [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
@@ -497,30 +435,12 @@ theorem Theory.valid_of_pure_step_triple [Inhabited State] {ς : ThreadId → Ex
   exact LClaims.valid_of_pure_step (A := callsClaims L G) (c := Code.tripleClaim E e p q) hstep
     hkeep hng
 
-/-- `Theory.valid_of_pure_step_triple` for a call claim. -/
-theorem Theory.valid_of_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
-    [∀ i, PureExecSI (Ectx := Ectx) ς i] {p : ThreadId → Val → Code L} {e' : Expr}
-    (hstep : e -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i e)
-    (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i e) :
-    (∀ i, ς i e ∗ ∃ D, thCarriers i D ∗ Obl.fuels D 1 ∗
-      ∃ R, Wit.layers R ∗ (ς i e' -∗ thCarriers i D -∗ Wit.creds R -∗
-        L.glwpAt G (callsRelative L J G) ⊥ ⊥ i E e' fun v => (p i v).pred G)) ⊢
-      T.valid G (Claim.inject (Code.callClaim E e p)) :=
-  (forall_mono fun _ => wand_intro sep_elim_left).trans
-    (Theory.valid_of_pure_step_triple T hstep hkeep hng)
-
 /-- Introduction of a triple claim by its weakest precondition at every generated knowledge. -/
 theorem Theory.known_of_lwp_triple {P : iProp B GF}
     (h : ∀ G, T.Generated G →
       P ⊢ ∀ i, (p i).pred G -∗ Theory.lwpAt T G i E e fun v => (q i v).pred G) :
     P ⊢ T.known (Claim.inject (Code.tripleClaim E e p q)) :=
   T.known_intro fun G hG => (h G hG).trans (Theory.valid_of_lwp_triple T)
-
-/-- Introduction of a call claim by its weakest precondition at every generated knowledge. -/
-theorem Theory.known_of_lwp {p : ThreadId → Val → Code L} {P : iProp B GF}
-    (h : ∀ G, T.Generated G → P ⊢ ∀ i, Theory.lwpAt T G i E e fun v => (p i v).pred G) :
-    P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_intro fun G hG => (h G hG).trans (Theory.valid_of_lwp T)
 
 /-- Introduction by a first step that is a pure step, paid as in
 `Theory.valid_of_pure_step_triple`. -/
@@ -536,18 +456,6 @@ theorem Theory.known_intro_pure_step_triple [Inhabited State]
   T.known_intro fun G hG =>
     (h G hG).trans (Theory.valid_of_pure_step_triple T hstep hkeep hng)
 
-/-- `Theory.known_intro_pure_step_triple` for a call claim. -/
-theorem Theory.known_intro_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
-    [∀ i, PureExecSI (Ectx := Ectx) ς i] {p : ThreadId → Val → Code L} {P : iProp B GF}
-    {e' : Expr} (hstep : e -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i e)
-    (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i e)
-    (h : ∀ G, T.Generated G → P ⊢ ∀ i, ς i e ∗
-      ∃ D, thCarriers i D ∗ Obl.fuels D 1 ∗ ∃ R, Wit.layers R ∗
-        (ς i e' -∗ thCarriers i D -∗ Wit.creds R -∗
-          L.glwpAt G (callsRelative L J G) ⊥ ⊥ i E e' fun v => (p i v).pred G)) :
-    P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_intro fun G hG => (h G hG).trans (Theory.valid_of_pure_step T hstep hkeep hng)
-
 /-- Coinduction for one claim by a first step that is a pure step, paid as in
 `Theory.valid_of_pure_step_triple`. -/
 theorem Theory.known_cofix_pure_step_triple [Inhabited State]
@@ -561,19 +469,6 @@ theorem Theory.known_cofix_pure_step_triple [Inhabited State]
     P ⊢ T.known (Claim.inject (Code.tripleClaim E e p q)) :=
   T.known_cofix fun G hG hP =>
     (h G hG hP).trans (Theory.valid_of_pure_step_triple T hstep hkeep hng)
-
-/-- `Theory.known_cofix_pure_step_triple` for a call claim. -/
-theorem Theory.known_cofix_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
-    [∀ i, PureExecSI (Ectx := Ectx) ς i] {p : ThreadId → Val → Code L} {P : iProp B GF}
-    {e' : Expr} (hstep : e -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i e)
-    (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i e)
-    (h : ∀ G, T.Generated G → (P ⊢ G (Claim.inject (Code.callClaim E e p))) →
-      P ⊢ ∀ i, ς i e ∗ ∃ D, thCarriers i D ∗ Obl.fuels D 1 ∗
-        ∃ R, Wit.layers R ∗ (ς i e' -∗ thCarriers i D -∗ Wit.creds R -∗
-          L.glwpAt G (callsRelative L J G) ⊥ ⊥ i E e' fun v => (p i v).pred G)) :
-    P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_cofix fun G hG hP =>
-    (h G hG hP).trans (Theory.valid_of_pure_step T hstep hkeep hng)
 
 end Intro
 
@@ -602,19 +497,6 @@ theorem Theory.known_consequence_triple {E E' : NSet Name} {e : Expr} {p p' : Th
     exact h G hG
   exact LClaims.valid_consequence (A := callsClaims L G) (c := Code.tripleClaim E e p q)
     (c' := Code.tripleClaim E' e p' q') rfl hE hpre
-
-include J Ectx in
-/-- The consequence of a known call claim at a larger mask, its postcondition through a masked
-model update at the larger mask. -/
-theorem Theory.known_consequence {E E' : NSet Name} {e : Expr} {p q : ThreadId → Val → Code L}
-    {R : iProp B GF} (hE : E ⊆ E')
-    (h : ∀ G, T.Generated G → ∀ i v,
-      R ∗ (p i v).pred G ⊢ L.mupdAt G E' E' ((q i v).pred G)) :
-    R ∗ T.known (Claim.inject (Code.callClaim E e p)) ⊢
-      T.known (Claim.inject (Code.callClaim E' e q)) :=
-  Theory.known_consequence_triple T hE fun G hG i => sep_elim_left.trans <| mupd_intro.trans <|
-    mupd_mono <| true_sep_mpr.trans <| sep_mono_right <|
-      forall_intro fun v => wand_intro (h G hG i v)
 
 /-- A known call claim that follows from a known claim is, from what gives that claim, its plain
 weakest precondition. -/
@@ -645,13 +527,6 @@ theorem glwp_run_triple {p : ThreadId → Code L} {q : ThreadId → Val → Code
       (BiEntails.of_eq (Code.eval_callPost_tripleClaim G E e p q i v)).1))).trans
     ((callsClaims L G).glwp_run (c := Code.tripleClaim E e p q) hJ hE hv)
 
-/-- Running a call claim of `G`, at any postcondition that follows from its own. -/
-theorem glwp_run {p : ThreadId → Val → Code L} {Φ : Val → iProp B GF}
-    (hJ : callsLicence L G ≤ J') (hE : E ⊆ E') (hv : toVal e = none) :
-    G (Claim.inject (Code.callClaim E e p)) ∗ (∀ v, (p i v).pred G -∗ Φ v) ⊢
-      L.glwpAt G J' X Y i E' e Φ :=
-  (sep_mono_right true_sep_mpr).trans (glwp_run_triple hJ hE hv)
-
 /-- Running a triple claim of `G` from its precondition, at its postcondition. -/
 theorem glwp_run_post_triple {p : ThreadId → Code L} {q : ThreadId → Val → Code L}
     (hJ : callsLicence L G ≤ J') (hE : E ⊆ E') (hv : toVal e = none) :
@@ -659,13 +534,6 @@ theorem glwp_run_post_triple {p : ThreadId → Code L} {q : ThreadId → Val →
       L.glwpAt G J' X Y i E' e fun v => (q i v).pred G :=
   (sep_mono_right (sep_emp.2.trans (sep_mono_right
     (forall_intro fun _ => wand_intro emp_sep.1)))).trans (glwp_run_triple hJ hE hv)
-
-/-- Running a call claim of `G`, at its postcondition. -/
-theorem glwp_run_post {p : ThreadId → Val → Code L} (hJ : callsLicence L G ≤ J')
-    (hE : E ⊆ E') (hv : toVal e = none) :
-    G (Claim.inject (Code.callClaim E e p)) ⊢
-      L.glwpAt G J' X Y i E' e fun v => (p i v).pred G :=
-  sep_true_mpr.trans (glwp_run_post_triple hJ hE hv)
 
 /-- A triple claim of `G` is, under its precondition, the weakest precondition of its expression
 relative to `G`, at every thread. -/
@@ -676,14 +544,6 @@ theorem plwp_of_tripleClaim {J : LCallSpec B GF Expr Val} {p : ThreadId → Code
   forall_intro fun _ =>
     wand_intro (glwp_run_post_triple LCallSpec.le_union_left subset_refl hv)
 
-/-- A call claim of `G` is the weakest precondition of its expression relative to `G`, at every
-thread. -/
-theorem plwp_of_callClaim {J : LCallSpec B GF Expr Val} {p : ThreadId → Val → Code L}
-    (hv : toVal e = none) :
-    G (Claim.inject (Code.callClaim E e p)) ⊢
-      ∀ i, L.glwpAt G (callsRelative L J G) ⊥ ⊥ i E e fun v => (p i v).pred G :=
-  forall_intro fun _ => glwp_run_post LCallSpec.le_union_left subset_refl hv
-
 /-- `plwp_of_tripleClaim` at a larger mask, at any postcondition that follows from its own and
 at any guarded hypothesis `Y`. -/
 theorem plwp_of_tripleClaim_wand {J : LCallSpec B GF Expr Val} {p : ThreadId → Code L}
@@ -692,14 +552,6 @@ theorem plwp_of_tripleClaim_wand {J : LCallSpec B GF Expr Val} {p : ThreadId →
         (∀ v, (q i v).pred G -∗ Φ v) ⊢
       L.glwpAt G (callsRelative L J G) ⊥ Y i E' e Φ :=
   glwp_run_triple LCallSpec.le_union_left hE hv
-
-/-- `plwp_of_callClaim` at a larger mask, at any postcondition that follows from its own and at
-any guarded hypothesis `Y`. -/
-theorem plwp_of_callClaim_wand {J : LCallSpec B GF Expr Val} {p : ThreadId → Val → Code L}
-    {Φ : Val → iProp B GF} (hE : E ⊆ E') (hv : toVal e = none) :
-    G (Claim.inject (Code.callClaim E e p)) ∗ (∀ v, (p i v).pred G -∗ Φ v) ⊢
-      L.glwpAt G (callsRelative L J G) ⊥ Y i E' e Φ :=
-  glwp_run LCallSpec.le_union_left hE hv
 
 end Run
 
