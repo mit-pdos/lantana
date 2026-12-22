@@ -6,6 +6,7 @@ module
 
 public import Lantana.Budget.HeapLang.Lib.Flag
 public import Lantana.Budget.HeapLang.Lib.TaskQueue
+public import Lantana.HeapLang.Sig.Standard
 
 /-! # Tests of the task queue paid by units
 
@@ -16,7 +17,7 @@ At a variable signature that has the queue's seven resources:
 * a client with a depth of its own above those of `init` and `putTask`, whose calls are paid by
   `gas_unit` and applied by `lwp_apply` from `TaskQueue.Budgeted.init_spec` and `putTask_spec`: it
   makes a task queue and puts the task `set x` in it, the flag's obligation paying its move into
-  the queue with its seed.
+  the queue with its seed; it is checked at a closed signature with the queue's resources.
 
 The programs, the code and the guarantee of the handle and the properties of the runs are the
 task queue's, tested with it. -/
@@ -109,6 +110,17 @@ theorem client_spec (L : Layer) (h : 0 < L) (i : ThreadId) (D : OblIds) (ℓ : L
   iframe HT HD HKi HK
 
 end Client
+
+/-- A signature with the queue's resources: those over data in `Type` in `ExtRes`, those over
+layers in `ExtRes₁`. -/
+abbrev taskQueueSig : Sig :=
+  heapSig (ExtRes := GenMap (GhostMapR Int (Option OblId) IntMap) × GenMap (GhostVarR Int) ×
+      GenMap (GhostVarR Unit) × GenMap (GhostVarR (List (Val × OblIds))) ×
+      GenMap (GhostVarR OblId))
+    (ExtRes₁ := GenMap (GhostMapR Int TicketInfo IntMap) × GenMap LockLevelR)
+
+/-- The client at a closed signature: its resource classes are met. -/
+example := client_spec (S := taskQueueSig)
 
 end LantanaTest.Budget.HeapLang.Lib.TaskQueue
 
