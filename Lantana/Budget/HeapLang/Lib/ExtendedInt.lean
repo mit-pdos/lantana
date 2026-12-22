@@ -24,7 +24,7 @@ namespace Lantana.HeapLang.ExtendedInt.Budgeted
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.ExtendedInt.ExtInt
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-- The depth of `lt`, which calls nothing. -/
 abbrev ltDepth : Depth := Depth.above []

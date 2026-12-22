@@ -111,7 +111,7 @@ thread may sit in an invariant shared with other threads, which can only remove 
 the thread keeps its bill.
 
 The running handle ends the thread: with `thKids i ∅`, it turns the whole running status into the
-persistent `thDone i` (`oforest_exec_to_done`, `Th.terminate`), and the invariant keeps the empty
+persistent `Th.done i` (`oforest_exec_to_done`, `Th.terminate`), and the invariant keeps the empty
 children fragment, so a terminated thread never gets a child again.  The handle with the empty
 children predicate is the *node* of the thread, `OForest.node i` (`node_eq`): what the model
 keeps for a crashed thread (§4).
@@ -155,7 +155,7 @@ of the threads that become crashed and gives back those of the threads that reco
 (`oforest_hand_in` and `oforest_hand_out` for one thread).  Every other lemma keeps the crash
 map.
 
-So the owners of obligations are active: a finished thread owns nothing by its `thDone`, a
+So the owners of obligations are active: a finished thread owns nothing by its `Th.done`, a
 crashed one by the crash map of the model.  Adequacy needs this at the view of the current
 configuration (`docs/activity.md`, §4).
 

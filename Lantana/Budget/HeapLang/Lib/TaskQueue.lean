@@ -38,7 +38,7 @@ open Lantana.HeapLang.Queue (QueueName)
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
 open Lantana.HeapLang.Task (isTask)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.Measure
 
 /-! ## The depths -/
 

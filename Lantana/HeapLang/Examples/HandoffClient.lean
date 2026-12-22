@@ -34,7 +34,7 @@ open Lantana.HeapLang.Flag (isFlagTr v1)
 open Lantana.HeapLang.Handoff (isHandoff handoffInvTrSpec handoffTr vNone)
 open Lantana.HeapLang.Task (knownRuns isTask)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The program -/
 

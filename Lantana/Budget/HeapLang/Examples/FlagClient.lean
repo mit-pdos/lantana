@@ -34,7 +34,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag (v1)
 open Lantana.HeapLang.Flag.Budgeted (setDepth waitDepth)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The depth of the writer, which calls `Flag.set`. -/
 abbrev writerDepth : Depth := Depth.above [setDepth]

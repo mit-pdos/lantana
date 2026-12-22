@@ -22,7 +22,7 @@ theory knows, a level that is no signature's, and a base whose definitions are u
 namespace LantanaTest.HeapLang.Sig.Printing
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-! ## The words of a signature and their unfoldings -/
 
@@ -31,12 +31,12 @@ variable {S : Sig}
 
 /-- info: S.level : Level S.nodes S.asks S.Base S.GF S.rank -/
 #guard_msgs in
-#check Sig.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+#check Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
   S.extAlgebras
 
 /-- info: S.theory : Theory S.level -/
 #guard_msgs in
-#check Sig.theoryOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+#check Standard.theoryOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
   S.extAlgebras S.extValidities
 
 /-- info: S.bound : Bound Ordinals.Ordinal -/
@@ -45,7 +45,7 @@ variable {S : Sig}
 
 /-- info: S.bound : Bound Ordinals.Ordinal -/
 #guard_msgs in
-#check (Sig.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+#check (Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
   S.extAlgebras).bound
 
 /-- info: S.bound : Bound Ordinals.Ordinal -/
@@ -62,7 +62,7 @@ variable {S : Sig}
 
 /-- info: (S.nodes, S.asks) : Signature × Signature -/
 #guard_msgs in
-#check (Sig.nodesOf S.extNodes, Sig.asksOf Exp Val S.extAsks)
+#check (Standard.nodesOf S.extNodes, Standard.asksOf Exp Val S.extAsks)
 
 /-- info: S.iProp : Type 3 -/
 #guard_msgs in
@@ -75,36 +75,36 @@ variable {S : Sig}
 -- The base and the ghost constructor written out are the words.
 /-- info: S.iProp : Type 3 -/
 #guard_msgs in
-#check Lantana.iProp (Sig.BaseOf (HeapLang.Core S.Idx) S.ExtRes)
-  (Sig.GFOf Exp Val S.extNodes S.extAsks S.ExtGF)
+#check Lantana.iProp (Standard.BaseOf (HeapLang.Core S.Idx) S.ExtRes)
+  (Standard.GFOf Exp Val S.extNodes S.extAsks S.ExtGF)
 
--- The base unfolded is not: `Sig.BaseOf` is a definition, which the check does not unfold.
+-- The base unfolded is not: `Standard.BaseOf` is a definition, which the check does not unfold.
 /-- info: iProp (Core S.Idx × S.ExtRes) S.GF : Type 3 -/
 #guard_msgs in
 #check Lantana.iProp (HeapLang.Core S.Idx × S.ExtRes) S.GF
 
 -- With the notation off, the words as they are.
 /--
-info: (Sig.levelOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+info: (Standard.levelOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
     S.extAlgebras).bound : Bound Ordinals.Ordinal
 -/
 #guard_msgs in
 set_option pp.notation false in
-#check (Sig.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+#check (Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
   S.extAlgebras).bound
 
 /-! The unequal pair: the bound of a level of rank zero over the parts of `S` is not `S.bound`,
 and prints otherwise. -/
 
 /--
-info: (Sig.levelOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF Signature.none Signature.none Rank.zero
-    Algebras.none).bound : Bound Ordinals.Ordinal
+info: (Standard.levelOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF Signature.none Signature.none
+    Rank.zero Algebras.none).bound : Bound Ordinals.Ordinal
 -/
-#guard_msgs in
-#check (Sig.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF .none .none Rank.zero
+#guard_msgs (whitespace := lax) in
+#check (Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF .none .none Rank.zero
   .none).bound
 
-example : (Sig.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF .none .none Rank.zero
+example : (Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF .none .none Rank.zero
     .none).bound ≠ S.bound := by
   intro h
   have eq : Rank.succ (Rank.zero : Ordinals.Ordinal.{2}) = Rank.succ S.rank := Bound.rank.inj h
@@ -121,24 +121,24 @@ variable {S : Sig}
 
 -- A level of another language over the parts of `S`.
 /--
-info: (Sig.levelOf Nat Nat (Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+info: (Standard.levelOf Nat Nat (Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
   algs).bound : Bound Ordinals.Ordinal
 -/
 #guard_msgs (whitespace := lax) in
-variable (algs : Algebras (Sig.nodesOf S.extNodes) (Sig.asksOf Nat Nat S.extAsks)
-  (Sig.BaseOf (HeapLang.Core S.Idx) S.ExtRes) (Sig.GFOf Nat Nat S.extNodes S.extAsks S.ExtGF)
-  S.rank S.extNodes) in
-#check (Sig.levelOf Nat Nat (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+variable (algs : Algebras (Standard.nodesOf S.extNodes) (Standard.asksOf Nat Nat S.extAsks)
+  (Standard.BaseOf (HeapLang.Core S.Idx) S.ExtRes)
+  (Standard.GFOf Nat Nat S.extNodes S.extAsks S.ExtGF) S.rank S.extNodes) in
+#check (Standard.levelOf Nat Nat (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
   algs).bound
 
 -- A theory on the level of `S` with other validities, and what it knows.
 /--
-info: (Sig.theoryOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
+info: (Standard.theoryOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank
   S.extAlgebras vals).known : S.Know
 -/
 #guard_msgs (whitespace := lax) in
 variable (vals : Validities S.level S.extAsks) in
-#check Theory.known (Sig.theoryOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes
+#check Theory.known (Standard.theoryOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes
   S.extAsks S.rank S.extAlgebras vals)
 
 /-- info: T.known : S.Know -/
@@ -167,9 +167,9 @@ info: (S.bound, S'.bound, S.Code, S'.Code) : Bound Ordinals.Ordinal × Bound Ord
 #check (S.level.bound, S'.level.bound, Code S.level, Code S'.level)
 
 -- The base of one beside the resources of the other is the base of neither.
-/-- info: iProp (Sig.BaseOf (Core S.Idx) S'.ExtRes) S.GF : Type 3 -/
+/-- info: iProp (Standard.BaseOf (Core S.Idx) S'.ExtRes) S.GF : Type 3 -/
 #guard_msgs in
-#check Lantana.iProp (Sig.BaseOf (HeapLang.Core S.Idx) S'.ExtRes) S.GF
+#check Lantana.iProp (Standard.BaseOf (HeapLang.Core S.Idx) S'.ExtRes) S.GF
 
 end Two
 
@@ -531,11 +531,11 @@ variable {S S' : Sig} {E : NSet Name} {P : S.iProp} {G : S.Know} {i : ThreadId} 
 
 -- The bound of a level of rank zero over the parts of `S`, at the decoder of `S`: no update.
 /--
-info: NoStepIndex.fupd (Sig.levelOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF Signature.none
+info: NoStepIndex.fupd (Standard.levelOf Exp Val (Core S.Idx) S.ExtRes S.ExtGF Signature.none
 Signature.none Rank.zero Algebras.none).bound (S.level.dec G) E E P : S.iProp
 -/
 #guard_msgs (whitespace := lax) in
-#check NoStepIndex.fupd (Sig.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF .none .none
+#check NoStepIndex.fupd (Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF .none .none
   Rank.zero .none).bound (S.level.dec G) E E P
 
 -- The judgment of the theory of `S` is against the calls of the theory, not those of `S`.
@@ -579,9 +579,10 @@ variable (j : ThreadId) (Q : S.iProp) in
 
 -- Explicit arguments: the words.
 /--
-info: @Code Ordinals.Ordinal instRankOrdinal S.nodes S.asks S.Base (@Sig.BaseOf.instUCMRA (Core
-S.Idx) (@Core.instUCMRA S.Idx) S.ExtRes S.instUCMRAExtRes) S.GF (fun X => @Sig.GFOf.instUCMRA Exp
-Val S.extNodes S.extAsks S.ExtGF S.instUCMRAExtGF X) S.rank S.level : Type 3
+info: @Code Ordinals.Ordinal instRankOrdinal S.nodes S.asks S.Base
+(@Standard.BaseOf.instUCMRA (Core S.Idx) (@Core.instUCMRA S.Idx) S.ExtRes S.instUCMRAExtRes) S.GF
+(fun X => @Standard.GFOf.instUCMRA Exp Val S.extNodes S.extAsks S.ExtGF S.instUCMRAExtGF X) S.rank
+S.level : Type 3
 -/
 #guard_msgs (whitespace := lax) in
 set_option pp.explicit true in
@@ -750,11 +751,11 @@ variable {S : Sig} {E E₁ E₂ : NSet Name} {P Q : S.iProp} {G : S.Know} {i : T
 open Iris.ProgramLogic.ToVal (ofVal)
 
 -- The words, and the bound before the meanings.
-#guard_expr S.bound = (Sig.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes
+#guard_expr S.bound = (Standard.levelOf Exp Val (HeapLang.Core S.Idx) S.ExtRes S.ExtGF S.extNodes
   S.extAsks S.rank S.extAlgebras).bound
 #guard_expr S.known = Theory.known S.theory
-#guard_expr S.iProp = Lantana.iProp (Sig.BaseOf (HeapLang.Core S.Idx) S.ExtRes)
-  (Sig.GFOf Exp Val S.extNodes S.extAsks S.ExtGF)
+#guard_expr S.iProp = Lantana.iProp (Standard.BaseOf (HeapLang.Core S.Idx) S.ExtRes)
+  (Standard.GFOf Exp Val S.extNodes S.extAsks S.ExtGF)
 
 -- The updates.
 #guard_expr (|={E}=>[G] P : S.iProp) = NoStepIndex.fupd S.bound (S.level.dec G) E E P

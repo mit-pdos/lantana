@@ -22,7 +22,7 @@ holds.
 namespace Lantana.HeapLang.ExtendedInt
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLangNotation
-open scoped Lantana.Sig Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.Measure
 
 /-! ## The extended integers -/
 

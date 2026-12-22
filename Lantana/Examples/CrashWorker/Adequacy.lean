@@ -300,8 +300,8 @@ end Init
 
 /-- The ghost state of the language in a base of the standard core, in its core. -/
 instance StVarIn.baseOf {Core Res : Type 2} [UCMRA Core] [UCMRA Res] [StVarIn Core] :
-    StVarIn (Sig.BaseOf Core Res) :=
-  { toComponent := Sig.BaseOf.componentCore }
+    StVarIn (Standard.BaseOf Core Res) :=
+  { toComponent := Standard.BaseOf.componentCore }
 
 /-- The core of the closed base: the ghost variable of the language, the cells of the model,
 with no fairness assumption, and those of the trace layer of the language. -/
@@ -322,11 +322,11 @@ instance Core.traceIn : TraceIn Exp St Empty Core := by unfold Core; infer_insta
 /-- The level of the closed world: the standard core at `Core`, with no resource, ghost
 constructor, node or ask added, at the rank `ω`. -/
 abbrev level :=
-  Sig.levelOf Exp Unit Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none
+  Standard.levelOf Exp Unit Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none
 
 /-- The theory of the closed world: the standard validities, with none added. -/
 abbrev theory : Theory level :=
-  Sig.theoryOf Exp Unit Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none .none
+  Standard.theoryOf Exp Unit Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none .none
 
 /-- The initial element of the closed base, the whole of the ghost variable at the state alive
 and not finished beside the initial element of the cells of the model and of the trace layer, is
@@ -334,8 +334,8 @@ initial under every bound, with the user's resource the whole ghost variable. -/
 private theorem initial {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3}
     [InvIn GF U] (β : Bound Ordinal.{2}) (st : HistEntry Exp St Empty) :
     Initial (U := U) β (iprop(ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗
-      stVar 1 true false) : iProp (Sig.BaseOf Core (ULift Unit)) GF) :=
-  Sig.BaseOf.initial β
+      stVar 1 true false) : iProp (Standard.BaseOf Core (ULift Unit)) GF) :=
+  Standard.BaseOf.initial β
     (c := ((some (DFracAgree.mk (.own 1) ⟨(true, false)⟩), modelInit Empty 0, traceInit st) : Core))
     (by exact ⟨ghostVarAt_init_valid (true, false), modelInit_valid Empty 0, traceInit_valid st⟩)
     ((ownOf_pair _ _).1.trans ((sep_mono_right (ownOf_pair _ _).1).trans

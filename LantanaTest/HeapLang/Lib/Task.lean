@@ -22,7 +22,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Task (knownRuns isTask knownRunsCode taskCode)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.Measure
 
 /-- `λ x, x ← 1`. -/
 def setOne : Val := hl_val(λ x, x ← #1)

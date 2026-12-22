@@ -19,7 +19,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Handoff (isHandoff vNone)
 open Lantana.HeapLang.Task (isTask)
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-- A client that sends the task `f a` and returns `1`. -/
 def sender (f a : Val) : Val := hl_val(λ b, v(&Handoff.send) b v(&f) v(&a); #1)

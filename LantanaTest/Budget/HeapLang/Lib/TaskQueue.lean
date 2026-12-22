@@ -31,7 +31,7 @@ open Lantana.HeapLang.TaskQueue
 open Lantana.HeapLang.Flag (flagTk isFlag)
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-! ## The task `set x` -/
 

@@ -29,7 +29,7 @@ open Lantana.HeapLang.Flag (alwaysN)
 open Lantana.HeapLang.Flag.Budgeted (initDepth setBodyDepth setDepth waitDepth)
 open Ordinals (Ordinal)
 open Iris.ProgramLogic.ToVal (ofVal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 section Specs
 variable {S : Sig}

@@ -29,7 +29,7 @@ open Lantana.HeapLang.TicketLock (IntMap)
 open Lantana.HeapLang.Examples.TicketLock2Client (v42 lockN someFairLock MainSpec clientSpec σ0
   clientSig pre_of_spec)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
 

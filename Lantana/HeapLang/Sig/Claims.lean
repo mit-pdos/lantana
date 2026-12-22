@@ -46,7 +46,7 @@ open Iris.ProgramLogic (toVal fill)
 open Iris.ProgramLogic.Language.Notation
 open Iris.ProgramLogic.ToVal (ofVal)
 
-namespace Sig
+namespace HeapLang.Sig
 
 /-! ## The words -/
 
@@ -348,7 +348,7 @@ theorem known_consequence_triple {E' : NSet Name} {p' : ThreadId → S.Code}
 
 end Triple
 
-end Sig
+end HeapLang.Sig
 
 end Lantana
 

@@ -441,7 +441,7 @@ over a family of claims runs on the live calls alone (`callsTheory`, `callsView_
 `Formula/CallsAlone.lean`).
 
 At a signature (`Lantana/HeapLang/Sig/Basic.lean`), HeapLang's live calls are installed against
-`∅` (`Sig.theoryOf_liveCalls`), and the judgment at `G` is against the licence of `G`,
+`∅` (`Standard.theoryOf_liveCalls`), and the judgment at `G` is against the licence of `G`,
 `S.callsAt G := callsRelative S.level ∅ G`: the claims of `G` run, and the judgment is relative to
 `G`.  At a knowledge that is only generated it does not close; at `S.known` it does, through
 `Theory.plwp_close`.  The words and rules a library uses (`S.knownTriple`,

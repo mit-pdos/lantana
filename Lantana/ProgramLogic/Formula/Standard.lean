@@ -16,7 +16,7 @@ public import Lantana.ProgramLogic.Formula.CallsAlone
 /-! # The standard core of a signature
 
 The parts of a signature that every language shares, as plain definitions of what a user adds
-and of the language: a language's signature (HeapLang's `Lantana.Sig`) is built from them at its
+and of the language: a language's signature (HeapLang's `HeapLang.Sig`) is built from them at its
 own fixed base `Core` and its expressions and values, and a signature of another language from
 the same definitions at its own. The standard nodes are the handles of invariants and the
 connectives (`stdNodes`); the standard asks are the live calls of the language and the stored
@@ -42,7 +42,7 @@ a language's standard signature takes them.
 @[expose] public noncomputable section
 
 namespace Lantana
-namespace Sig
+namespace Standard
 open Iris Iris.BI Iris.Std ORA NoStepIndex NoStepIndex.Formula Lantana.Formula Lantana.Model
 open Iris.ProgramLogic (Language EvContext)
 open Ordinals (Ordinal)
@@ -338,7 +338,7 @@ instance theoryOf_preservesFits {s : Ordinal.{2}}
 
 end Whole
 
-end Sig
+end Standard
 
 end Lantana
 

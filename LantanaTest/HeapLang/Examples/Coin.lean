@@ -18,7 +18,7 @@ namespace LantanaTest.HeapLang.Examples.Coin
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Examples.Coin
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-- `waitZero` flips until `0`. -/
 example : waitZero = hl_val(rec wait _ := if chooseNat() = #0 then #() else wait #()) := rfl

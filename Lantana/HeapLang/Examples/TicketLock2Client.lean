@@ -29,7 +29,7 @@ open Lantana.HeapLang.TicketLock2 (TicketLockName isFairLock aleph fairLockTrSpe
   fairLock_starvationFree)
 open Lantana.HeapLang.TicketLock (IntMap starvationFree)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
 

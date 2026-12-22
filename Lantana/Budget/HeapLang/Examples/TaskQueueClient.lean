@@ -46,7 +46,7 @@ open Lantana.HeapLang.TaskQueue (isTaskQueue)
 open Lantana.HeapLang.TaskQueue.Budgeted (putTaskDepth)
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The depth of the task `decrReentrant`, which calls `Flag.set` or `putTask`. -/
 abbrev decrDepth : Depth := Depth.above [setDepth, putTaskDepth]

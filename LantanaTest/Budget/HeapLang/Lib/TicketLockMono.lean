@@ -26,7 +26,7 @@ open Lantana.HeapLang.TicketLockMono
 open Lantana.HeapLang.TicketLock (IntMap TicketInfo init acquire release delete)
 open Lantana.HeapLang.TicketLock.Budgeted (initDepth acquireDepth releaseDepth deleteDepth)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp
+open scoped Lantana.HeapLang.Sig Lantana.TrProp
 
 /-! ## A client -/
 

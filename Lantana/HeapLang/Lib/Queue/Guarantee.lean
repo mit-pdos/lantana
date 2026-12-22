@@ -27,7 +27,7 @@ open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap isFairLockAlive aliveFairLockTrSpec vLock
   releaseProgress)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The guarantee of a queue: that of its lock, which cannot be deleted. -/
 def queueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) :=

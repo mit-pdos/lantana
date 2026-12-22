@@ -30,7 +30,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Iris.ProgramLogic (EctxLanguage)
 open Iris.ProgramLogic.PrimStep (primStep)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The assumed rule -/
 

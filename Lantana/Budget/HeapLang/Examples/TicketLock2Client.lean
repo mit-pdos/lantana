@@ -32,7 +32,7 @@ open Lantana.HeapLang.TicketLock2 (TicketLockName isFairLock aleph)
 open Lantana.HeapLang.TicketLock2.Budgeted (initDepth acquireDepth releaseDepth)
 open Lantana.HeapLang.TicketLock (IntMap)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The depth of `main`, which calls `init`, `acquire` and `release`. -/
 abbrev mainDepth : Depth := Depth.above [initDepth, acquireDepth, releaseDepth]

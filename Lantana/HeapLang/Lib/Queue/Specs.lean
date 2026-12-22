@@ -28,7 +28,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock (TicketInfo IntMap isFairLockAlive)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 section Specs
 variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]

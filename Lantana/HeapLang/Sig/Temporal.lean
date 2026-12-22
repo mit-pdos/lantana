@@ -40,7 +40,7 @@ open Iris Iris.BI NoStepIndex NoStepIndex.Formula Lantana.Model
 open Lantana.HeapLang
 open Ordinals (Ordinal)
 
-namespace Sig
+namespace HeapLang.Sig
 variable (S : Sig)
 
 /-- The guarantee at what is known, of the level `s`: from `P`, the run satisfies `T`. -/
@@ -80,7 +80,7 @@ assigned, `p'` once it is discharged. -/
 abbrev oblInv (N : Namespace) (k : OblId) (p p' : S.Code) : S.iProp :=
   S.level.oblInv N k p p'
 
-end Sig
+end HeapLang.Sig
 
 end Lantana
 

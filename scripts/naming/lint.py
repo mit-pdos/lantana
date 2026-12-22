@@ -32,7 +32,8 @@ EXCEPTIONS = [
     # The package's names, which their twins in Lantana keep: Iris's name for the propositions of
     # its program logic (`iProp Σ`), and the word of a signature for its propositions, `S.iProp`.
     'Lantana.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)',
-    'Lantana.Sig.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)',
+    'Lantana.HeapLang.Sig.iProp: Type-valued definition in lowerCamelCase (write it in '
+    'UpperCamelCase)',
     'Lantana.ToyMach.Sig.iProp: Type-valued definition in lowerCamelCase (write it in '
     'UpperCamelCase)',
 ]

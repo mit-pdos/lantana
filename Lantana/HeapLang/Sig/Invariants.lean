@@ -33,7 +33,7 @@ generated knowledge and run at what is known.
 namespace Lantana
 open Iris Iris.BI ORA NoStepIndex NoStepIndex.Formula
 
-namespace Sig
+namespace HeapLang.Sig
 
 /-! ## The invariant of a code -/
 
@@ -119,7 +119,7 @@ theorem storedUpdate_elim (E₁ E₂ : NSet Name) (p : S.Code) [h : p.Means P] :
     S.known (S.storedUpdateClaim E₁ E₂ p) ⊢ S.fupd E₁ E₂ (P S.known) :=
   h.pred_eq ▸ S.theory.storedUpdate_elim E₁ E₂ p
 
-end Sig
+end HeapLang.Sig
 
 end Lantana
 

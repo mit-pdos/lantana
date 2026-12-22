@@ -26,7 +26,7 @@ open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Task (isTask taskCode)
 open Lantana.HeapLang.Task.Budgeted (knownRuns)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-- `λ x, x ← 1`. -/
 def setOne : Val := hl_val(λ x, x ← #1)

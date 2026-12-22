@@ -101,19 +101,19 @@ instance Core.traceIn : TraceIn Exp St Nat Core := by unfold Core; infer_instanc
 /-- The level of the closed world: the standard core at `Core`, with no resource, ghost
 constructor, node or ask added, at the rank `ω`. -/
 abbrev level :=
-  Sig.levelOf Exp Empty Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none
+  Standard.levelOf Exp Empty Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none
 
 /-- The theory of the closed world: the standard validities, with none added. -/
 abbrev theory : Theory level :=
-  Sig.theoryOf Exp Empty Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none .none
+  Standard.theoryOf Exp Empty Core (ULift Unit) (fun _ => ULift Unit) .none .none ω .none .none
 
 /-- The initial element of the closed base, the initial element of the cells of the model and of
 the trace layer beside the unit, is initial under every bound, with the user's resource `emp`. -/
 private theorem initial {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3}
     [InvIn GF U] (β : Bound Ordinal.{2}) (st : HistEntry Exp St Nat) :
     Initial (U := U) β (iprop(ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗ emp) :
-      iProp (Sig.BaseOf Core (ULift Unit)) GF) :=
-  Sig.BaseOf.initial β (c := ((modelInit Empty 0, traceInit st) : Core))
+      iProp (Standard.BaseOf Core (ULift Unit)) GF) :=
+  Standard.BaseOf.initial β (c := ((modelInit Empty 0, traceInit st) : Core))
     (by exact ⟨modelInit_valid Empty 0, traceInit_valid st⟩)
     ((ownOf_pair _ _).1.trans (sep_mono_right sep_emp.2))
 

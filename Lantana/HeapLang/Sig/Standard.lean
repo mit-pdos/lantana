@@ -14,7 +14,7 @@ only that, by the field: `heapSig (Idx := I)`, `heapSig (ExtRes := M)`, `heapSig
 `heapSig (extNodes := .single F)`, `heapSig (extAsks := .single F)`, `heapSig (rank := r)`.
 Resources over layers or measures, in `Type 1`, go to `ExtRes₁`, and resources over fuel, in
 `Type 2`, to `ExtRes₂`, with no lift: the signature's resources are the three together
-(`Sig.ResOf`). A user whose algebras or validities no library declares writes the structure
+(`Standard.ResOf`). A user whose algebras or validities no library declares writes the structure
 `Sig` itself.
 
 Instance search at a signature written out is as fast as at a variable one when the user's
@@ -40,19 +40,20 @@ abbrev heapSig (Idx : Type := Empty) [FairChoices Idx] (ExtRes : Type := Unit) [
     [UCMRA ExtRes₂] (ExtGF : Type 3 → Type 3 := fun _ => ULift Unit) [∀ X, UCMRA (ExtGF X)]
     (extNodes : Signature.{3} := Signature.none) (extAsks : Signature.{3} := Signature.none)
     (rank : Ordinal.{2} := ω) [RankLe ω rank]
-    {extAlgebras : Algebras (Sig.nodesOf extNodes) (Sig.asksOf Exp Val extAsks)
-      (Sig.BaseOf (HeapLang.Core Idx) (Sig.ResOf ExtRes ExtRes₁ ExtRes₂))
-      (Sig.GFOf Exp Val extNodes extAsks ExtGF) rank extNodes}
-    [AlgebrasFor extNodes (Sig.nodesOf extNodes) (Sig.asksOf Exp Val extAsks)
-      (Sig.BaseOf (HeapLang.Core Idx) (Sig.ResOf ExtRes ExtRes₁ ExtRes₂))
-      (Sig.GFOf Exp Val extNodes extAsks ExtGF) rank extAlgebras]
-    {extValidities : Validities (Sig.levelOf Exp Val (HeapLang.Core Idx)
-      (Sig.ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF extNodes extAsks rank extAlgebras) extAsks}
-    [ValiditiesFor extAsks (Sig.levelOf Exp Val (HeapLang.Core Idx)
-      (Sig.ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF extNodes extAsks rank extAlgebras) extValidities]
+    {extAlgebras : Algebras (Standard.nodesOf extNodes) (Standard.asksOf Exp Val extAsks)
+      (Standard.BaseOf (HeapLang.Core Idx) (Standard.ResOf ExtRes ExtRes₁ ExtRes₂))
+      (Standard.GFOf Exp Val extNodes extAsks ExtGF) rank extNodes}
+    [AlgebrasFor extNodes (Standard.nodesOf extNodes) (Standard.asksOf Exp Val extAsks)
+      (Standard.BaseOf (HeapLang.Core Idx) (Standard.ResOf ExtRes ExtRes₁ ExtRes₂))
+      (Standard.GFOf Exp Val extNodes extAsks ExtGF) rank extAlgebras]
+    {extValidities : Validities (Standard.levelOf Exp Val (HeapLang.Core Idx)
+      (Standard.ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF extNodes extAsks rank extAlgebras) extAsks}
+    [ValiditiesFor extAsks (Standard.levelOf Exp Val (HeapLang.Core Idx)
+      (Standard.ResOf ExtRes ExtRes₁ ExtRes₂) ExtGF extNodes extAsks rank extAlgebras)
+      extValidities]
     [extValidities.PreservesFitsAll] :
     Sig :=
-  ⟨Idx, Sig.ResOf ExtRes ExtRes₁ ExtRes₂, ExtGF, extNodes, extAsks, rank, extAlgebras,
+  ⟨Idx, Standard.ResOf ExtRes ExtRes₁ ExtRes₂, ExtGF, extNodes, extAsks, rank, extAlgebras,
     extValidities⟩
 
 end Lantana

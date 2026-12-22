@@ -30,7 +30,7 @@ open Iris Iris.BI NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Lantana.HeapLang.Flag.Budgeted (initDepth setDepth waitDepth)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp
+open scoped Lantana.HeapLang.Sig Lantana.TrProp
 
 /-- The specifications of `Flag.init`, `Flag.set` and `Flag.wait` for the flag `F`, paid by a unit
 of the depth of each function in fuel of any layer `L`, above the flag's for `Flag.wait`. -/

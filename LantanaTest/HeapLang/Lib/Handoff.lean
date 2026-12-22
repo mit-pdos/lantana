@@ -21,7 +21,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Handoff (isHandoff handoffInvTrSpec vNone)
 open Lantana.HeapLang.Task (isTask)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The receiver runs the task it finds in the cell. -/
 example : Handoff.receive =

@@ -19,7 +19,7 @@ namespace LantanaTest.HeapLang.Examples.Callback
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.Examples.Callback
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- Once the cell `c` holds `l`, the function that `main` stores in it is the task of `l`. -/
 example (l : Loc) :

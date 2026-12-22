@@ -22,7 +22,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.FlagStable (flagTk isFlag)
 open Lantana.HeapLang.Flag.Budgeted (initDepth setDepth waitDepth)
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 
 /-- A client that calls `set` and returns its result. -/
 def setClient : Val := hl_val(λ x, let v := v(&Flag.set) x; v)

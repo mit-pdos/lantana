@@ -34,7 +34,7 @@ open Lantana.HeapLang.Examples.FlagClient (xLoc reader vUnit returnN clientPost 
   σ0)
 open Lantana.HeapLang.Examples.FlagClient.Budgeted (clientRes flagLayer readerDepth)
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+open scoped Lantana.HeapLang.Sig Lantana.TrProp Lantana.Measure
 
 /-- The depth of `waitZero`, which calls nothing. -/
 abbrev waitZeroDepth : Depth := Depth.above []

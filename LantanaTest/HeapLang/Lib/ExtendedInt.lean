@@ -18,7 +18,7 @@ namespace LantanaTest.HeapLang.Lib.ExtendedInt
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.ExtendedInt Lantana.HeapLang.ExtendedInt.ExtInt
-open scoped Lantana.Sig Lantana.HeapLang.ExtendedInt
+open scoped Lantana.HeapLang.Sig Lantana.HeapLang.ExtendedInt
 
 /-! ## The extended integers -/
 

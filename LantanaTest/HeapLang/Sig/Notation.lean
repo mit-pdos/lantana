@@ -25,7 +25,7 @@ namespace LantanaTest.HeapLang.Sig.Notation
 open Iris Iris.BI NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open LantanaTest.HeapLang.Sig.Basic (sig₀)
-open scoped Lantana.Sig
+open scoped Lantana.HeapLang.Sig
 open Iris.ProgramLogic.ToVal (ofVal)
 open Ordinals (Ordinal)
 

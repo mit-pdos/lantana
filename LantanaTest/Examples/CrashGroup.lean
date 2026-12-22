@@ -22,19 +22,19 @@ open Iris.ProgramLogic (PrimStep)
 
 example : Handles level := inferInstance
 
-example : Connectives level Sig.El := inferInstance
+example : Connectives level Standard.El := inferInstance
 
 example : theory.PreservesFits := inferInstance
 
-example : FactsIn (Sig.BaseOf Core Res) := inferInstance
+example : FactsIn (Standard.BaseOf Core Res) := inferInstance
 
-example : Component (GenMap (GhostVarR (List Member))) (Sig.BaseOf Core Res) := inferInstance
+example : Component (GenMap (GhostVarR (List Member))) (Standard.BaseOf Core Res) := inferInstance
 
-example : GhostMapIn Parent OblIds ParentMap (Sig.BaseOf Core Res) := inferInstance
+example : GhostMapIn Parent OblIds ParentMap (Standard.BaseOf Core Res) := inferInstance
 
-example : GhostMapIn OblId (Tag × Parent) OblMap (Sig.BaseOf Core Res) := inferInstance
+example : GhostMapIn OblId (Tag × Parent) OblMap (Standard.BaseOf Core Res) := inferInstance
 
-example : Component (GenMap (MonoList (DiscreteO (OblId × Tag)))) (Sig.BaseOf Core Res) :=
+example : Component (GenMap (MonoList (DiscreteO (OblId × Tag)))) (Standard.BaseOf Core Res) :=
   inferInstance
 
 /-- A crashed worker steps (to itself), so it is not stuck. -/
