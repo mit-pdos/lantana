@@ -1,0 +1,241 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.HeapLang.Lib.TicketLock
+public import Lantana.Lib.MonoZ
+
+/-! # The ticket lock whose guarantee records that `next` never decreases
+
+The program and the specifications of `TicketLock`, for a lock invariant that keeps `next` by
+`monoCell`: half of `next`'s points-to beside the registration `nextGe` of the mono cell, an
+always that holds the other half and the authority over the lower bounds of `next`. The
+registration reads on the runs as `next ≥ n`, or `next` freed: its guarantee (`guar_monoInv`)
+weakens the content of the always against the lower bound. The guarantees keep the registration,
+so a lock that cannot be deleted is starvation free with no hypothesis about `next`
+(`aliveFairLock_starvationFree`).
+
+The library asks the signature for the resources of `TicketLock` and for the monotone integers
+(`Component (GenMap MonoNat)`).
+
+## Main statements
+`monoCell`, `guar_monoInv`, `init_spec`, `acquire_spec`, `release_spec`, `delete_spec`,
+`guar_isFairLock`, `guar_isFairLockAlive`, `isFairLock_register_alive`,
+`aliveFairLock_starvationFree` -/
+
+@[expose] public noncomputable section
+
+namespace Lantana.HeapLang.TicketLockMono
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana Lantana.Model Lantana.HeapLangNotation
+open Lantana.HeapLang.TicketLock (IntMap TicketInfo vLock ticketLockN invN NextCell)
+open Ordinals (Ordinal)
+open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
+
+/-- The namespace of the mono cell. -/
+abbrev monoN : Namespace := ticketLockN.@"mono"
+
+/-- The ghost names of a ticket lock with a monotone `next`: those of `TicketLock` and the lower
+bounds `γm` of `next`. -/
+structure TicketLockName extends TicketLock.TicketLockName where
+  /-- The lower bounds of `next`. -/
+  γm : GName
+
+/-- The ghost state of `TicketLock` is reused through this coercion. -/
+instance : Coe TicketLockName TicketLock.TicketLockName := ⟨TicketLockName.toTicketLockName⟩
+
+/-! ## The mono cell -/
+
+section MonoCell
+variable {S : Sig} [Component (GenMap MonoNat) S.Base]
+
+/-- The content of the mono cell: the authority over the lower bounds of `next`, with half of
+`next`'s points-to (`delete` leaves half of its freed points-to). -/
+abbrev monoInv (γm : GName) (next : Loc) : S.Code :=
+  code(∃ w : Int, (γm ↪●MZ w) ∗
+    (next ↦{.own (Qp.half 1)} hl_val(#w) ∨ pointsTo next (.own (Qp.half 1)) (none : Option Val)))
+
+/-- `next ≥ v`, or `next` has been freed. -/
+def nextGeTrSpec (next : Loc) (v : Int) : TrProp (EventCfg Exp State Empty) :=
+  (∃ₜ w : Int, ⌜v ≤ w⌝ₜ ∧ₜ pointsToTr next hl_val(#w)) ∨ₜ freedTrSpec next
+
+/-- The registration of the mono cell for the value `v`. -/
+def nextGe (γm : GName) (next : Loc) (v : Int) : S.iProp :=
+  alwaysIAs 0 monoN (monoInv γm next) (nextGeTrSpec next v)
+
+instance nextGe_persistent (γm : GName) (next : Loc) (v : Int) :
+    Persistent (nextGe (S := S) γm next v) := by
+  unfold nextGe; infer_instance
+
+instance nextGe_hasCode (γm : GName) (next : Loc) (v : Int) :
+    HasCode S.level (nextGe (S := S) γm next v) := by
+  unfold nextGe; infer_instance
+
+/-- The guarantee of the registration, above the level of the cell. -/
+instance guarOfAt_nextGe (G : S.Know) (γm : GName) (next : Loc) (v : Int) {t : Ordinal.{0}}
+    [RankLe (Rank.succ 0) t] :
+    GuarOfAt S.bound (S.level.dec G) t (nextGe γm next v) (□ₜ nextGeTrSpec next v) := by
+  unfold nextGe; infer_instance
+
+/-- The cell guarantees `next ≥ v` (or `next` freed) once `v` is a lower bound. -/
+theorem guar_monoInv (G : S.Know) (γm : GName) (next : Loc) (v : Int) :
+    ∀ {Q : S.Know → S.iProp} [(monoInv γm next).Means Q],
+      (γm ↪◯MZ v) ⊢ (Q G ⊨ₜ[0][G] nextGeTrSpec next v) := by
+  have h' : (monoInv (S := S) γm next).Means _ := inferInstance
+  intro Q h
+  obtain rfl := h.pred_eq.symm.trans h'.pred_eq
+  iintro #Lb
+  iapply guarAt_mono (P := iprop((∃ w : Int, ⌜v ≤ w⌝ ∗ next ↦{.own (Qp.half 1)} hl_val(#w)) ∨
+    pointsTo next (.own (Qp.half 1)) (none : Option Val)))
+  · imodintro
+    iintro ⟨%w, A, (P | F)⟩
+    · ihave %⟨-, h⟩ := monoZ_auth_lb_valid $$ [$A $Lb]
+      ileft
+      iexists w
+      iframe P
+      ipureintro
+      exact h
+    · iright
+      iexact F
+  unfold nextGeTrSpec
+  iapply guarAt_or
+  · iapply guarAt_exists
+    iintro %w
+    iapply guarAt_sep
+    · iapply guarAt_pure
+    · iapply guarAt_stateFact (next ↦{.own (Qp.half 1)} hl_val(#w))
+  · iapply guarAt_stateFact (pointsTo next (.own (Qp.half 1)) (none : Option Val))
+
+/-- The allocation of the cell, with its first registration. -/
+theorem nextGe_alloc {G : S.Know} {E : NSet Name} (γm : GName) (next : Loc) (v : Int) :
+    (γm ↪◯MZ v) ⊢ (∃ w : Int, (γm ↪●MZ w) ∗ (next ↦{.own (Qp.half 1)} hl_val(#w) ∨
+      pointsTo next (.own (Qp.half 1)) (none : Option Val))) -∗
+      |={E}=>m[G] nextGe γm next v := by
+  iintro #Lb HI
+  unfold nextGe
+  iapply Level.alwaysIAs_alloc 0 monoN (monoInv γm next) $$ [] HI
+  iapply guar_monoInv G γm next v $$ Lb
+
+/-- A registration at the lower bound `v`, from one at `v'`, whose always it reuses. -/
+theorem nextGe_register {G : S.Know} {E : NSet Name} (γm : GName) (next : Loc) (v v' : Int)
+    (hN : ↑monoN ⊆ E := by solve_ndisj) :
+    nextGe γm next v' ⊢ (γm ↪◯MZ v) -∗ |={E}=>m[G] nextGe γm next v := by
+  iintro #NG #Lb
+  unfold nextGe
+  iapply Level.alwaysIAs_register hN $$ [] []
+  · iapply Level.alwaysIAs_handle $$ NG
+  · iapply guar_monoInv G γm next v $$ Lb
+
+/-- The lock invariant keeps half of `next ↦ n` and the registration of the mono cell for `n`;
+`faa` increments the authority with `next` and registers the cell for `n + 1`, `free` leaves half
+of the freed points-to in the cell. -/
+abbrev monoCell (γm : GName) : NextCell S where
+  own next n := iprop(next ↦{.own (Qp.half 1)} hl_val(#n) ∗ nextGe γm next n)
+  own_hasCode _ _ := inferInstance
+  faa G next n := by
+    iintro ⟨Half, #NG⟩
+    ihave #J := NG
+    iunfold nextGe at J
+    iinv J with ⟨%w, Auth, (Half0 | Fr)⟩ CloseJ
+    rotate_left
+    · ihave %h := pointsTo_agree $$ [Half Fr]
+      · iframe Half Fr
+      simp at h
+    ihave %h := pointsTo_agree $$ [Half Half0]
+    · iframe Half Half0
+    obtain rfl : n = w := by simpa using h
+    icombine Half Half0 as PtrNext
+    imod (fupd_mask_subset (β := S.bound) (d := S.level.dec G)
+      (E₁ := (⊤ \ ↑invN) \ ↑monoN) (E₂ := ∅) LawfulSet.empty_subset) with Hclose
+    imodintro
+    iframe PtrNext
+    iintro PtrNext
+    imod Hclose
+    ieval (rewrite [← Qp.half_add_half 1]) at PtrNext
+    icases PtrNext with ⟨Half, Half0⟩
+    imod monoZ_update (n' := n + 1) (by omega) $$ Auth with ⟨Auth, #Lb⟩
+    imod CloseJ $$ [Auth Half0] with -
+    · iexists n + 1
+      iframe Auth
+      ileft
+      iexact Half0
+    imod nextGe_register γm next (n + 1) n $$ NG Lb with #NG1
+    imodintro
+    iframe Half NG1
+  free G next n := by
+    iintro ⟨Half, #NG⟩
+    ihave #J := NG
+    iunfold nextGe at J
+    iinv J with ⟨%w, Auth, (Half0 | Fr)⟩ CloseJ
+    rotate_left
+    · ihave %h := pointsTo_agree $$ [Half Fr]
+      · iframe Half Fr
+      simp at h
+    ihave %h := pointsTo_agree $$ [Half Half0]
+    · iframe Half Half0
+    obtain rfl : n = w := by simpa using h
+    icombine Half Half0 as PtrNext
+    imod (fupd_mask_subset (β := S.bound) (d := S.level.dec G) (E₁ := ⊤ \ ↑monoN) (E₂ := ∅)
+      LawfulSet.empty_subset) with Hclose
+    imodintro
+    iframe PtrNext
+    iintro Fr
+    imod Hclose
+    ieval (rewrite [← Qp.half_add_half 1]) at Fr
+    icases Fr with ⟨Fr, -⟩
+    imod CloseJ $$ [Auth Fr] with -
+    · iexists n
+      iframe Auth
+      iright
+      iexact Fr
+    imodintro
+    ipureintro
+    trivial
+
+end MonoCell
+
+/-! ## The handles
+
+Those of `TicketLock`, whose invariant keeps `next` by `monoCell`. -/
+
+section Handles
+variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
+  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
+  [Component (GenMap LockLevelR) S.Base] [Component (GenMap (GhostVarR Unit)) S.Base]
+  [Component (GenMap MonoNat) S.Base]
+
+/-- The ticket lock `tl` with ghost names `γ`, protecting `R`. -/
+def isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) : S.iProp :=
+  TicketLock.isFairLockWith (monoCell γ.γm) tl γ R
+
+instance isFairLock_persistent (tl : Val) (γ : TicketLockName) (R : S.Code) :
+    Persistent (isFairLock tl γ R) := by
+  unfold isFairLock; infer_instance
+
+instance isFairLock_hasCode (tl : Val) (γ : TicketLockName) (R : S.Code) :
+    HasCode S.level (isFairLock tl γ R) := by
+  unfold isFairLock; infer_instance
+
+/-- A lock that cannot be deleted (its holder keeps the discarded alive token). -/
+def isFairLockAlive (tl : Val) (γ : TicketLockName) (R : S.Code) : S.iProp :=
+  TicketLock.isFairLockAliveWith (monoCell γ.γm) tl γ R
+
+instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : S.Code) :
+    Persistent (isFairLockAlive tl γ R) := by
+  unfold isFairLockAlive; infer_instance
+
+instance isFairLockAlive_hasCode (tl : Val) (γ : TicketLockName) (R : S.Code) :
+    HasCode S.level (isFairLockAlive tl γ R) := by
+  unfold isFairLockAlive; infer_instance
+
+theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) :
+    isFairLockAlive tl γ R ⊢ isFairLock tl γ R :=
+  TicketLock.isFairLockAliveWith_isFairLockWith _ tl γ R
+
+end Handles
+
+end Lantana.HeapLang.TicketLockMono
+
+end

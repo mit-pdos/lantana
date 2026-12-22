@@ -10,5 +10,6 @@ public import Lantana.HeapLang.Lib.FlagSpec
 public import Lantana.HeapLang.Lib.FlagStable
 public import Lantana.HeapLang.Lib.TicketLock
 public import Lantana.HeapLang.Lib.TicketLock2
+public import Lantana.HeapLang.Lib.TicketLockMono
 
 /-! # HeapLang: the libraries, each stated at a signature -/
