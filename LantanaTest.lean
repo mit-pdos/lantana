@@ -94,6 +94,7 @@ public import LantanaTest.HeapLang.Lib.TaskQueue
 public import LantanaTest.HeapLang.Lib.TicketLock
 public import LantanaTest.HeapLang.Lib.TicketLock2
 public import LantanaTest.HeapLang.Lib.TicketLockMono
+public import LantanaTest.HeapLang.Examples.Callback
 public import LantanaTest.HeapLang.Examples.CertDischarge
 public import LantanaTest.HeapLang.Examples.Coin
 public import LantanaTest.HeapLang.Examples.FlagClient
@@ -141,5 +142,6 @@ public import LantanaTest.Budget.ToyMach.Liveness
 public import LantanaTest.Examples.Events
 public import LantanaTest.Examples.CrashWorker
 public import LantanaTest.Examples.CrashGroup
+public import LantanaTest.Limits.ProgramLogic.NonstrictMove
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/

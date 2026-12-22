@@ -5,8 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Sig.Adequacy
+public import Lantana.HeapLang.Sig.Claims
+public import Lantana.HeapLang.Sig.Rules
+public import Lantana.HeapLang.Sig.Standard
 public import LantanaTest.HeapLang.Sig.Temporal
-public import LantanaTest.HeapLang.Sig.Claims
 
 /-! # Tests of adequacy at a signature
 
@@ -17,8 +19,6 @@ public import LantanaTest.HeapLang.Sig.Claims
 * A fair choice: at a signature with one fair choice, of the main thread, the flag's premise
   stands as it is, and the count of the choice, from the initial resources, pays a
   `chooseNat`.
-* The stored callback of the claims test: its judgment at what is known closes by the safety
-  form for one main thread at `heapSig`.
 * The boundary: at the knowledge that holds every claim, generated but not what is known, a
   stuck expression has a judgment with the postcondition `False`. -/
 
@@ -195,41 +195,6 @@ theorem chooseMain_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBeha
     ⟨hbeh, hfair, FairChoices.hold_iff_strongFair.2 fun _ => hchoice, hpos, hinit⟩
 
 end Choice
-
-/-! ## A stored callback -/
-
-open LantanaTest.HeapLang.Sig.Claims (main main_spec)
-
-/-- The program of the claims test, which stores a task in a cell and calls it, at `heapSig`: on
-every fair run from it at the empty heap, no thread is ever stuck, and once terminated it has
-returned `()`. Its judgment at what is known closes by the safety form for one main thread. -/
-theorem callback_safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0)
-    (hinit : (τ.seq 0).cfg = ([main k], σEmpty)) :
-    safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
-  refine Sig.plwp_adequacy_safety_main (S := heapSig) _ ?_
-    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
-  iintro HT HA HK HB - -
-  ihave H := main_spec (S := heapSig) k 0 [] ∅ $$ [HT HB]
-  · iframe HT HB
-    iapply Obl.fuels_empty
-  imodintro
-  iapply Sig.glwp_mupd
-  iapply Sig.glwp_wand $$ H
-  iintro %v ⟨%hv, -, -⟩
-  imod Th.terminate ⊤ 0 $$ HA HK with HD
-  imodintro
-  isplitl [HD]
-  · iexact HD
-  ipureintro
-  exact hv
-
-/--
-info: 'LantanaTest.HeapLang.Sig.Adequacy.callback_safety' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms callback_safety
 
 /-! ## The boundary: a knowledge that is merely generated -/
 
