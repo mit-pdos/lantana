@@ -155,6 +155,7 @@ public import LantanaTest.Budget.HeapLang.Examples.TicketLock2Client
 public import LantanaTest.Budget.HeapLang.Examples.TicketLock2Contended
 public import LantanaTest.Budget.HeapLang.Examples.HandoffClient
 public import LantanaTest.Budget.HeapLang.Examples.HandoffFlagStableClient
+public import LantanaTest.Budget.HeapLang.Examples.TaskQueueClient
 public import LantanaTest.Budget.ToyMach.Rules
 public import LantanaTest.Budget.ToyMach.EraRegistry
 public import LantanaTest.Budget.ToyMach.Wait
