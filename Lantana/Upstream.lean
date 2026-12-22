@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Upstream.AsEmpValid
 public import Lantana.Upstream.Base
 public import Lantana.Upstream.CodeBigSep
 public import Lantana.Upstream.CodeBinders

@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.Lib.TicketLock.Guarantee
 public import Lantana.HeapLang.Lib.TicketLock2.Invariant
 
 /-! # The starvation-free ticket lock: guarantees and runs
@@ -14,8 +13,8 @@ facts and the pending tickets' finallys, which say that `curr` will reach them) 
 state, the obligations and the protected resource. On the runs, the lock is starvation free:
 whenever `next ↦ n` and `curr ↦ c`, each ticket `t` with `c < t ≤ n` is eventually served
 (`fairLock_starvationFree`, with the property `starvationFree` of
-`Lantana/HeapLang/Lib/TicketLock/Guarantee.lean`), and the holder of a token eventually releases
-the lock (`lockToken_releases`).
+`Lantana/HeapLang/Lib/TicketLock/Common.lean`), and the holder of a token eventually releases the
+lock (`lockToken_releases`).
 
 ## Main statements
 `guar_lockInv`, `guar_isFairLock`, `guar_lockToken`, `lockInvTrSpec_starvationFree`,

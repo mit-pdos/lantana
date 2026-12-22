@@ -8,6 +8,7 @@ public import Lantana.HeapLang.Sig.Basic
 public import Lantana.HeapLang.PrimitiveLaws
 public import Lantana.HeapLang.TacticLemmas
 public import Lantana.ProofMode.CodeBinders
+public import Lantana.Upstream.AsEmpValid
 
 /-! # The triple claims of a signature
 
@@ -105,12 +106,6 @@ instance (priority := high) fromAssumption_knownTriple [S.Generated G] (b : Bool
     (e : Exp) (p : ThreadId → S.Code) (q : ThreadId → Val → S.Code) :
     FromAssumption b .in (S.knownTriple S.known E e p q) (S.knownTriple G E e p q) where
   from_assumption := intuitionisticallyIf_elim.trans (knownTriple_le E e p q)
-
-/-- A Lean hypothesis `emp ⊢ P` is asserted as `P`, as `⊢ P` is: `ihave H := h` at the claims of
-a family held at `emp` (`Sig.known_cofix_map_pure_step_triple` at `R j := emp`). -/
-instance (priority := default + 5) asEmpValid_emp_entails (io ioP : InOut) (P : S.iProp) :
-    AsEmpValid0 .into (emp ⊢ P) io S.iProp inferInstance ioP P where
-  as_emp_valid_0 := ⟨⟨fun _ h => h, fun h => nomatch h⟩⟩
 
 /-! ## Triple claims -/
 

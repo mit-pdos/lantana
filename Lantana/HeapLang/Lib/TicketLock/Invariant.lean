@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.HeapLang.Lib.TicketLock.Common
 public import Lantana.HeapLang.Sig.Printing
 public import Lantana.HeapLang.TemporalLaws
 public import Lantana.Lib.GhostMap
@@ -52,9 +53,6 @@ def release : Val := hl_val(λ lnc, let curr := snd(lnc); curr ← !curr + #1)
 def delete : Val := hl_val(λ lnc, let next := fst(lnc); let curr := snd(lnc);
   curr ← !curr + #1; free(next); free(curr))
 
-/-- The lock `(next, curr)`. -/
-abbrev vLock (next curr : Loc) : Val := hl_val((#next, #curr))
-
 /-- The namespace of the lock. -/
 abbrev ticketLockN : Namespace := nroot.@"ticket_lock"
 
@@ -68,9 +66,6 @@ abbrev eventuallyN : Namespace := ticketLockN.@"ev"
 abbrev tokenN : Namespace := ticketLockN.@"token"
 
 /-! ## The ghost state -/
-
-/-- Finite maps keyed by the integers, the tickets. -/
-abbrev IntMap (V : Type _) := Std.ExtTreeMap Int V compare
 
 /-- What the ticket map records of a waiting ticket: its container, the layer of the container
 and the measure of the unlock obligation it will get; `none` once served. -/
@@ -393,24 +388,6 @@ theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : S.Code) {c n : I
     iexact H
 
 end Tickets
-
-theorem dom_insert_succ {V : Type _} {m : IntMap V} {n : Int}
-    (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hn : 0 ≤ n) (v : V) :
-    get? m (n + 1) = none ∧ ∀ t, (get? (insert m (n + 1) v) t).isSome ↔ 0 ≤ t ∧ t ≤ n + 1 := by
-  refine ⟨?_, fun t => ?_⟩
-  · have := h (n + 1)
-    cases hm : get? m (n + 1) with
-    | none => rfl
-    | some _ => simp [hm] at this; omega
-  · rw [LawfulPartialMap.get?_insert_isSome, h t]
-    omega
-
-theorem dom_insert_same {V : Type _} {m : IntMap V} {n k : Int}
-    (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hk : 0 ≤ k ∧ k ≤ n) (v : V) :
-    ∀ t, (get? (insert m k v) t).isSome ↔ 0 ≤ t ∧ t ≤ n := by
-  intro t
-  rw [LawfulPartialMap.get?_insert_isSome, h t]
-  omega
 
 /-! ## The handles -/
 

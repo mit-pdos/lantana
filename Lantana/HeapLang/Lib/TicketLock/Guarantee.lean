@@ -277,11 +277,6 @@ def nextMonotone (next : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (∀ₜ n : Int, pointsToTr next hl_val(#n) →ₜ
     □ₜ (∃ₜ n' : Int, pointsToTr next hl_val(#n') ∧ₜ ⌜n ≤ n'⌝ₜ))
 
-/-- Starvation freedom: every pending ticket `t` (`c < t ≤ n`) is eventually served. -/
-def starvationFree (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), pointsToTr next hl_val(#n) →ₜ pointsToTr curr hl_val(#c) →ₜ
-    ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ pointsToTr curr hl_val(#t))
-
 /-- By induction on `t - c₀`, from any time at which `curr ↦ c₀ < t ≤ next`. -/
 theorem releaseProgress_served (next curr : Loc) (k : Nat) (τf : Nat → EventCfg Exp State Empty)
     (t : Int) (hrp : releaseProgress next curr ⟨k, τf⟩) (hmon : nextMonotone next ⟨k, τf⟩) :

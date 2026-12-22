@@ -24,7 +24,8 @@ knowledge closes its licence (`LClaims.Consistent.plwp_close`), so a known claim
 precondition, a weakest precondition against the ambient call specification alone
 (`LClaims.known_plain`). A guard that is a pure step is paid as every step is: with the thread's
 token of the pure step, one unit of fuel of its bill and its witness layers
-(`LClaims.valid_of_pure_step`). See `docs/consistent-knowledge.md` §2.2.
+(`LClaims.valid_of_pure_step`); a guard that runs a claim whose token gives its validity is the
+step of that validity (`LClaims.valid_of_family_runOne`). See `docs/consistent-knowledge.md` §2.2.
 
 ## Main statements
 `LClaims.Consistent.plwp_close`, `LClaims.known_plain`, `LClaims.known_cofix_map`,
@@ -169,7 +170,7 @@ theorem valid_of_lwpPre :
 /-- A first step that is a pure step to `e'`, paid by the thread: with its token `ς i` of the
 pure step, one unit of fuel of a bill `D` that it carries and the witness layers `R`; the step
 gives back the token at `e'`, the bill and the credits of the witnesses. -/
-theorem valid_of_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem valid_of_pure_step [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [∀ i, PureExecSI (Ectx := Ectx) ς i] {e' : Expr} (hstep : A.expr c -ᵖ-> e')
     (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c)) :
@@ -252,6 +253,19 @@ theorem family_runOne_step {tok : C → iProp B GF} (htok : ∀ c, tok c ⊢ A.v
   imodintro
   iapply HQ $$ Hv
 
+/-- Validity from a weakest precondition whose calls are those of `J` and runs of claims at the
+tokens `tok`, each of which gives the validity of its claim at `G` and its claim of `G`: a run in
+the first step is the step of its validity, the guard, and a later run is a run of the licence of
+`G`. -/
+theorem valid_of_family_runOne {tok : C → iProp B GF} (hval : ∀ c, tok c ⊢ A.valid β J G c)
+    (hG : ∀ c, tok c ⊢ G c) :
+    (∀ i, A.pre G c i -∗ plwp β (A.dec G) (LCallSpec.family tok (A.runOne G) ∪ J) ⊥ i
+      (A.mask c) (A.expr c) (A.post G c i)) ⊢ A.valid β J G c :=
+  forall_mono fun _ => wand_mono_right <| plwp_unfold.1.trans <|
+    (lwpStep_monotone (fun _ => glwp_mono_callSpec
+      (LCallSpec.union_mono (LCallSpec.family_mono hG) (LCallSpec.le_refl J))) _).trans <|
+    LCallSpec.lwpStep_union (fun K _ _ _ _ _ => glwp_bind K) (family_runOne_step hval) _
+
 /-- A run of a claim of a consistent knowledge is one step against `J`. -/
 theorem Consistent.licence_step (hG : A.Consistent β J G) (i : ThreadId) (E : NSet Name)
     (e : Expr) (Q : Val → iProp B GF) :
@@ -316,7 +330,7 @@ theorem known_cofix_map {C' : Type _} (ι : C' → C) {P : C' → iProp B GF}
 
 variable (A) in
 /-- Introduction by a first step that is a pure step, paid as in `valid_of_pure_step`. -/
-theorem known_intro_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem known_intro_pure_step [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF} {e' : Expr}
     (hstep : A.expr c -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c))
@@ -330,7 +344,7 @@ theorem known_intro_pure_step [Inhabited State] {ς : ThreadId → Expr → iPro
 variable (A) in
 /-- Coinduction for one claim by a first step that is a pure step, paid as in
 `valid_of_pure_step`. -/
-theorem known_cofix_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem known_cofix_pure_step [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF} {e' : Expr}
     (hstep : A.expr c -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
     (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c))

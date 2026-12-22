@@ -388,12 +388,13 @@ theorem mupd_lwpPre : mupd β d E E (lwpPre β d W (i, E, e, Φ)) ⊢ lwpPre β 
     exact mupd_trans
   | none => exact lwp.mupd_mupdAt.trans (mupdAt_lwpPre h)
 
-/-- One step carried under an evaluation context `K`, to a larger mask and with a frame `R`, into
-a larger family (`hfork`), when the continuation with the frame is carried into the context
-(`hW`). -/
+/-- One step carried under an evaluation context `K`, to a larger mask and with a frame `R`, when
+the continuation with the frame is carried into the context (`hW`) and the larger family holds
+of each forked thread where the first does (`hfork`). -/
 theorem lwpPre_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {R : iProp B GF}
     (he : toVal e = none) (hE : E ⊆ E') (hW : ∀ e₂, W (i, E, e₂, Ψ) ∗ R ⊢ W' (i, E', fill K e₂, Φ))
-    (hfork : ∀ j e Φ, W (j, ⊤, e, Φ) ⊢ W' (j, ⊤, e, Φ)) :
+    (hfork : ∀ j ef, W (j, ⊤, ef, lwp.liftTerm j L.forkPost) ⊢
+      W' (j, ⊤, ef, lwp.liftTerm j L.forkPost)) :
     lwpPre β d W (i, E, e, Ψ) ∗ R ⊢ lwpPre β d W' (i, E', fill K e, Φ) := by
   rw [lwpPre_of_toVal_none he,
     lwpPre_of_toVal_none (Language.Context.toVal_eq_none_fill (K := fill K) he)]
@@ -405,7 +406,7 @@ theorem lwpPre_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {R : i
   isplitl [HX HR]
   · iapply hW
     iframe HX HR
-  · iapply BigSepL.bigSepL_mono_of_forall (hfork _ _ _) $$ Hefs
+  · iapply BigSepL.bigSepL_mono_of_forall (hfork _ _) $$ Hefs
 
 end lwpPre
 

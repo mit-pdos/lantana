@@ -10,10 +10,11 @@ public import Lantana.ProgramLogic.Language
 
 /-! # Configurations, thread steps, runs, and Lantana's language as a thread system
 
-`Cfg`, the step of a thread and the trace step, indexed by the events they emit; the positions
-of a run and the events so far; the stuck, crashed and active threads of a configuration; and
-runs and configurations as thread systems, along which activity is convex and the fair
-scheduling of a thread is its weak fairness.
+`Cfg`, the thread pool as a map from thread ids (`ThreadPool.toMap`), the step of a thread and
+the trace step, indexed by the events they emit; the positions of a run and the events so far;
+the stuck, crashed and active threads of a configuration; and runs and configurations as thread
+systems, along which activity is convex and the fair scheduling of a thread is its weak
+fairness.
 See `docs/program-logic.md`, §1.
 -/
 
@@ -29,6 +30,54 @@ abbrev ThreadPool (Expr : Type) := List Expr
 
 /-- A configuration: the thread pool and the state. -/
 abbrev Cfg (Expr : Type) (State : Type) := ThreadPool Expr × State
+
+/-! ## The thread pool as a map -/
+
+namespace ThreadPool
+
+open Iris.Std
+
+variable {Expr : Type}
+
+/-- The thread pool `tp` as a finite map from thread ids: thread `j` is the `j`-th expression. -/
+def toMap (tp : ThreadPool Expr) : ThreadMap Expr :=
+  FiniteMap.map_seq 0 tp
+
+/-- Thread `j` of the map is thread `j` of the pool. -/
+theorem get?_toMap (tp : ThreadPool Expr) (j : ThreadId) : get? (toMap tp) j = tp[j]? := by
+  rw [toMap, LawfulFiniteMap.get?_map_seq]
+  simp
+
+/-- A map whose thread `j` is thread `j` of the pool is the map of the pool. -/
+theorem toMap_ext {m : ThreadMap Expr} {tp : ThreadPool Expr} (h : ∀ j, get? m j = tp[j]?) :
+    m = toMap tp :=
+  LawfulPartialMap.equiv_iff_eq.mp fun j => by rw [h, get?_toMap]
+
+/-- Setting thread `j` of the pool inserts it in the map. -/
+theorem toMap_set {tp : ThreadPool Expr} {j : ThreadId} (hj : j < tp.length) (e : Expr) :
+    toMap (tp.set j e) = Iris.Std.insert (toMap tp) j e := by
+  refine (toMap_ext fun k => ?_).symm
+  rw [LawfulPartialMap.get?_insert, get?_toMap, List.getElem?_set]
+  by_cases hk : j = k
+  · subst hk; simp [hj]
+  · simp [hk]
+
+/-- Appending a thread to the pool inserts it in the map at the length of the pool. -/
+theorem toMap_append_singleton (tp : ThreadPool Expr) (e : Expr) :
+    toMap (tp ++ [e]) = Iris.Std.insert (toMap tp) tp.length e := by
+  refine (toMap_ext fun k => ?_).symm
+  rw [LawfulPartialMap.get?_insert, get?_toMap]
+  rcases Nat.lt_trichotomy k tp.length with hk | rfl | hk
+  · rw [ite_eq_right (show tp.length ≠ k by omega), List.getElem?_append_left hk]
+  · simp
+  · rw [ite_eq_right (show tp.length ≠ k by omega), List.getElem?_eq_none (by omega),
+      List.getElem?_eq_none (by simp; omega)]
+
+/-- The map of the pool has no thread at the length of the pool. -/
+theorem get?_toMap_length (tp : ThreadPool Expr) : get? (toMap tp) tp.length = none := by
+  simp [get?_toMap]
+
+end ThreadPool
 
 section
 variable {Expr State Event Val : Type} [Λ : Language Expr State Event Val]

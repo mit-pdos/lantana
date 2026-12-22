@@ -64,7 +64,7 @@ variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
 
 /-- A pure step that forks no thread and grants nothing, for any family `W`: the thread pays one
 unit of fuel of its bill, and the reduct continues in `W`. -/
-theorem lwpPre_lift_pure_step_no_fork {W : LConf B GF Expr Val → iProp B GF} [Inhabited State]
+theorem lwpPre_lift_pure_step_no_fork {W : LConf B GF Expr Val → iProp B GF} [Nonempty State]
     {ς : ThreadId → Expr → iProp B GF} [hς : PureExecSI ς i] (E' : NSet Name)
     (hsafe : ∀ σ₁, Reducible (e₁, σ₁))
     (hstep : ∀ σ₁ es e₂ σ₂ efs, primStep (e₁, σ₁) es (e₂, σ₂, efs) → σ₂ = σ₁ ∧ efs = [])
@@ -76,7 +76,7 @@ theorem lwpPre_lift_pure_step_no_fork {W : LConf B GF Expr Val → iProp B GF} [
         fupd β d E' E (mupd β d E E (W (i, E, e₂, Φ))))
       ⊢ lwpPre β d W (i, E, e₁, Φ) := by
   iintro H
-  iapply lwpPre_lift_step_nodes (toVal_none_of_reducible (hsafe default))
+  iapply lwpPre_lift_step_nodes (toVal_none_of_reducible (hsafe Classical.ofNonempty))
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   icases historyTInterp_step h n σ₁ tp $$ Hσ with ⟨Hs, Hσ⟩
   imod H with ⟨Hc, %D, HD, HF, %R, HR, H⟩
@@ -124,7 +124,7 @@ theorem lwpPre_lift_pure_step_no_fork {W : LConf B GF Expr Val → iProp B GF} [
 
 /-- A pure step that forks no thread and grants nothing: the reduct continues at the hypotheses
 `g, g`. -/
-theorem glwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem glwp_lift_pure_step_no_fork [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [PureExecSI ς i] (E' : NSet Name)
     (hsafe : ∀ σ₁, Reducible (e₁, σ₁))
     (hstep : ∀ σ₁ es e₂ σ₂ efs, primStep (e₁, σ₁) es (e₂, σ₂, efs) → σ₂ = σ₁ ∧ efs = [])
@@ -139,7 +139,7 @@ theorem glwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr �
 
 /-- A pure deterministic step that forks no thread and grants nothing, for any family `W`. -/
 theorem lwpPre_lift_pure_det_step_no_fork {W : LConf B GF Expr Val → iProp B GF}
-    [Inhabited State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI ς i]
+    [Nonempty State] {ς : ThreadId → Expr → iProp B GF} [PureExecSI ς i]
     (E' : NSet Name) {e₂ : Expr} (hsafe : ∀ σ₁, Reducible (e₁, σ₁))
     (hdet : ∀ σ₁ es e₂' σ₂ efs, primStep (e₁, σ₁) es (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) (hkeep : KeepsCrashed i e₁)
@@ -164,7 +164,7 @@ theorem lwpPre_lift_pure_det_step_no_fork {W : LConf B GF Expr Val → iProp B G
 
 /-- A pure deterministic step that forks no thread and grants nothing: the reduct continues at
 the hypotheses `g, g`. -/
-theorem glwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem glwp_lift_pure_det_step_no_fork [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [PureExecSI ς i] (E' : NSet Name) {e₂ : Expr}
     (hsafe : ∀ σ₁, Reducible (e₁, σ₁))
     (hdet : ∀ σ₁ es e₂' σ₂ efs, primStep (e₁, σ₁) es (e₂', σ₂, efs) →
@@ -181,7 +181,7 @@ theorem glwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Exp
 
 /-- `n > 0` pure steps, each paid with one unit of fuel of the bill and with witness layers, and
 each giving back the witnesses' credits. -/
-theorem glwp_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem glwp_pure_step [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [PureExecSI ς i] (n : Nat) (hn : 0 < n) (E' : NSet Name) {φ : Prop}
     {e₂ : Expr} [hex : PureExec φ n e₁ e₂] (hφ : φ)
     (hkeep : ∀ e e' : Expr, PurePrimStep e e' → KeepsCrashed i e)
@@ -277,7 +277,7 @@ private theorem pure_step_simple_aux (D R : OblIds) (X : iProp B GF) (m : Nat) :
 
 /-- `n > 0` pure steps paid at once with `n` units of fuel of the bill: the paper's STEP-PURE
 and STEP-PURE-WIT in one. -/
-theorem glwp_pure_step_simple [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+theorem glwp_pure_step_simple [Nonempty State] {ς : ThreadId → Expr → iProp B GF}
     [PureExecSI ς i] (n : Nat) (hn : 0 < n) (D R : OblIds) {φ : Prop} {e₂ : Expr}
     [PureExec φ n e₁ e₂] (hφ : φ)
     (hkeep : ∀ e e' : Expr, PurePrimStep e e' → KeepsCrashed i e)

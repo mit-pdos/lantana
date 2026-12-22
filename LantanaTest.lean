@@ -8,6 +8,7 @@ public import LantanaTest.Algebra
 public import LantanaTest.Algebra.Measure
 public import LantanaTest.Lib.Libraries
 public import LantanaTest.Lib.GhostVarAt
+public import LantanaTest.Lib.MonoNatAt
 public import LantanaTest.Model.World
 public import LantanaTest.Model.Ghost.OSat
 public import LantanaTest.Model.Ghost.OWit

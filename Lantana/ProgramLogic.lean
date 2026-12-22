@@ -21,6 +21,7 @@ public import Lantana.ProgramLogic.GuaranteeRules
 public import Lantana.ProgramLogic.Temporal
 public import Lantana.ProgramLogic.RecordFits
 public import Lantana.ProgramLogic.ModelUpdate.Defs
+public import Lantana.ProgramLogic.ModelUpdate.Fits
 public import Lantana.ProgramLogic.ModelUpdate.Laws
 public import Lantana.ProgramLogic.Obligations.Forest
 public import Lantana.ProgramLogic.Obligations.Predicates

@@ -33,7 +33,7 @@ variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
 /-! ## One deterministic step, for any family of configurations -/
 
 /-- The masks stay at `E`, the fuel of one step is paid, and the reduct continues in `W`. -/
-example [Inhabited State] (W : LConf B GF Expr Val → iProp B GF)
+example [Nonempty State] (W : LConf B GF Expr Val → iProp B GF)
     (ς : ThreadId → Expr → iProp B GF) [PureExecSI ς i] {e₁ e₂ : Expr}
     (hsafe : ∀ σ₁, Reducible (e₁, σ₁))
     (hdet : ∀ σ₁ es e₂' σ₂ efs, primStep (e₁, σ₁) es (e₂', σ₂, efs) →
@@ -56,7 +56,7 @@ example [Inhabited State] (W : LConf B GF Expr Val → iProp B GF)
 
 /-! ## Two pure steps paid at once, each keeping the crashed threads and granting nothing -/
 
-example [Inhabited State] (ς : ThreadId → Expr → iProp B GF) [PureExecSI ς i] {e₁ e₂ : Expr}
+example [Nonempty State] (ς : ThreadId → Expr → iProp B GF) [PureExecSI ς i] {e₁ e₂ : Expr}
     [Language.PureExec True 2 e₁ e₂] (D R : OblIds)
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e)
     (hng : ∀ e e' : Expr, Language.PurePrimStep e e' → NeverGranted (Idx := Idx) i e) :

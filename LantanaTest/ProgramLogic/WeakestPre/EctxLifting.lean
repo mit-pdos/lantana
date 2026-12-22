@@ -39,7 +39,7 @@ example (K : Ectx) {e : Expr} :
   glwp_bind K
 
 /-- A pure deterministic base step, paid with one unit of fuel of the bill. -/
-example [Inhabited State] (ς : ThreadId → Expr → iProp B GF) [PureExecSI ς i] {e₁ e₂ : Expr}
+example [Nonempty State] (ς : ThreadId → Expr → iProp B GF) [PureExecSI ς i] {e₁ e₂ : Expr}
     (hkeep : KeepsCrashed i e₁) (hng : NeverGranted (Idx := Idx) i e₁)
     (hsafe : ∀ σ₁, BaseStep.Reducible (e₁, σ₁))
     (hdet : ∀ σ₁ es e₂' σ₂ efs, baseStep (e₁, σ₁) es (e₂', σ₂, efs) →

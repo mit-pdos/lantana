@@ -133,7 +133,7 @@ theorem fitsUnder_sysLwp (hb : Rank.zero < b) (hP : LProgramRank B GF Expr State
     (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     FitsUnder (.rank b) (sysLwp (.rank b) d n σ tp) :=
   fitsUnder_sysOf hb hP (fun _ _ tp =>
-    (Fits.exists fun _ => HasRank.fits_of_le (Rank.zero_le b)).sep <|
+    (Fits.exists fun _ => fits_of_rank_zero).sep <|
       Fits.exists fun _ => fits_pure_sep fun hΨ =>
         fits_threadsRun hb hP (fun j v => fitsUnder_rank_iff.1 (hΨ j v)) tp) n σ tp
 

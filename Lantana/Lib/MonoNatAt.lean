@@ -138,6 +138,12 @@ instance combineSepGives_monoNatAuthAt_monoNatLbAt :
       iprop(⌜✓ dq ∧ m ≤ n⌝) where
   combine_sep_gives := monoNatAt_auth_lb_valid.trans persistently_pure.2
 
+/-- `icombine` on a lower bound and the authority. -/
+instance combineSepGives_monoNatLbAt_monoNatAuthAt :
+    CombineSepGives (monoNatLbAt c m : iProp B GF) (monoNatAuthAt c dq n)
+      iprop(⌜✓ dq ∧ m ≤ n⌝) where
+  combine_sep_gives := sep_comm.1.trans <| monoNatAt_auth_lb_valid.trans persistently_pure.2
+
 /-- `monoNat_lb_get` at a component. -/
 theorem monoNatAt_lb_get : monoNatAuthAt c dq n ⊢ (monoNatLbAt c n : iProp B GF) :=
   ownOf_mono (MonoNat.ord ..)

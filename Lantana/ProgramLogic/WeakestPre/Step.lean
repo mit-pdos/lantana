@@ -150,7 +150,7 @@ theorem lwpStep_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {R : 
   refine (sep_mono_left ((lwp.mupdAt_mask_mono hE).trans (lwp.mupdAt_fill K))).trans <|
     lwp.mupdAt_frame_right.trans (lwp.mupdAt_mono ?_)
   refine sep_or_right.1.trans (or_mono ?_ ?_)
-  · exact lwpPre_bind K he hE hW fun j e Φ => hmono (j, ⊤, e, Φ)
+  · exact lwpPre_bind K he hE hW fun j ef => hmono (j, ⊤, ef, _)
   · exact J.call_bind K hE hW hmono
 
 /-- Weakening of one step: at a larger mask and through a masked model update from `Ψ` to `Φ` at

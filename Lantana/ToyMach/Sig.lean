@@ -24,8 +24,8 @@ the level's and the toy's at the bound, the decoder and the calls of the knowled
 of the level and of the toy applies to them as they are.
 
 ## Main statements
-`ToyMach.Core`, `ToyMach.Sig`, `Sig.level`, `Sig.theory`, `Sig.wpThreadAt`, `Sig.wpHartAt`,
-`Sig.wpHart`, `Sig.wpDevAt`, `Sig.wpDev`, `Sig.wpPower`, `Sig.lProgramRank`, `toySig` -/
+`ToyMach.Core`, `ToyMach.Sig`, `Sig.level`, `Sig.theory`, `Sig.wpHartAt`, `Sig.wpHart`,
+`Sig.wpDevAt`, `Sig.wpDev`, `Sig.wpPower`, `Sig.lProgramRank`, `toySig` -/
 
 @[expose] public noncomputable section
 
@@ -174,13 +174,9 @@ theorem lProgramRank : LProgramRank S.Base S.GF Expr State Event Val (Rank.succ 
 /-! ## The toy's judgments at a knowledge
 
 Each is the toy's judgment of `Lantana/ToyMach/BaseLemmas.lean` at the bound of the signature,
-the decoder of the knowledge `G` and the calls of `G`. -/
-
-/-- Thread `i` at `e` in era `g`, at the knowledge `G`. -/
-abbrev wpThreadAt (G : S.Know) (γs : EraNames) (g : Nat) (own : Idx → Prop) (i : ThreadId)
-    (c : Idx → Nat) (D : OblIds) (e : Expr) (rh : LConf S.Base S.GF Expr Val → S.iProp := noHyp)
-    (gh : LConf S.Base S.GF Expr Val → S.iProp := noHyp) : S.iProp :=
-  ToyMach.wpThreadAt S.bound (S.level.dec G) (S.callsAt G) γs g own i c D e rh gh
+the decoder of the knowledge `G` and the calls of `G`: of a hart, of the device and of the power
+thread, the three kinds of thread of the toy. A law of every thread is stated on the toy's
+`wpThreadAt` and applies to them as they are. -/
 
 /-- Hart `h` of era `g` at thread `i`, at the knowledge `G`. -/
 abbrev wpHartAt (G : S.Know) (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
