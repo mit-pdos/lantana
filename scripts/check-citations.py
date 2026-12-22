@@ -3,37 +3,40 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 """Check the paths, names and sections that `README.md`, the documents and the comments cite.
 
-The documents are the Markdown files of `docs/` but the records (`docs/history/`) and the
-documents of the package `no-step-index/` (PACKAGE_DOCS and `docs/total-correctness-calls/`),
-which its own check reads. The comments are those of the Lean files of `Lantana/`,
+The documents are the Markdown files of `docs/` but the records (`docs/history/`) and the files
+and directories of `docs/` that are not Lantana's (NOT_READ): the documents of the package
+`no-step-index/`, which describe the package and some of which its own check reads, and those
+whose name contains `cris`. The comments are those of the Lean files of `Lantana/`,
 `LantanaTest/`, `scripts/` and the two root modules.
 
 (a) Paths, in `README.md`, the documents and the comments. A path that starts with `Lantana/`,
     `LantanaTest/`, `docs/`, `scripts/` or `no-step-index/`, anywhere, names a file or a
     directory from the repository root; a backquoted path with an extension that starts
-    otherwise (`Ranks/AtWorld.lean`) names one from the root, from one of BASES or from the
+    otherwise (`HeapLang/Lib/Flag.lean`) names one from the root, from one of BASES or from the
     source root of a dependency, or is the end of a path of the tree; a backquoted file name
-    (`Floor.lean`) is the name of a file of the tree. A path may name several files with braces
-    (`Trace/Adequacy/{Step,Alloc}.lean`) or a glob (`Ghost/Lib/*.lean`), and `REV:path` names a
-    file of the commit REV. A URL is not read.
+    (`Flag.lean`) is the name of a file of the tree. A path may name several files with braces
+    (`ProgramLogic/Adequacy/{Step,Safety}.lean`) or a glob (`Model/Ghost/*.lean`), and
+    `REV:path` names a file of the commit REV. A URL is not read, nor a path whose first
+    component is a word in capitals, which stands for a directory (`OUTDIR/defs.txt`).
 (b) Names, in `README.md` and the documents. A backquoted span that is an identifier, or that
     starts with one followed by arguments (`HasRank P r`, `Obl.*`), cites that identifier when it
     contains `_` or `.` or both a lowercase and an uppercase letter; one-word spans in one case
     (`inv`, `GF`, `LEAN_NUM_THREADS`) are not read, nor a projection of a one-letter variable
     (`x.1`, `C.iface`), a hypothesis (`hX`), a placeholder (`Foo`, `isFoo`), a fragment (`_gen`),
     a file name, or a cell of a table column headed by another development or by the tree before
-    a change (FOREIGN_COLUMNS: the paper, Rocq, `Before`). The identifier names a declaration, a
-    namespace or a module when its components are the last ones of such a name, or it is a syntax
-    keyword (a tactic, a notation) or a sort.
+    a change (FOREIGN_COLUMNS: the paper and its rules, Rocq, `Before`). The identifier names a
+    declaration, a namespace or a module when its components are the last ones of such a name, or
+    it is a syntax keyword (a tactic, a notation) or a sort.
     The names are those of the built tree: the declarations of `Lantana`, its tests and
     Iris-Lean (`scripts/naming/Dump.lean`, as `scripts/naming/lint.sh` runs it), those of
     `import NoStepIndex` with the core and the standard library
     (`no-step-index/scripts/AllNames.lean`), the modules of the tree, and, read off the sources
-    of the tree, of its dependencies and of Lean, their declarations, modules and the keywords
-    of their `syntax`, `macro`, `elab` and `notation` commands. `scripts/citations-allow.txt`
-    lists the words that are no names, each with its reason: a word, or `X.` for every name
-    whose first component is the variable `X`, optionally after `docs/file.md:` for one
-    document. With `--comments`, the names in the comments of the Lean files are checked too.
+    of the tree (with `scripts/`), of its dependencies and of Lean, their declarations, modules
+    and the keywords of their `syntax`, `macro`, `elab` and `notation` commands.
+    `scripts/citations-allow.txt` lists the words that are no names, each with its reason: a
+    word, or `X.` for every name whose first component is the variable `X`, optionally after the
+    path of a file (`docs/file.md: `, `Lantana/File.lean: `) for that file only. With
+    `--comments`, the names in the comments of the Lean files are checked too.
 (c) Sections, in all three. `docs/X.md, §N` (also `` `docs/X.md`, §N and §M ``) names a section
     of X: a heading whose number is N (`## 3. …`, `### 3.1 …`).
 
@@ -44,6 +47,7 @@ Usage, from the repository root on a built tree:
   python3 scripts/check-citations.py [--comments] [FILE ...]
 where the FILEs, if given, are the Markdown or Lean files to read instead of all of them.
 """
+import fnmatch
 import pathlib
 import re
 import subprocess
@@ -51,8 +55,10 @@ import sys
 from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PACKAGE_DOCS = ("two-foundations.md", "consistent-knowledge.md", "no-step-index-review-guide.md",
-                "total-correctness-calls.md")
+# The files and directories of `docs/` that are not Lantana's, by their names there: the
+# package's documents, and those whose name contains `cris`.
+NOT_READ = ("two-foundations.md", "consistent-knowledge.md", "no-step-index-*",
+            "total-correctness-calls*", "pred-carrier-experiment*", "*cris*")
 PREFIXES = ("Lantana/", "LantanaTest/", "docs/", "scripts/", "no-step-index/")
 BASES = ("Lantana", "LantanaTest", "no-step-index", "no-step-index/NoStepIndex", "docs", "scripts")
 TREE = ("Lantana", "LantanaTest", "no-step-index", "docs", "scripts")
@@ -66,7 +72,8 @@ NOT_CITATION = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|txt)$|^[^\W\d_]'?_[^\
                           r"|^[^\W\d_][\d']*\.|^_|^h[A-Z][\w']*$|[Ff]oo|^[A-Z][A-Z\d_]*$")
 # The header cells of the table columns that hold the names of another development, or of the
 # tree before a change.
-FOREIGN_COLUMNS = re.compile(r"^(?:paper|rocq|rocq name|iris|in the paper|in rocq|before)$", re.I)
+FOREIGN_COLUMNS = re.compile(
+    r"^(?:paper|paper rule|rocq|rocq name|iris|in the paper|in rocq|before)$", re.I)
 SORTS = {"Prop", "Type", "Sort"}
 PATH = re.compile(r"(?<![\w/.\-:])((?:" + "|".join(re.escape(p) for p in PREFIXES)
                   + r")(?:[\w.\-*]|/|\{[\w.,\-]*\})*)")
@@ -74,6 +81,8 @@ AT_REV = re.compile(r"([0-9a-f]{7,40}[\^~\d]*):((?:[\w.\-]+/)*[\w.\-]+)")
 REL_PATH = re.compile(r"(?:[\w.\-*]+|\{[\w.,\-]*\})(?:/(?:[\w.\-*]+|\{[\w.,\-]*\}))+")
 FILE_EXT = re.compile(r"\.(?:lean|md|py|sh|toml|txt)$")
 FILE_NAME = re.compile(r"[\w.\-]+\.(?:lean|md|py|sh|toml)")
+# A path that starts with a word in capitals, which stands for a directory (`OUTDIR/…`).
+PLACEHOLDER_DIR = re.compile(r"[A-Z][A-Z\d_]*/")
 SECTION = re.compile(r"docs/((?:[\w\-]+/)*[\w\-]+\.md)`?(?:\]\([^)]*\))?,?\s*"
                      r"((?:§\d+(?:\.\d+)*(?:\s*(?:,|and|to|–|-)\s*)?)+)")
 HEADING_NUMBER = re.compile(r"^#{2,6}\s+(\d+(?:\.\d+)*)\.?\s", re.M)
@@ -84,7 +93,7 @@ ATOM = re.compile(r"\"\s*([^\W\d][\w'!?]*)")
 DECL = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|nonrec|scoped"
     r"|public|meta)\s+)*(?:def|theorem|lemma|abbrev|instance|class(?:\s+inductive)?|structure"
-    r"|inductive|opaque|axiom|alias)\s+([^\s:({\[⦃]+)")
+    r"|inductive|opaque|axiom|alias)\s+(?:\(priority\s*:=[^)]*\)\s+)?([^\s:({\[⦃]+)")
 NAMESPACE = re.compile(r"^\s*namespace\s+(\S+)")
 SECTION_CMD = re.compile(r"^\s*(?:public\s+|noncomputable\s+|@\[[^\]]*\]\s*)*section\b")
 END = re.compile(r"^\s*end\b")
@@ -197,7 +206,7 @@ def check_paths(path, tree):
                 yield line_of(start, body, m.start()), "path", p
         for m in spans(body):
             s = m.group(1).strip().removeprefix("./")
-            if "://" in s or s.startswith(PREFIXES):
+            if "://" in s or s.startswith(PREFIXES) or PLACEHOLDER_DIR.match(s):
                 continue
             if AT_REV.fullmatch(s):
                 if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", s],
@@ -364,11 +373,11 @@ def allow_list():
 
 def documents():
     out = [pathlib.Path("README.md")]
-    for f in sorted((ROOT / "docs").rglob("*.md")):
-        rel = f.relative_to(ROOT)
-        if rel.parts[1] in ("history", "total-correctness-calls") or rel.name in PACKAGE_DOCS:
+    for top in sorted((ROOT / "docs").iterdir()):
+        if top.name == "history" or any(fnmatch.fnmatch(top.name, p) for p in NOT_READ):
             continue
-        out.append(rel)
+        files = sorted(top.rglob("*.md")) if top.is_dir() else [top] if top.suffix == ".md" else []
+        out += [f.relative_to(ROOT) for f in files]
     return out
 
 
@@ -395,7 +404,7 @@ def main():
         wanted = {s.lstrip(".").removeprefix("_root_.").split(".")[-1] for _, _, s in cited}
         sysroot = subprocess.run(["lean", "--print-prefix"], cwd=ROOT, capture_output=True,
                                  text=True).stdout.strip()
-        roots = [ROOT / "Lantana", ROOT / "LantanaTest", ROOT / "no-step-index",
+        roots = [ROOT / "Lantana", ROOT / "LantanaTest", ROOT / "no-step-index", ROOT / "scripts",
                  pathlib.Path(sysroot) / "src" / "lean"] + tree.deps
         known = known_suffixes(environment() | sources(roots), wanted) | SORTS
         allowed = allow_list()
