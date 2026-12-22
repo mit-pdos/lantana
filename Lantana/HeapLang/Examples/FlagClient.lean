@@ -28,6 +28,7 @@ thread.
 namespace Lantana.HeapLang.Examples.FlagClient
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
+open Lantana.HeapLang.Flag (v1)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
 
@@ -44,9 +45,6 @@ def reader : Val := hl_val(λ _, let v := v(&Flag.wait) #xLoc; v)
 
 /-- The unit value, which the writer returns. -/
 abbrev vUnit : Val := hl_val(#())
-
-/-- The value `1`, which the reader returns. -/
-abbrev v1 : Val := hl_val(#1)
 
 /-- The namespace of the threads' commitments to return. -/
 abbrev returnN : Namespace := nroot.@"return"

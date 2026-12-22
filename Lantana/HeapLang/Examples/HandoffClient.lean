@@ -30,7 +30,7 @@ guarantee on the runs, `gMain_of_isBehavior`.
 namespace Lantana.HeapLang.Examples.HandoffClient
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
-open Lantana.HeapLang.Flag (isFlagTr)
+open Lantana.HeapLang.Flag (isFlagTr v1)
 open Lantana.HeapLang.Handoff (isHandoff handoffInvTrSpec handoffTr vNone)
 open Lantana.HeapLang.Task (knownRuns isTask)
 open Ordinals (Ordinal)
@@ -48,9 +48,6 @@ def main : Val :=
     v(&Handoff.send) b v(&Flag.set) x;
     let r := v(&Flag.wait) x;
     r)
-
-/-- The value `1`, which `main` returns. -/
-abbrev v1 : Val := hl_val(#1)
 
 /-- The namespace of the main thread's commitment to return. -/
 abbrev returnN : Namespace := nroot.@"return"

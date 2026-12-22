@@ -25,7 +25,8 @@ scheduling and the coin's strong fairness, the client satisfies `FlagClient.rCli
 namespace Lantana.HeapLang.Examples.Coin
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
-open Lantana.HeapLang.Examples.FlagClient (xLoc reader vUnit v1 returnN clientRes clientPost
+open Lantana.HeapLang.Flag (v1)
+open Lantana.HeapLang.Examples.FlagClient (xLoc reader vUnit returnN clientRes clientPost
   rClient gClient σ0)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure

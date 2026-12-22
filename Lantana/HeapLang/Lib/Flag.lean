@@ -46,6 +46,9 @@ def set : Val := hl_val(λ x, x ← #1)
 /-- `rec wait x := if !x ≠ 1 then wait x else 1`. -/
 def wait : Val := hl_val(rec wait x := if ~(!x = #1) then wait x else #1)
 
+/-- The value of a set flag, which `wait` returns. -/
+abbrev v1 : Val := hl_val(#1)
+
 /-- The root namespace of the flag. -/
 abbrev flagN : Namespace := nroot.@"flag"
 

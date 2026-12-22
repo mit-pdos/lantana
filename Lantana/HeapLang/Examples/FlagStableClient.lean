@@ -22,7 +22,8 @@ stable flag's `FlagStable.isFlagTr xLoc`, and once the flag is `1` it stays `1`
 
 namespace Lantana.HeapLang.Examples.FlagStableClient
 open Lantana Lantana.HeapLang
-open Lantana.HeapLang.Examples.FlagClient (xLoc vUnit v1 ClientVal tp0 σ0 gClient)
+open Lantana.HeapLang.Flag (v1)
+open Lantana.HeapLang.Examples.FlagClient (xLoc vUnit ClientVal tp0 σ0 gClient)
 open scoped Lantana.TrProp
 
 /-- The flag is `0` until it is `1` forever, or `1` forever; it is `0` until it is `1` forever;

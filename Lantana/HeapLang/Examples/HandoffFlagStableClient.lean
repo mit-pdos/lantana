@@ -22,7 +22,8 @@ flag's `FlagStable.isFlagTr x` for some `x`; once that flag is `1`, it stays `1`
 
 namespace Lantana.HeapLang.Examples.HandoffFlagStableClient
 open Lantana Lantana.HeapLang
-open Lantana.HeapLang.Examples.HandoffClient (v1 gMain rHandoff tp0 σ0)
+open Lantana.HeapLang.Flag (v1)
+open Lantana.HeapLang.Examples.HandoffClient (gMain rHandoff tp0 σ0)
 open scoped Lantana.TrProp
 
 /-! ## The runs -/
