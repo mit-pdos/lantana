@@ -14,12 +14,12 @@ public import NoStepIndex.ProofMode.Invariants
 
 /-! # The ghost libraries and the masked update at Lantana's universes
 
-The libraries of `Lantana/Lib/` in a base that is their product, with components in `Type`,
-`Type 1` (layers) and `Type 2` (fuel): instance search finds each component and gives every
-proposition the least rank, so that an invariant stores it with no side condition; one small
-example per library. Then, at any base in `Type 2`: invariants opened with `iinv`, an invariant
-that stores an invariant, big operators, pure facts read under updates, soundness, the laws of
-`Lantana/Upstream/FUpd.lean`, and which names of laws resolve outside `namespace NoStepIndex`. -/
+The libraries of `Lantana/Lib/` in a base that is their product, with components in `Type`, `Type 1`
+(layers) and `Type 2` (fuel): instance search finds each component and gives every proposition the
+least rank, so that an invariant stores it with no side condition; small examples of each library.
+Then, at any base in `Type 2`: invariants opened with `iinv`, an invariant that stores an invariant,
+big operators, pure facts read under updates, soundness, the laws of `Lantana/Upstream/FUpd.lean`,
+and which names of laws resolve outside `namespace NoStepIndex`. -/
 
 @[expose] public noncomputable section
 
@@ -67,6 +67,11 @@ theorem tokens_distinct : ⊢ (|==> ∃ t t', ⌜t ≠ t'⌝ ∗ token t ∗ tok
   ipureintro
   exact fun e => ht' (by simp [e])
 
+/-- A token owned twice gives `False`. -/
+example (γ : GName) : (token γ ∗ token γ : iProp Base GF) ⊢ False := by
+  iintro ⟨H₁, H₂⟩
+  iapply token_exclusive γ $$ [$H₁ $H₂]
+
 /-! ## A flag set once, with the halves of a ghost variable -/
 
 /-- The flag `γ` with the token `t`: unset, or set with the token given up. -/
@@ -108,6 +113,22 @@ example (γ : GName) (a b : Bool) :
   icases ghostVar_combine_halves $$ [$H1 $H2] with ⟨H, -⟩
   iapply ghostVar_full_false $$ [$H3 $H]
 
+/-- Two fractions of a variable agree. -/
+example (γ : GName) (a b : Bool) (q₁ q₂ : Qp) :
+    (γ ↪VAR{.own q₁} a) ∗ (γ ↪VAR{.own q₂} b) ⊢ (⌜a = b⌝ : iProp Base GF) := by
+  iintro ⟨H₁, H₂⟩
+  icases ghostVar_combine $$ [$H₁ $H₂] with ⟨-, %h⟩
+  ipureintro
+  exact h
+
+/-- The two halves of a variable update together. -/
+example (γ : GName) (a b : Bool) :
+    (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} b) ⊢
+      (iprop(|==> ((γ ↪VAR{.own (1 : Qp).half} true) ∗ (γ ↪VAR{.own (1 : Qp).half} true))) :
+        iProp Base GF) := by
+  iintro ⟨H₁, H₂⟩
+  iapply ghostVar_update_2 true (Qp.half_add_half 1) $$ [$H₁ $H₂]
+
 /-! ## A ghost map of layers -/
 
 theorem ghostMap_lookup_update (γ : GName) (m : NatMap Layer) (k : Nat) (v w : Layer) :
@@ -129,6 +150,12 @@ example (γ : GName) (k : Nat) (v : Layer) :
   icases ghostMapElem_halves $$ H with ⟨H1, H2⟩
   icases ghostMapElem_combine_halves $$ [$H1 $H2] with ⟨H, -⟩
   iexact H
+
+/-- Two fractions of the authority agree on the map. -/
+example (γ : GName) (m₁ m₂ : NatMap Layer) (q₁ q₂ : Qp) :
+    (γ ↪●MAP{.own q₁} m₁) ∗ (γ ↪●MAP{.own q₂} m₂) ⊢ (⌜m₁ = m₂⌝ : iProp Base GF) := by
+  iintro ⟨H₁, H₂⟩
+  iapply ghostMapAuth_agree $$ [$H₁ $H₂]
 
 /-! ## A monotone counter -/
 
@@ -171,6 +198,13 @@ theorem pointsTo_halves (l v v' : Nat) :
   ipureintro
   rfl
 
+/-- A points-to made persistent gives back a fraction of itself. -/
+example (l v : Nat) :
+    pointsTo l (.own 1) v ⊢ (|==> ∃ q, pointsTo l (.own q) v : iProp Base GF) := by
+  iintro H
+  imod pointsTo_persist $$ H with H
+  iapply pointsTo_unpersist $$ H
+
 /-! ## A monotone list of fuel -/
 
 /-- A list grows by an element, which the index of the old length then reads. -/
@@ -207,6 +241,12 @@ example (γ : GName) (n m : Int) :
   icases monoZ_auth_lb_valid $$ [$Hauth $Hlb] with %⟨-, h⟩
   ipureintro
   exact h
+
+/-- The authority gives its lower bound, which weakens to a smaller non-negative bound. -/
+example (γ : GName) (n : Int) (h : 1 ≤ n) : (γ ↪●MZ n) ⊢ (γ ↪◯MZ 1 : iProp Base GF) := by
+  iintro H
+  ihave Hlb := monoZ_lb_get $$ H
+  iapply monoZ_lb_le h (by omega) $$ Hlb
 
 /-! ## A lock level -/
 

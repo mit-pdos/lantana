@@ -13,10 +13,11 @@ public import NoStepIndex.ProofMode.Codes
 
 /-! # Tests of the invariants, saved propositions and stored updates of a signature
 
-At a variable signature: a cell `l` that holds a natural number, in an invariant, allocated and
-opened by `iinv` around a load (the heap step is the law `glwp_load`, applied after `lwp_bind`,
-then the pure steps by `lwp_pure`); saved propositions allocated, written and agreeing; a stored
-update that allocates the invariant of the cell, known and run. At `heapSig`, the same closed. -/
+At a variable signature: a cell `l` that holds a natural number, in an invariant, allocated (also
+open, then closed) and opened by `iinv` around a load (the heap step is the law `glwp_load`, applied
+after `lwp_bind`, then the pure steps by `lwp_pure`); saved propositions allocated, written and
+agreeing; a stored update that allocates the invariant of the cell, known and run. At `heapSig`, the
+same closed. -/
 
 @[expose] public noncomputable section
 
@@ -46,6 +47,17 @@ theorem cell_alloc (G : S.Know) (E : NSet Name) (l : Loc) :
   iapply Sig.inv_alloc cellN (cell l)
   iexists 0
   iexact Hl
+
+/-- The invariant allocated open, then closed by the cell holding `0`. -/
+example (G : S.Know) (l : Loc) :
+    l ↦ hl_val(#0) ⊢ S.fupdAt G ⊤ ⊤ (S.inv cellN (cell l)) := by
+  iintro Hl
+  imod Sig.inv_alloc_open (G := G) (E := ⊤) cellN (cell l) with ⟨#I, Hclose⟩
+  imod Hclose $$ [Hl] with -
+  · iexists 0
+    iexact Hl
+  imodintro
+  iexact I
 
 /-- The invariant opens to the cell, at every knowledge. -/
 example (G : S.Know) (l : Loc) :

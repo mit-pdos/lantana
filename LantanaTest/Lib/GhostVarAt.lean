@@ -8,8 +8,9 @@ public import Lantana.Lib.GhostVarAt
 
 /-! # Tests of the ghost variables at a component
 
-The whole of a variable splits in halves by the proof mode's instances of fractions, and two
-halves update together and then agree. See `Lantana/Lib/GhostVarAt.lean`. -/
+The whole of a variable splits in halves by the proof mode's instances of fractions, two halves
+update together and then agree, and two fractions that make the whole update together. See
+`Lantana/Lib/GhostVarAt.lean`. -/
 
 namespace LantanaTest.Lib.GhostVarAt
 
@@ -39,6 +40,13 @@ example (c : Component (Option (GhostVarR Nat)) B) (a₁ a₂ b : Nat) :
     exact h
   iapply ghostVarAt_op.2
   iframe H₁ H₂
+
+/-- Two fractions that make the whole update together. -/
+example (c : Component (Option (GhostVarR Nat)) B) (a₁ a₂ b : Nat) :
+    (ghostVarAt c (.own (1 : Qp).half) a₁ ∗ ghostVarAt c (.own (1 : Qp).half) a₂ : iProp B GF) ⊢
+      |==> (ghostVarAt c (.own (1 : Qp).half) b ∗ ghostVarAt c (.own (1 : Qp).half) b) := by
+  iintro ⟨H₁, H₂⟩
+  iapply ghostVarAt_update_2 b (Qp.half_add_half 1) $$ [$H₁ $H₂]
 
 end GhostVarAt
 

@@ -8,6 +8,7 @@ public import LantanaTest.Algebra
 public import LantanaTest.Algebra.Measure
 public import LantanaTest.Lib.Libraries
 public import LantanaTest.Lib.GhostVarAt
+public import LantanaTest.Lib.GhostMapAt
 public import LantanaTest.Lib.MonoNatAt
 public import LantanaTest.Model.World
 public import LantanaTest.Model.Ghost.OSat
@@ -39,6 +40,7 @@ public import LantanaTest.ProgramLogic.RecordFits
 public import LantanaTest.ProgramLogic.ModelUpdate
 public import LantanaTest.ProgramLogic.Obligations.Forest
 public import LantanaTest.ProgramLogic.Obligations.ForestRules
+public import LantanaTest.ProgramLogic.Obligations.Predicates
 public import LantanaTest.ProgramLogic.WeakestPre.Lang
 public import LantanaTest.ProgramLogic.WeakestPre.WeakestPre
 public import LantanaTest.ProgramLogic.WeakestPre.Rules
