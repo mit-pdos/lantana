@@ -759,7 +759,8 @@ by induction on `k`, each step being one `run_step`: the step gives that no thre
 updates of all positions combine into one (`fupd_pure_forall`), and soundness gives
 `safetyIris j Φ`.  `plwp_adequacy_safety` starts the run as temporal adequacy does, with the
 registry state as the interpretation of the temporal layer, initialized from the empty registry
-(`historyTInterp_init`); it eliminates no record, so it needs no fitting.
+(`historyTInterp_init`); it reads no record, so it holds under every bound and nothing needs to
+fit.
 `plwp_adequacy_temporal_safety` uses the resource that guarantees `G` only for the judgments it
 gives.
 
