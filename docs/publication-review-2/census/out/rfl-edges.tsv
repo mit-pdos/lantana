@@ -1,0 +1,11 @@
+used	user	module	line	text
+NoStepIndex.Tests.Model.Foundations.StoredUpdate.cellInterp_cell	NoStepIndex.Tests.Model.Foundations.StoredUpdate.cellInterp_self	NoStepIndex.Tests.Model.Foundations.StoredUpdate	72	simp [cellInterp_cell]
+NoStepIndex.WithNative.extend_inr	NoStepIndex.Tests.Model.Ghost.Worlds.ex_Worlds_L150	NoStepIndex.Tests.Model.Ghost.Worlds	156	· simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
+NoStepIndex.WithNative.extend_inr	NoStepIndex.Tests.Model.Ghost.Worlds.ex_Worlds_L174	NoStepIndex.Tests.Model.Ghost.Worlds	184	· simp only [WithNative.extend_inr, savedInterp]; iexact Hs
+NoStepIndex.World.op_snd	NoStepIndex.Component.point	NoStepIndex.Model.Ghost.In	37	h (z.2 r) (by simpa only [World.op_snd, World.point_snd_self] using hz.2 r)
+NoStepIndex.bindClo_eq	NoStepIndex.linkMap_wpClo	NoStepIndex.Extensions.ProgramLogic.WeakestPre.Link	115	simp only [wpClo_eq, bindClo_eq, weakenClo_eq, fupdClo_eq]
+NoStepIndex.bindClo_eq	NoStepIndex.wpClo_sep_persistent	NoStepIndex.ProgramLogic.WeakestPre.Simulation	141	· simp only [bindClo_eq]
+NoStepIndex.fupdClo_eq	NoStepIndex.linkMap_wpClo	NoStepIndex.Extensions.ProgramLogic.WeakestPre.Link	115	simp only [wpClo_eq, bindClo_eq, weakenClo_eq, fupdClo_eq]
+NoStepIndex.weakenClo_eq	NoStepIndex.linkMap_wpClo	NoStepIndex.Extensions.ProgramLogic.WeakestPre.Link	115	simp only [wpClo_eq, bindClo_eq, weakenClo_eq, fupdClo_eq]
+NoStepIndex.weakenClo_eq	NoStepIndex.wpClo_sep_persistent	NoStepIndex.ProgramLogic.WeakestPre.Simulation	147	· simp only [weakenClo_eq]
+NoStepIndex.wpClo_eq	NoStepIndex.linkMap_wpClo	NoStepIndex.Extensions.ProgramLogic.WeakestPre.Link	115	simp only [wpClo_eq, bindClo_eq, weakenClo_eq, fupdClo_eq]

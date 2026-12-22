@@ -1,0 +1,154 @@
+
+== 1. build
+Build completed successfully (464 jobs).
+
+== 2. layering
+the layers: each directory, its foundation, its modules, the directories it imports
+Prelude:                    common      1 module
+Model/Order:                common      2 modules
+Model/Logic:                common      3 modules  <- Prelude
+Model/Tower:                ranks       5 modules  <- Model/Logic, Model/Order
+Model/Ghost:                ranks       5 modules  <- Model/Tower
+Model/Inv:                  ranks      10 modules  <- Model/Ghost, Model/Logic, Model/Tower, Prelude
+Model/Knowledge:            knowledge   4 modules  <- Model/Order
+Model/Combined:             combined    1 module  <- Model/Ghost, Model/Knowledge, Model/Tower
+Model/Formula:              combined   10 modules  <- Model/Combined, Model/Inv, Model/Knowledge
+IProp:                      any         1 module  <- Model/Inv
+ProgramLogic/WeakestPre:    any        10 modules  <- IProp, Model/Inv, Model/Order, Model/Tower
+ProgramLogic/Knowledge:     any         4 modules  <- Model/Combined, Model/Knowledge, Model/Order, ProgramLogic/WeakestPre
+ProgramLogic/Formula:       any         4 modules  <- Model/Formula, ProgramLogic/Knowledge
+ProofMode:                  any         5 modules  <- Model/Formula, Model/Inv, Prelude, ProgramLogic/WeakestPre
+Extensions/Model/Knowledge: knowledge   4 modules  <- Model/Knowledge
+Extensions/Model/Tower:     ranks       1 module  <- Model/Tower
+Extensions/Model/Formula:   combined    2 modules  <- Extensions/Model/Knowledge, Model/Formula, Model/Inv
+Extensions/ProgramLogic/WeakestPre: any         1 module  <- ProgramLogic/WeakestPre
+Extensions/ProgramLogic/Knowledge: any         1 module  <- Extensions/Model/Knowledge, ProgramLogic/Knowledge
+Extensions/ProgramLogic/Formula: any         2 modules  <- Extensions/Model/Formula, ProgramLogic/Formula
+Lib:                        any         4 modules  <- IProp, Model/Ghost
+Lib/Heap:                   any         1 module  <- IProp, Model/Ghost
+HeapLang:                   any        35 modules  <- Lib, Lib/Heap, Model/Formula, Model/Ghost, ProgramLogic/Formula, ProgramLogic/WeakestPre, ProofMode
+Examples/TaskQueue:         any         2 modules  <- HeapLang
+Examples:                   any        17 modules  <- HeapLang
+Tests/Model:                any        19 modules  <- Extensions/Model/Formula, Extensions/Model/Knowledge, Lib, Lib/Heap, Model/Combined, Model/Formula, Model/Ghost, Model/Inv, Model/Knowledge, Model/Tower, ProofMode
+Tests/ProgramLogic:         any        26 modules  <- Extensions/Model/Formula, Extensions/Model/Tower, Extensions/ProgramLogic/Formula, Extensions/ProgramLogic/Knowledge, Extensions/ProgramLogic/WeakestPre, HeapLang, Lib, Lib/Heap, Limits/Model, Model/Formula, Model/Ghost, Model/Inv, ProgramLogic/Formula, ProgramLogic/Knowledge, ProgramLogic/WeakestPre, Tests/Model
+Tests/HeapLang:             any         2 modules  <- HeapLang
+Tests/Interface:            any        12 modules  <- Examples, HeapLang, Tests/Model, Tests/ProgramLogic
+Limits/Model:               any         6 modules  <- Extensions/Model/Tower, Model/Formula, Model/Inv, Model/Logic, Tests/Model
+Limits/ProgramLogic:        any         5 modules  <- HeapLang, ProgramLogic/Knowledge, Tests/ProgramLogic
+the root files (R7): NoStepIndex.Core imports the 116 modules of the core, NoStepIndex imports NoStepIndex.Core and the 89 modules of the examples, the tests and the limits
+the form of a module (R8): checked in the 207 files
+the critical path (R9): 59 modules, each reached by the interface
+the foundations that the modules of each directory with a foundation use (R6):
+Prelude:                    1 common
+Model/Order:                2 common
+Model/Logic:                3 common
+Model/Tower:                5 ranks
+Model/Ghost:                5 ranks
+Model/Inv:                  10 ranks
+Model/Knowledge:            4 knowledge
+Model/Combined:             1 combined
+Model/Formula:              10 combined
+Extensions/Model/Knowledge: 1 common, 3 knowledge
+Extensions/Model/Tower:     1 ranks
+Extensions/Model/Formula:   2 combined
+the modules of Tests/Model/Foundations/, each with its own foundation (R6):
+Tests/Model/Foundations:    1 ranks, 1 knowledge, 1 combined
+layering: ok
+
+== 3. citations
+in the comments of the package:
+citations: 0 not found
+in README.md and the five documents:
+citations: 0 not found
+
+== 4. review guide
+review guide: 206 files, 37107 lines; the critical path 59 files, 11377 lines; ok
+
+== 5. lint
+-- Found 13 errors in 3864 declarations (plus 2077 automatically generated ones) in NoStepIndex with 7 linters
+/- The `unusedArguments` linter reports:
+UNUSED ARGUMENTS.
+This linter can be disabled with `@[nolint unusedArguments]`. -/
+-- NoStepIndex.HeapLang.Lib.RwSpinLock
+#check @NoStepIndex.HeapLang.RwSpinLock.isRwLock /- 1 unused argument:
+  argument 7: [∀ (q : Iris.Qp), NoStepIndex.Formula.Code.Means (Φ q) (P q)] -/
+-- NoStepIndex.HeapLang.Sig.Standard
+#check @NoStepIndex.heapSig /- 2 unused arguments:
+  argument 10: [NoStepIndex.Formula.AlgebrasFor extNodes (NoStepIndex.Sig.nodesOf extNodes)
+   (NoStepIndex.Sig.asksOf extAsks) (NoStepIndex.Sig.BaseOf ExtRes) (NoStepIndex.Sig.GFOf extNodes extAsks ExtGF) rank
+   extAlgebras]
+  argument 12: [NoStepIndex.Formula.ValiditiesFor extAsks
+   (NoStepIndex.Sig.levelOf ExtRes ExtGF extNodes extAsks rank extAlgebras) extValidities] -/
+-- NoStepIndex.Model.Formula.Sum
+#check @NoStepIndex.Formula.AlgebrasFor.single /- 1 unused argument:
+  argument 12: [NoStepIndex.Formula.AlgebraFor F S A B GF r alg] -/
+#check @NoStepIndex.Formula.AlgebrasFor.sum /- 2 unused arguments:
+  argument 14: [NoStepIndex.Formula.AlgebrasFor P₁ S A B GF r algs₁]
+  argument 15: [NoStepIndex.Formula.AlgebrasFor P₂ S A B GF r algs₂] -/
+#check @NoStepIndex.Formula.ValiditiesFor.single /- 1 unused argument:
+  argument 13: [NoStepIndex.Formula.ValidityFor F L V] -/
+#check @NoStepIndex.Formula.ValiditiesFor.sum /- 2 unused arguments:
+  argument 15: [NoStepIndex.Formula.ValiditiesFor P₁ L vals₁]
+  argument 16: [NoStepIndex.Formula.ValiditiesFor P₂ L vals₂] -/
+#check @NoStepIndex.Formula.Level.declared /- 1 unused argument:
+  argument 11: [NoStepIndex.Formula.AlgebrasFor S S A B GF r algs] -/
+#check @NoStepIndex.Formula.Theory.declared /- 1 unused argument:
+  argument 12: [NoStepIndex.Formula.ValiditiesFor A L vals] -/
+-- NoStepIndex.Model.Inv.Invariants
+#check @NoStepIndex.invP /- 1 unused argument:
+  argument 13: [NoStepIndex.HasRank P r] -/
+-- NoStepIndex.ProgramLogic.Formula.Calls
+#check @NoStepIndex.Formula.Theory.wpAt /- 1 unused argument:
+  argument 19: [NoStepIndex.Formula.Calls T J] -/
+#check @NoStepIndex.Formula.Theory.knownRuns /- 1 unused argument:
+  argument 19: [NoStepIndex.Formula.Calls T J] -/
+-- NoStepIndex.Tests.Model.Ghost.Saved
+#check @NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth /- 1 unused argument:
+  argument 5: [NoStepIndex.HasRank P r] -/
+#check @NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutableProp /- 1 unused argument:
+  argument 5: [NoStepIndex.HasRank P r] -/
+lint: 13 findings, 13 expected
+
+== 6. axioms
+axioms declared in the package: []
+declarations that use sorryAx: []
+declarations checked: 5941, of them 22 closed theorems and 118 main theorems
+axioms they depend on: [Quot.sound, Classical.choice, propext]
+dependencies outside propext, Classical.choice, Quot.sound: []
+the main theorems of scripts/Axioms.lean are those of README.md: 118
+
+== 7. naming
+naming: 45 findings in 3663 declarations, 45 of them in the allow-list; 0 names with a dropped part; 0 problems
+
+== 8. total correctness against calls
+'NoStepIndex.TotalCalls.CallSpec.twpJ_close_wf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NoStepIndex.Claims.tknownJ_intro_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NoStepIndex.TotalCalls.twpJ_empty_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NoStepIndex.TotalCalls.Test.fact_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NoStepIndex.TotalCalls.Test.no_guarded_total_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+== 9. the statement of the closing theorems
+NoStepIndex.Sig.triple_adequacy: stated with 291 definitions of the package, 243 in 44 files of the critical path and 48 in 4 files beside it
+  beside the path: NoStepIndex.HeapLang.Adequacy (2)
+  beside the path: NoStepIndex.HeapLang.Basic (2)
+  beside the path: NoStepIndex.HeapLang.Sig.Basic (38)
+  beside the path: NoStepIndex.Lib.Heap.Heap (6)
+NoStepIndex.Sig.wp_adequacy: stated with 293 definitions of the package, 243 in 44 files of the critical path and 50 in 4 files beside it
+  beside the path: NoStepIndex.HeapLang.Adequacy (2)
+  beside the path: NoStepIndex.HeapLang.Basic (2)
+  beside the path: NoStepIndex.HeapLang.Sig.Basic (40)
+  beside the path: NoStepIndex.Lib.Heap.Heap (6)
+NoStepIndex.Sig.twp_total: stated with 282 definitions of the package, 235 in 43 files of the critical path and 47 in 4 files beside it
+  beside the path: NoStepIndex.HeapLang.Adequacy (2)
+  beside the path: NoStepIndex.HeapLang.Basic (2)
+  beside the path: NoStepIndex.HeapLang.Sig.Basic (37)
+  beside the path: NoStepIndex.Lib.Heap.Heap (6)
+NoStepIndex.Sig.total_triple_adequacy: stated with 282 definitions of the package, 236 in 44 files of the critical path and 46 in 4 files beside it
+  beside the path: NoStepIndex.HeapLang.Adequacy (2)
+  beside the path: NoStepIndex.HeapLang.Basic (2)
+  beside the path: NoStepIndex.HeapLang.Sig.Basic (36)
+  beside the path: NoStepIndex.Lib.Heap.Heap (6)
+statement base: ok
+
+all checks passed
+exit=0

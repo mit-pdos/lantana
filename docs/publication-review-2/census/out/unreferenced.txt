@@ -1,0 +1,12 @@
+declarations that no named declaration mentions: 598; of these, in no example, macro or gate file either: 489
+  Examples       theorems  17 (cited in no document or comment   3)  instances   0  definitions   1
+  Extensions     theorems  26 (cited in no document or comment   3)  instances   0  definitions   0
+  HeapLang       theorems  41 (cited in no document or comment  37)  instances   0  definitions  43
+  HeapLang/Lib   theorems   9 (cited in no document or comment   0)  instances   0  definitions   1
+  HeapLang/Sig   theorems   5 (cited in no document or comment   0)  instances   0  definitions  52
+  Lib            theorems  27 (cited in no document or comment  22)  instances  17  definitions  10
+  Limits         theorems  15 (cited in no document or comment  10)  instances   0  definitions   0
+  Model          theorems  57 (cited in no document or comment  35)  instances  17  definitions   4
+  ProgramLogic   theorems  19 (cited in no document or comment   6)  instances   4  definitions   2
+  ProofMode      theorems   1 (cited in no document or comment   1)  instances   3  definitions  16
+  Tests          theorems  95 (cited in no document or comment  27)  instances   7  definitions   0
