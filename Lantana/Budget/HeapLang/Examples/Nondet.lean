@@ -96,6 +96,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (D : OblIds) (x : Loc) (n : Int) (k
     imod Budget.enter $$ HB with HGas
     unfold nest
     gas_pures
+    -- The recursive call of the body is `nest` again, which `IH` names.
     rw [← nest.eq_1, decide_eq_false (by omega : ¬ n ≤ 0)]
     gas_pures
     gas_unit HB : initDepth
