@@ -11,6 +11,7 @@ public import Lantana.ToyMach.System.Wait
 public import Lantana.ToyMach.System.Harts
 public import Lantana.ToyMach.System.Device
 public import Lantana.ToyMach.System.World
+public import Lantana.ToyMach.System.Programs
 
 /-! # The verified system of ToyMach
 
