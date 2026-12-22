@@ -6,7 +6,6 @@ module
 
 public import Lantana.Budget.HeapLang.Examples.Coin
 public import Lantana.Budget.HeapLang.Examples.Handoff
-public import Lantana.Budget.HeapLang.Examples.Nondet
 public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.Budget.HeapLang.Examples.TicketLock
