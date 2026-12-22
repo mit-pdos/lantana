@@ -319,6 +319,29 @@ example (C : OblId → OblId → iProp B GF) (F : iProp B GF) [HasRank F Rank.ze
       (◇ₜ TrProp.state φ ∧ₜ ◇ₜ ρ ∧ₜ ⌜True⌝ₜ) :=
   IntoGuarAt.into_guar
 
+/-- A content with formulas nested in it: a state fact, an always and a finally on `kf`. -/
+abbrev nested (kf : OblId) : Code L :=
+  code(PA ∗ L.alwaysI 0 N PB ∗ L.finallyI 0 N' kf 1 PB)
+
+/-- Two obligations bound around a finally whose content names the second: the resource of a
+main thread that discharges `kq` and then `kf`. Each formula reads its content once, so the
+answer stays below `synthInstance.maxSize` under the binders of the obligations and of the
+knowledge, at the default heartbeats. -/
+example :
+    ⊢ L.guarAt G 2 iprop(∃ kq kf : OblId, L.finallyI 1 N kq 1 (nested N N' PA PB kf) ∗
+        L.finallyI 0 N' kf 1 PB ∗ PA ∗ ⌜kq ≠ kf⌝)
+      (◇ₜ (TrProp.state φ ∧ₜ □ₜ TrProp.state ψ ∧ₜ ◇ₜ TrProp.state ψ) ∧ₜ ◇ₜ TrProp.state ψ ∧ₜ
+        TrProp.state φ ∧ₜ ⌜True⌝ₜ) :=
+  IntoGuarAt.into_guar
+
+/-- The same resource, inferred. -/
+example :
+    TrProp.inferredAt L.bound (L.dec G) 2 iprop(∃ kq kf : OblId,
+        L.finallyI 1 N kq 1 (nested N N' PA PB kf) ∗ L.finallyI 0 N' kf 1 PB ∗ PA ∗ ⌜kq ≠ kf⌝) =
+      ∃ₜ kq kf : OblId, (◇ₜ (TrProp.state φ ∧ₜ □ₜ TrProp.state ψ ∧ₜ ◇ₜ TrProp.state ψ) ∧ₜ
+        ◇ₜ TrProp.state ψ ∧ₜ TrProp.state φ ∧ₜ ⌜kq ≠ kf⌝ₜ) :=
+  rfl
+
 end Flag
 
 /-! ### The words of a signature
