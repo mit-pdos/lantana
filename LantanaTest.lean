@@ -141,6 +141,7 @@ public import LantanaTest.Budget.HeapLang.Lib.ExtendedInt
 public import LantanaTest.Budget.HeapLang.Examples.FlagFork
 public import LantanaTest.Budget.HeapLang.Examples.FlagClient
 public import LantanaTest.Budget.HeapLang.Examples.FlagStableClient
+public import LantanaTest.Budget.HeapLang.Examples.CertDischarge
 public import LantanaTest.Budget.ToyMach.Rules
 public import LantanaTest.Budget.ToyMach.EraRegistry
 public import LantanaTest.Budget.ToyMach.Wait
