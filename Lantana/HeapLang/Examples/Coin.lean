@@ -48,7 +48,8 @@ variable {S : Sig}
 
 /-- `waitZero` by the thread `i` whose only fair choice `f` is granted at `0`, with the count `e`
 of `f`: it returns with the count `e + 1`. Its steps are paid by the bill `D` of the thread, with
-the fuel `μ` of each obligation at layer `0`, part of which goes to the witness of `f` at `e`. -/
+the fuel `μ` of each obligation at layer `0`, part of which the witness of `f` at `e` collects to
+pay for the flips that are not granted. -/
 theorem waitZero_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (f : S.Idx) (e : Nat),
     (FairChoices.choice f).thread = i →
     (∀ f', (FairChoices.choice f').thread = i → f' = f) →
