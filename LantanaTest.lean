@@ -94,6 +94,7 @@ public import LantanaTest.HeapLang.Lib.TaskQueue
 public import LantanaTest.HeapLang.Lib.TicketLock
 public import LantanaTest.HeapLang.Lib.TicketLock2
 public import LantanaTest.HeapLang.Lib.TicketLockMono
+public import LantanaTest.HeapLang.Examples.Callback
 public import LantanaTest.HeapLang.Examples.CertDischarge
 public import LantanaTest.HeapLang.Examples.Coin
 public import LantanaTest.HeapLang.Examples.FlagClient
