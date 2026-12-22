@@ -86,6 +86,9 @@ the rules for binding, masks and updates for `pkwp` directly.
 
 ### P3. Duplicable tokens
 
+*This plan was changed after P1, and its expectation about the limit turned out wrong; see the
+[result](#p3-duplicable-use-two-answers-and-a-corrected-limit).*
+
 A persistent entry with a persistent token. The paper argument of the first round says it
 cannot be run at once and can be run after a step, so it should be a *guarded hypothesis* of
 `gwp`, discharged by the pool.
@@ -213,6 +216,85 @@ parked in the middle of a round may assume it.
   holding `p->lock` across `swtch`.
 - Parked proofs that capture other tokens need no extra work.
 
+### P3. Duplicable use: two answers, and a corrected limit
+
+**Exclusive tokens already give recursion through the store**
+([ParkKnot.lean](CallStudy/ParkKnot.lean)). The program is the package's own
+`Examples/LandinsKnot.lean`, the factorial of 5 by Landin's knot. There is no invariant, no
+`known` and no persistent token. The proof of the tied function captures the cell of the knot.
+Each run loads the cell and, at that step, parks the same proof again with the cell in it, for
+a new token; the entry that is parked is the coinduction hypothesis (`knot_entry`). The
+contract's postcondition returns a token, so a caller can call again. `main_adequate` returns
+`120` from every state. Two rules were added to `ParkCalls.lean` for it: `gwp_park_pure`
+(park at a pure step) and `gwp_park_after` (park an entry chosen after an atomic step, from
+what the step returns).
+
+What one exclusive token gives is *one entry at a time* (argued in the module comment, not
+proved):
+
+- Between the handoff and the step that parks again no token exists. A second caller that
+  arrives then has nothing to hand off, even if an invariant normally holds the token.
+- What the entry captures is not available to the caller while the function runs.
+- If all that the entry captures is persistent, whoever knows the proof can park a copy for
+  each call. A persistent token is needed when a caller meets a stored function whose proof it
+  does not know and the number of concurrent callers is not bounded.
+
+**Persistent tokens** ([ParkPersist.lean](CallStudy/ParkPersist.lean)). A persistent entry is
+parked at a physical step for a persistent token, which any number of threads use at once.
+
+```lean
+abbrev pentry … W φ := □ ∀ x, pinterp φ x -∗ wpStep β d (calls β d tk interp) W x
+def pcalls β d tk interp pk pinterp :=
+  calls β d tk interp ∪ (deposits β d pk (pentry …) _ ∪ phandoffs pk pinterp)
+
+theorem gwp_phandoff (hJ : phandoffs pk pinterp ≤ J) (ctx) [Context ctx] (he) (hE : E₀ ⊆ E) :
+    pk.tok n φ ∗ pinterp φ (E₀, e, Ψ) ∗ (∀ v, Ψ v -∗ gwp β d J g g E (ctx (ofVal v)) Φ) ⊢
+      gwp β d J r g E (ctx e) Φ
+theorem pcalls_adequacy …   -- as pwp_calls_adequacy, with `pk.auth []` and `pcalls`
+```
+
+*My design was wrong in one respect, and the proof corrected it.* I had asked for two
+conditions: an entry begins with a physical step, and a handoff is allowed only after a
+physical step. Only a condition on the **entry** is needed, and it is weaker than mine: the
+entry's proof begins with one layer against `calls`, that is with a physical step *or with an
+operation of the exclusive tokens*. The handoff then needs no guard at all. It is a third
+operation, usable at once, and it counts as progress like any call. A handoff to a persistent
+entry ends in the first layer of the entry, so a chain of handoffs is still bounded by the
+number of exclusive entries that are not spent.
+
+The token is given *before* the entry is proved (`gwp_deposit_pure`, `gwp_deposit_after`), so
+an entry can use its own token through an invariant that is allocated at the same step.
+
+**The example** ([ParkPersistHeap.lean](CallStudy/ParkPersistHeap.lean)). A closure is tied
+to its own cell; it calls itself through the cell and increments a shared counter with
+`faa`. Two threads load the cell and call its content at the same time, with no lock and no
+waiting. The cell's invariant says "some closure with a persistent token", so a caller knows
+neither the code nor the proof of what it loads (`call_stored`). `main_adequate` has no
+hypothesis. There is no `known` and no exclusive token in the file.
+
+**How adequacy is proved, and what it shows.** `pcalls_adequacy` is not a new proof by
+induction on runs. The pool of entries goes into a *larger state interpretation* (`poolG`),
+and the judgment against `pcalls` is included in the package's weakest precondition of a
+closed program at that state interpretation:
+
+```lean
+theorem run_le_pwp (x) : run β d tk interp pk pinterp x ⊢
+    @pwpConf … (poolG β d tk interp pk pinterp (run β d tk interp pk pinterp)) β d ∅ ⊥ x
+```
+
+The package's `pwp_adequacy` does the rest. Nothing is circular: the pool mentions the
+judgment at the *original* state interpretation, which is defined before the pool. So parked
+proofs are a **library of the prototype**: a call specification (`calls`, `pcalls`) whose
+implementation is not a closing by `pwp_close` in the same state interpretation, but an
+inclusion into the judgment at a larger one.
+
+**Storing a claim that parks.** A claim known against `calls` could not be stored at a rank,
+for want of `PreservesFits`. `callsAt b` is `calls` with the postconditions of its operations
+required to fit at `b`; it is below `calls` (`callsAt_le`), so adequacy carries over, and it
+preserves fitting (`preservesFits_callsAt`) when the tokens and the conditions of the
+contracts fit at `b`. The derived rules are not restated for `callsAt`, and no example stores
+such a claim.
+
 ### P4. A resource that does not mention the judgment needs nothing new
 
 The conjecture holds as stated ([ParkStore.lean](CallStudy/ParkStore.lean)). The judgment is
@@ -248,10 +330,12 @@ no hypothesis; `bad_flag` is the negative control, and `helps` is a run in which
 - *A proof of the judgment.* The judgment is defined from the state interpretation, so a pool
   inside the state interpretation that holds `∀ x, interp φ x -∗ pwp x` would be defined from
   itself, and not monotonically: the state interpretation occurs in a weakest precondition on
-  both sides of a wand. This is a remark about the definition and not a theorem. Parked proofs
-  keep their pool outside the state interpretation, and the judgment mentions the tokens only.
-  **What is new in parked proofs is therefore exactly the dependency of an entry on the
-  judgment.**
+  both sides of a wand. This is a remark about the definition and not a theorem. The program's
+  judgment therefore cannot *name* such a pool; it names the tokens only, through `calls`.
+  The adequacy proof can still keep the entries in a state interpretation, at the judgment
+  that is already defined (`run_le_pwp` of P3). **What is new in parked proofs is therefore
+  exactly the dependency of an entry on the judgment, and it costs one inclusion between two
+  state interpretations.**
 - *A use of the pool itself.* `res` is fixed before `supd`. A second pool above the first may
   use the first (`supd_withPool`), so there is a tower of pools, each speaking of those below.
   This is the stratification by ranks again, one level at a time, above the world.
@@ -274,4 +358,70 @@ gives `∃ a, Q a` after a basic update into one for a fixed `a`; it does not de
 **The contrast in timing.** A parked resource is deposited and withdrawn at the *start* of a
 step, any number of times, and withdrawal needs an expression about to step. A parked proof is
 deposited at the *end* of a step, and its token runs with no step at all.
+
+## Answers
+
+| | Question | Answer |
+|---|---|---|
+| Q1 | Is a new judgment needed? | No. Parking and handing off are operations of a call specification, and the judgment is the package's `gwp`. Not even a new adequacy proof is needed: the judgment is included in the package's at a larger state interpretation |
+| Q2 | Return values and evaluation contexts? | Yes. A token is run at a subexpression and its postcondition flows back to the context; the HeapLang rules and tactics apply unchanged |
+| Q3 | With `known` and ambient call specifications? | Yes. A known claim may end in a handoff, and a known claim is an entry that is parked any number of times. Storing such a claim at a rank needs `callsAt` |
+| Q4 | Data, several processes, creation at run time? | Yes, with one specification of `swtch` |
+| Q5 | Duplicable parked proofs? | Sequential re-entry needs nothing more than an exclusive token that is parked again. Concurrent callers need a persistent token; its price is that the entry begins with a step or an exclusive operation |
+| Q6 | Something other than a weakest precondition? | Yes, and with nothing new: a pool in the state interpretation, for anything that does not mention the judgment |
+| Q7 | Must the type of contracts be fixed? | For a closed program, yes: once, at the adequacy theorem. A library is generic in it and asks for an embedding of its own contracts |
+| Q8 | Limits | Below |
+
+## Limits
+
+### Restrictions that are necessary
+
+Each is a theorem: without the restriction a program that gets stuck has a proof, or the
+statement is refuted outright.
+
+| Restriction | Without it | Name |
+|---|---|---|
+| An entry is parked at a physical step | An operation that parks with no step is a call, hence progress; parking a trivial entry for ever proves every expression that is not a value | `parkNow_stuck` |
+| A persistent entry begins with a step or an exclusive operation | An arbitrary persistent entry is proved by a handoff to itself; `(λ _, #0 #()) #()` has a proof, so no adequacy theorem holds | `loose_stuck`, `not_loose_adequacy` |
+| The same, and guarding the handoff is no substitute | With an arbitrary entry and a handoff allowed only after a step, the same program has a proof: an entry is run after a step in any case | `loose_stuck_guarded`, `not_loose_guarded_adequacy` |
+| A resource is deposited where the state interpretation is held | A deposit is no masked update | `not_deposit_fupd`, `not_supd_fupd` |
+| A contract is not resumed at a value (in `calls`) | A call is not a value; the unconditional inclusion of the first judgment would make every condition at a value give the postcondition | `value_of_le` |
+| An update at the bound is kept in a pool, not in an invariant | It fits at no rank below the bound, unless it is provable from nothing | `not_fits_fupd`, `not_fits_shift` |
+
+### Restrictions of the construction
+
+These follow from how the definitions are ordered. They are argued, not proved.
+
+- **Contracts are fixed once per program.** `K`, `interp` and, for resources, `res` are chosen
+  at the adequacy theorem. `K` may be infinite and carry values and code, and libraries are
+  generic in it, but a closed program names the sum of all its contracts.
+- **A specification of a stored proof is nominal.** That a value satisfies a contract is
+  expressed by a token for it, and a token exists only if the proof was parked at a step.
+  A contract's condition cannot say "this argument has a weakest precondition in the parked
+  judgment"; it can say "a token for this argument is here". A higher-order library in this
+  style has not been tried; `known` remains available beside it (`ParkKnown.lean`).
+- **The decoder is fixed in `calls`.** A family of claims whose decoder depends on its own
+  knowledge cannot park inside its own invariants. Handing off does not depend on the decoder,
+  and `calls_mono_fupdLe` allows a smaller fixed one.
+- **Only a physical step parks.** A call of a library cannot park unless the library is closed
+  above `calls` (`pwp_calls_adequacy_close`).
+- **One exclusive token is one entry at a time**, with a window between a handoff and the step
+  that parks again (P3).
+- **A token of a context that yields does not exist before the switch**, so the context cannot
+  enqueue itself; the token travels through the contract of the context that is resumed (P2).
+- **A pool of resources cannot use itself**; a tower of pools can (P4).
+
+### What is not shown
+
+- **Liveness.** A parked proof need not ever be run: a queued process may starve, and a token
+  may be dropped with whatever its entry captured. Everything here is safety. Lantana's
+  fairness needs an obligation on tokens, and there is no parked form of the total weakest
+  precondition.
+- **A real machine.** The machines have no registers and no trap path, and the machine with
+  data has one hart. Two harts with a shared run queue under a lock have not been tried,
+  though tokens in invariants and forked threads are both covered separately.
+- **The rules of `callsAt`** and an example that stores a known claim that parks.
+- **One adequacy proof.** `pwp_calls_adequacy` is proved by hand (P1). Up to an empty table of
+  persistent tokens it is a special case of `pcalls_adequacy`, which goes through the
+  package's theorem (P3); it has not been replaced by that corollary.
 

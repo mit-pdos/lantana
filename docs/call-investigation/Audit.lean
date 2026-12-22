@@ -18,6 +18,8 @@ import CallStudy.Demand
 import CallStudy.ParkMigrate
 import CallStudy.HeapReturns
 import CallStudy.ParkKnown
+import CallStudy.ParkKnot
+import CallStudy.ParkPersistHeap
 import CallStudy.ParkContext
 import CallStudy.ParkStore
 
@@ -38,7 +40,7 @@ run_cmd do
     if ci matches .axiomInfo _ then throwError "Declared axiom {n}"
     todo := todo.push n
   let count := todo.size
-  unless modules.toList.length == 54 do throwError "Unexpected module set {modules.toList}"
+  unless modules.toList.length == 57 do throwError "Unexpected module set {modules.toList}"
   let mut seen : NameSet := {}
   let mut used : NameSet := {}
   while !todo.isEmpty do
