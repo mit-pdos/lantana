@@ -1,19 +1,18 @@
 # The temporal layer: traces, thread systems, and fairness
 
-`Lantana/Temporal` is the part of Lantana that knows nothing about Lantana's language or about
-Iris: traces of an arbitrary configuration type, trace properties with the operators of linear
-temporal logic, thread systems, and the attempt–grant theory of fairness.  Lantana's language is
-an instance (`Lantana/ProgramLogic/Configuration.lean`): its runs are traces of positions,
-`Trace (EventCfg Expr State Event)`, each a configuration with the events of the step into it,
-and its language-specific atoms read the state and the events so far
-(`Lantana/Trace/StateAtom.lean`).  The layering is
-`Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace`, above the package
-`NoStepIndex` (`scripts/check-imports.sh`).
+`Lantana/Temporal` is the part of Lantana that states nothing about Lantana's languages or its
+propositions: traces of an arbitrary configuration type, trace properties with the operators of
+linear temporal logic, thread systems, and the attempt–grant theory of fairness.  It imports only
+`Lantana.Prelude`, the layer below it (`docs/interface.md`, §10; `scripts/check-imports.sh`).
+Lantana's languages are an instance (`Lantana/ProgramLogic/Configuration.lean`): their runs are
+traces of positions, `Trace (EventCfg Expr State Event)`, each a configuration with the events of
+the step into it, and their atoms read the state and the events so far
+(`Lantana/ProgramLogic/StateAtom.lean`, §4).
 
 The traces and trace properties are `Lantana/Temporal/Trace.lean` with their rules in
 `TracePropRules.lean` and leads-to in `LeadsTo.lean` (§1), thread systems are `ThreadSystem.lean`
-(§2), and the fairness theory is `Lantana/Temporal/Fairness/` (§3); `docs/review-guide.md` lists
-every file.
+(§2), and the fairness theory is `Lantana/Temporal/Fairness/` (§3).  The trace properties of
+Lantana's languages and the guarantees that prove them are in §4.
 
 ## 1. Traces and trace properties
 
@@ -57,7 +56,9 @@ thread (its step, or its stutter) and its *activity*:
 
 ```lean
 class ThreadSystem (C : Type) where
-  step   : ThreadId → C → C → Prop
+  /-- The trace step of the thread at `i`, from one configuration to the next. -/
+  step : ThreadId → C → C → Prop
+  /-- The thread at `i` is active at a configuration. -/
   active : ThreadId → C → Prop
 ```
 
@@ -113,8 +114,10 @@ A language instance declares its fairness assumptions as values of
 
 ```lean
 structure FairnessAssumption (C : Type) where
+  /-- The transitions that are attempts. -/
   attempt : C → C → Prop
-  grant   : C → C → Prop
+  /-- The transitions that are grants. -/
+  grant : C → C → Prop
 ```
 
 an attempt–grant pair whose attempts and grants are decided by the transition at each position.
@@ -134,8 +137,10 @@ configuration and a grant relation on the step:
 
 ```lean
 structure Action (C : Type) where
+  /-- The enabling condition: the configurations where the action is enabled. -/
   enabled : C → Prop
-  grant   : C → C → Prop
+  /-- The grant relation: the steps that grant the action. -/
+  grant : C → C → Prop
 ```
 
 Its strong fairness is the textbook `a.strongFair := □ₜ ◇ₜ a.enabledNow →ₜ □ₜ ◇ₜ (a.enabledNow
@@ -187,7 +192,40 @@ and `fairScheduling τ`.  The adequacy proofs thread `schedule sched ⟨0, τf�
 `schedCounters sched γ ⟨0, τf⟩` along the run and bound the fair-scheduler witnesses by
 `fairMeasure (γ n)`.
 
-## 4. Naming
+## 4. The trace properties of a language, and guarantees
+
+The atoms of the trace properties of Lantana's languages read a position of a run
+(`Lantana/ProgramLogic/StateAtom.lean`): `TrProp.stateEvents φ`, a predicate on the state, the
+events so far and the pool, and `TrProp.state φ`, its case without the events.  HeapLang's heap
+assertions give atoms (`Lantana/HeapLang/TemporalLaws.lean`): `pointsToTr l v`, `freedTrSpec l`
+and `TrProp.state (ThreadExprSat i C e)`.
+
+A guarantee says that from a resource the run satisfies a trace property: `P ⊨ₜ[s] T` at a
+signature, `guarAt β d s P T` under a bound at a decoder (`docs/adequacy.md`, §2).  Adequacy
+concludes `T` of every fair run from a resource that guarantees it (`docs/adequacy.md`, §5.1).
+The temporal formulas over codes are propositions whose guarantees are temporal: an always of the
+level `s` guarantees, at every level above `s`, `□ₜ T` for what its content guarantees at `s`; an
+until `T₁ Uₜ T₂`; a finally `◇ₜ T` (`Level.guar_alwaysI_valid`, `Level.guar_untilI_valid`,
+`Level.guar_finallyI_valid`).  A guarantee is inferred from the shape of a resource and checked
+against a stated property by `guar_check` (`docs/adequacy.md`, §3.1).
+
+What a library states about the trace is a trace property of its handle, written with these
+connectives and atoms, and the guarantee of the handle as an instance (`docs/interface.md`, §7).
+The flag's (`Lantana/HeapLang/Lib/Flag.lean`) is
+
+```lean
+def flagTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
+  ⌜True⌝ₜ ∧ₜ □ₜ ((pointsToTr l hl_val(#0) Uₜ pointsToTr l hl_val(#1)) ∨ₜ
+    (⌜True⌝ₜ ∧ₜ pointsToTr l hl_val(#1)))
+```
+
+with `Flag.guarOfAt_isFlag`.  The property follows the shape of the handle: each `⌜True⌝ₜ` stands
+for a part that the trace does not see (the witness layer of the obligation, the discharge of
+the obligation).  A client derives the property it needs by an entailment of trace properties,
+with the rules of §1 (`Flag.flagTrSpec_flagResponse : flagTrSpec l ⊆ flagResponse l`), and
+weakens the guarantee by it (`guarAt_weaken`, as in `Flag.isFlag_response`).
+
+## 5. Naming
 
 Namespaces follow the structure: `Lantana.TrProp` for trace properties, `Lantana` for thread
 systems, behaviors and fair scheduling, `Lantana.Fairness` for the theory with the namespaces
