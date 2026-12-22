@@ -17,8 +17,8 @@ keeps right after `init`. Its obligations are at the layer `aleph`, above the lo
 `ω`.
 
 ## Main statements
-`main_spec`, `main_pre`, `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`,
-`ticketLockClient_liveness_safety` -/
+`main_spec`, `main_pre`, `clientSig`, `ticketLockClient_adequacy`,
+`ticketLockClient_safety_adequacy`, `ticketLockClient_liveness_safety` -/
 
 @[expose] public noncomputable section
 
@@ -232,6 +232,41 @@ theorem main_pre :
   rfl
 
 end Main
+
+/-! ## The closing signature -/
+
+/-- The signature of the lock: the maps of the tickets' obligations and acknowledgements, over
+data in `Type`, go in `ExtRes`, and the level of the lock, over layers, in `ExtRes₁`. -/
+abbrev clientSig : Sig :=
+  heapSig (ExtRes := GenMap (GhostMapR Int OblId IntMap) × GenMap (GhostMapR Int Bool IntMap))
+    (ExtRes₁ := GenMap LockLevelR)
+
+/-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
+ticket lock is made that is starvation free. -/
+theorem ticketLockClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    clientSpec 0 τ :=
+  Sig.plwp_adequacy_temporal_main (S := clientSig) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
+/-- In every fair behavior from the initial configuration, no thread is ever stuck, and the main
+thread, once it has terminated, has returned `42`. -/
+theorem ticketLockClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    safetyIris 0 (fun _ w => w = v42) τ :=
+  (Sig.plwp_adequacy_temporal_safety_main (S := clientSig) (fun v => v = v42) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
+
+/-- In every fair behavior from the initial configuration, the main thread returns `42`, a ticket
+lock is made that is starvation free, no thread is ever stuck, and the main thread, once it has
+terminated, has returned `42`. -/
+theorem ticketLockClient_liveness_safety (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    clientSpec 0 τ ∧ safetyIris 0 (fun _ w => w = v42) τ :=
+  Sig.plwp_adequacy_temporal_safety_main (S := clientSig) (fun v => v = v42) main_pre
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
 
 end Lantana.HeapLang.Examples.TicketLock2Client
 

@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.World
-public import Lantana.HeapLang.Examples.TicketLock2Client
 
 /-! # Tests of the ticket locks
 
@@ -143,19 +142,6 @@ example (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r]
 end Ranks
 
 end TicketLockMono
-
-/-! ## `TicketLock2` -/
-
-section TicketLock2
-
-/-- The client acquires and releases a new lock, and returns `42`. -/
-example : TicketLock2Client.main = hl_val(λ _,
-    let l := v(&TicketLock2.init) #();
-    v(&TicketLock2.acquire) l;
-    v(&TicketLock2.release) l;
-    #42) := rfl
-
-end TicketLock2
 
 end
 
