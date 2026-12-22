@@ -13,9 +13,9 @@ public import NoStepIndex.ProofMode.Invariants
 On a plain goal every step tactic and law leaves plain judgments (`guard_glwp_hyps ⊥`); at
 `glwp β d J r g` a step leaves `glwp β d J g g` (`guard_glwp_hyps g`). Two loops, by the tactic
 `lwp_cofix` and by the lemma `glwp_cofix_map`: a thread that regenerates its fuel by an assumed
-rule (the loop of the example `NonstrictMove`), and a reader that spins on an invariant with an
-empty bill. At any base with the heap, the thread map and the cells of the model and of the trace
-layer. -/
+rule (the loop of the limit `LantanaTest.Limits.NonstrictMove`), and a reader that spins on an
+invariant with an empty bill. At any base with the heap, the thread map and the cells of the model
+and of the trace layer. -/
 
 @[expose] public section
 
@@ -154,7 +154,8 @@ end Plain
 
 section Loops
 
-/-- The non-strict move of the example `NonstrictMove` (unsound there; assumed here). -/
+/-- The non-strict move of the limit `LantanaTest.Limits.NonstrictMove`, at the general layer
+(unsound there; assumed here). -/
 def OblMoveNonstrict (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF) :
     Prop :=
   ∀ (E : NSet Name) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer),
@@ -166,8 +167,8 @@ def OblMoveNonstrict (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → 
 /-- A loop that calls itself forever. -/
 def loop : Val := hl_val(rec loop _ := loop #())
 
-/-- The loop of `NonstrictMove`: each iteration moves the thread's obligation below a fresh one,
-paying its last unit of fuel, and pays the step with the fresh one. -/
+/-- The loop of the limit `NonstrictMove`: each iteration moves the thread's obligation below a
+fresh one, paying its last unit of fuel, and pays the step with the fresh one. -/
 theorem loop_spec (hmove : OblMoveNonstrict β d) (i : ThreadId) (r : OblId) (C : List ECtxItem)
     (Φ : Val → iProp B GF) :
     threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Sig.Basic
+public import Lantana.HeapLang.TemporalLaws
 public import Lantana.ProgramLogic.Formula.TemporalRules
 public import Lantana.ProofMode.Temporal
 public import Lantana.ProofMode.Guarantee
@@ -24,7 +25,9 @@ word as it stands: its rules at every knowledge (`Level.alwaysI_alloc`, `Level.a
 `Lantana/ProgramLogic/Formula/TemporalRules.lean`), its code (`HasCode`), so that a formula stands
 inside the code of another, its opening by `iinv` (`Lantana/ProofMode/Temporal.lean`), and the
 inference of its guarantee (`Lantana/ProofMode/Guarantee.lean`). The trace properties are over the
-configurations of HeapLang with no event.
+configurations of HeapLang with no event; the heap assertions are their atoms
+(`Lantana/HeapLang/TemporalLaws.lean`, imported here: without them the inference of a guarantee
+takes a heap assertion for `⌜True⌝ₜ`).
 
 ## Main statements
 `Sig.guar`, `Sig.canon`, `Sig.alwaysIAs`, `Sig.alwaysI`, `Sig.untilI`, `Sig.untilIPers`,

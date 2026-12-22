@@ -22,10 +22,10 @@ At a variable signature.
   knowledge; a known triple under quantifiers at a named knowledge, and what is known at a
   generated knowledge.
 * A loop by `lwp_cofix` after `lwp_start`.
-* The stored functions of `LantanaTest/HeapLang/Sig/Claims.lean` in the notation: `incr`, its
-  cell and its client as triples; the callback that stores itself, its known calls and the
-  program as a triple. The heap steps are the heap tactics, the calls `lwp_apply` of the known
-  triple.
+* The stored function of `LantanaTest/HeapLang/Sig/Claims.lean` in the notation: `incr`, its
+  cell and its client as triples. The heap steps are the heap tactics, the calls `lwp_apply` of
+  the known triple. A function that stores itself is the example
+  `Lantana/HeapLang/Examples/Callback.lean`.
 * The flag of `LantanaTest/HeapLang/Sig/Temporal.lean` in the notation, the setter's
   specification a triple. -/
 
@@ -406,127 +406,6 @@ theorem client_alloc (i : ThreadId) (D : OblIds) (l : Loc) (n : Int) :
   imodintro
   lwp_apply client_spec $$ [$Hinv $HD $HF]
   iexact HΦ
-
-/-! ## The callback that stores itself, restated -/
-
-/-- The task of the cell `l`: at `n > 0` it puts itself in the cell and calls what the cell held
-at `n - 1`. Reducible, so that instance search finds its β-step. -/
-abbrev task (l : Loc) : Val :=
-  hl_val(rec f n := if n ≤ #0 then #() else (xchg(#l, f)) (n - #1))
-
-/-- The fuel of a call at `n`: five steps for each level of the recursion, three for the last. -/
-def cost (n : Int) : Nat := 5 * n.toNat + 3
-
-/-- The calls of `t` at every argument and bill, each at every context. -/
-abbrev callsOf (t : Val) : S.Code :=
-  code(∀ n : Int, ∀ D : OblIds, known(l{{ thCarriers i D ∗ Obl.fuels D (cost n : Measure) }}
-    hl(v(&t) #n) @ i ; ⊤ l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers i D }}))
-
-/-- The namespace of the task's cell. -/
-abbrev taskN : Namespace := nroot.@"task"
-
-/-- The cell `l` holds a task each call of which is known. -/
-abbrev taskCell (l : Loc) : S.Code := code(∃ t : Val, l ↦ t ∗ □ callsOf t)
-
-/-- The calls of the task of the cell `l` are known from the cell's invariant, by coinduction over
-every argument and bill at once: after the β-step the task at `n ≤ 0` returns, and at `n > 0` it
-puts itself back in the cell, closes it with its own calls by the hypothesis of the coinduction,
-and calls what it took at `n - 1`. -/
-theorem task_known (l : Loc) (n : Int) (D : OblIds) :
-    inv taskN (taskCell l) ⊢ known(l{{ thCarriers i D ∗ Obl.fuels D (cost n : Measure) }}
-      hl(v(&(task l)) #n) @ i ; ⊤ l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers i D }}) := by
-  refine Sig.known_cofix_map_pure_step_triple (R := fun _ => S.inv taskN (taskCell l))
-    (E := fun _ => ⊤) (e := fun j : Int × OblIds => hl(v(&(task l)) #(j.1)))
-    (p := fun j i => code(thCarriers i j.2 ∗ Obl.fuels j.2 (cost j.1 : Measure)))
-    (q := fun j i v => code(⌜v = hl_val(#())⌝ ∗ thCarriers i j.2))
-    (fun G _ hself j C i {r g} => ?_) (fun _ => purePrimStep_of_pureExecCtx trivial) (n, D)
-  obtain ⟨n, D⟩ := j
-  dsimp only
-  iintro %Φ ⟨#Hinv, HD, HF⟩ HΦ
-  by_cases hn : n ≤ 0
-  · icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 2) (by unfold cost; omega) $$ HF with ⟨HF1, HF⟩
-    iexists D, ∅
-    isplitl [HD HF1]
-    · iapply stepPre_nil $$ HD HF1
-    iintro ⟨HT, HD, -⟩
-    lwp_pure
-    rw [decide_eq_true hn]
-    lwp_pure
-    lwp_value
-    imodintro
-    iapply HΦ
-    iframe HT HD
-    ipureintro
-    rfl
-  icases Obl.fuels_add_nat D (m₁ := 5) (m₂ := cost (n - 1)) (by unfold cost; omega) $$ HF
-    with ⟨HF, HFc⟩
-  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 4) rfl $$ HF with ⟨HF1, HF⟩
-  iexists D, ∅
-  isplitl [HD HF1]
-  · iapply stepPre_nil $$ HD HF1
-  iintro ⟨HT, HD, -⟩
-  lwp_pure
-  rw [decide_eq_false hn]
-  lwp_pures
-  lwp_bind hl(xchg(#l, v(&(task l))))
-  iinv Hinv with ⟨%t, Hl, #Ht⟩ Hclose
-  lwp_xchg
-  lwp_value
-  imodintro
-  imod Hclose $$ [Hl]
-  · iexists task l
-    iframe Hl
-    imodintro
-    iintro %n' %D'
-    iapply hself (n', D') $$ Hinv
-  imodintro
-  lwp_apply Ht $$ %(n - 1) %D [$HD $HFc]
-  iexact HΦ
-
-/-- The program: it allocates a cell, puts the task of the cell in it and calls what the cell holds
-at `k`. -/
-def main (k : Int) : Exp :=
-  hl(let c := ref(#()); c ← (rec f n := if n ≤ #0 then #() else (xchg(c, f)) (n - #1));
-    (!c) #k)
-
-/-- The fuel of the program at `k`: the call, and the program's own eight steps. -/
-def mainCost (k : Int) : Nat := cost k + 8
-
-/-- The program returns `()` at what is known: the cell's invariant is allocated once the cell
-holds the task, closed by the task's calls (`task_known`). -/
-theorem main_spec (k : Int) (i : ThreadId) (D : OblIds) :
-    l{{ thCarriers i D ∗ Obl.fuels D (mainCost k : Measure) }} (main k) @ S.known ; i ; ⊤
-    l{{ v, RET v; ⌜v = hl_val(#())⌝ ∗ thCarriers i D }} := by
-  lwp_start
-  iintro ⟨HD, HF⟩ HΦ
-  icases Obl.fuels_add_nat D (m₁ := 8) (m₂ := cost k) (by unfold mainCost; omega) $$ HF
-    with ⟨HF, HFc⟩
-  unfold main
-  lwp_alloc l with Hl
-  lwp_pures
-  lwp_store
-  iapply Sig.fupd_glwp
-  imod Sig.inv_alloc_self taskN (taskCell l) $$ [Hl] with #Hinv
-  · iintro #Hinv
-    iexists task l
-    iframe Hl
-    imodintro
-    iintro %n %D'
-    iapply task_known l n D' $$ Hinv
-  imodintro
-  lwp_pures
-  lwp_bind hl(!#l)
-  iinv Hinv with ⟨%t, Hl, #Ht⟩ Hclose
-  lwp_load
-  lwp_value
-  imodintro
-  imod Hclose $$ [Hl]
-  · iexists t
-    iframe Hl Ht
-  imodintro
-  lwp_apply Ht $$ %k %D [$HD $HFc] with %v ⟨HT, HQ⟩
-  iapply HΦ
-  iframe HT HQ
 
 end Claims
 
