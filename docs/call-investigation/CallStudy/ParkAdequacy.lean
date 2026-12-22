@@ -4,7 +4,9 @@ import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 /-! # Parked proofs: adequacy
 
 The adequacy proof keeps the parked entries in a pool beside the threads: for each entry of the
-table, its proof or, once it is resumed, its token. The proof follows that of `pwp_adequacy`. -/
+table, its proof or, once it is spent, its token. A handoff spends an entry, and entries are added
+only at physical steps, so a chain of handoffs ends in a step. The proof follows that of
+`pwp_adequacy`. -/
 noncomputable section
 namespace NoStepIndex.CallStudy.Park
 open Iris BI BigSepL BigSepL2 Iris.ProofMode Iris.Std.LawfulSet
@@ -19,95 +21,118 @@ variable {K : Type} {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → i
   {tk : Tokens B GF K} {interp : K → Conf B GF Expr Val → iProp B GF}
   {W : Conf B GF Expr Val → iProp B GF}
 
-/-- The pool of parked entries: each is present, or its token is. -/
-abbrev pool (tk : Tokens B GF K) (interp : K → Conf B GF Expr Val → iProp B GF)
-    (W : Conf B GF Expr Val → iProp B GF) (T : List K) : iProp B GF :=
-  iprop([∗list] n ↦ φ ∈ T, (entry interp W φ ∨ tk.tok n φ))
+/-- What the pool holds for an entry: the parked proof or, once it is spent, its token. -/
+def parked (tk : Tokens B GF K) (interp : K → Conf B GF Expr Val → iProp B GF)
+    (W : Conf B GF Expr Val → iProp B GF) (n : Nat) : K × Bool → iProp B GF
+  | (φ, true) => tk.tok n φ
+  | (φ, false) => entry interp W φ
 
-/-- The table and its pool. -/
+/-- The table of contracts, each marked when its entry is spent, and the pool. -/
 abbrev table (tk : Tokens B GF K) (interp : K → Conf B GF Expr Val → iProp B GF)
-    (W : Conf B GF Expr Val → iProp B GF) (T : List K) : iProp B GF :=
-  iprop(tk.auth T ∗ pool tk interp W T)
+    (W : Conf B GF Expr Val → iProp B GF) (T : List (K × Bool)) : iProp B GF :=
+  iprop(tk.auth (T.map Prod.fst) ∗ [∗list] n ↦ p ∈ T, parked tk interp W n p)
 
-private theorem set_self {T : List K} {n : Nat} {φ : K} (h : T[n]? = some φ) :
-    T.set n φ = T := by
-  obtain ⟨_, rfl⟩ := List.getElem?_eq_some_iff.1 h
-  exact List.set_getElem_self _
+/-- The number of entries that are not spent. -/
+abbrev unspent (T : List (K × Bool)) : Nat := T.countP fun p => !p.2
 
-/-- A handoff is resolved by exchanging the token for the parked entry. -/
-theorem resolve {T : List K} (x : Conf B GF Expr Val) :
-    table tk interp W T ∗ next tk interp W x ⊢ table tk interp W T ∗ W x := by
-  iintro ⟨⟨Ha, Hp⟩, (Hw | ⟨%n, %φ, Ht, Hi⟩)⟩
-  · isplitr [Hw]
+private theorem spend {T : List (K × Bool)} {n : Nat} {φ : K} (h : T[n]? = some (φ, false)) :
+    (T.set n (φ, true)).map Prod.fst = T.map Prod.fst ∧
+      unspent (T.set n (φ, true)) < unspent T := by
+  obtain ⟨hn, he⟩ := List.getElem?_eq_some_iff.1 h
+  constructor
+  · rw [List.map_set]
+    have e : (T.map Prod.fst)[n]'(by simpa using hn) = φ := by simp [he]
+    exact e ▸ List.set_getElem_self _
+  · have hp : 0 < unspent T := List.countP_pos_iff.2 ⟨_, List.getElem_mem hn, by rw [he]; rfl⟩
+    unfold unspent at hp ⊢
+    rw [List.countP_set hn, he]
+    simp only [Bool.not_false, Bool.not_true, ite_true, Bool.false_eq_true, ite_false]
+    omega
+
+/-- A handoff exchanges its token for the parked entry, which was not spent. -/
+theorem table_handoff {T : List (K × Bool)} (x : Conf B GF Expr Val) :
+    table tk interp W T ∗ handoff tk interp x ⊢
+      ∃ T', ⌜unspent T' < unspent T⌝ ∗ table tk interp W T' ∗ W x := by
+  iintro ⟨⟨Ha, Hp⟩, %n, %φ, Ht, Hi⟩
+  icases tk.lookup _ n φ $$ [$Ha $Ht] with %hn
+  rw [List.getElem?_map, Option.map_eq_some_iff] at hn
+  obtain ⟨⟨ψ, b⟩, hn, rfl⟩ := hn
+  icases (bigSepL_lookup_acc hn).1 $$ Hp with ⟨He, Hc⟩
+  cases b with
+  | true =>
+    unfold parked
+    iapply false_elim
+    iapply tk.excl n _ _ $$ [$Ht $He]
+  | false =>
+    obtain ⟨hm, hlt⟩ := spend hn
+    iexists T.set n (ψ, true)
+    ihave Hp := Hc $$ %(ψ, true) [Ht]
+    · unfold parked
+      iexact Ht
+    isplitr
+    · ipureintro
+      exact hlt
+    isplitl [Ha Hp]
     · isplitl [Ha]
-      · iexact Ha
+      · rw [hm]
+        iexact Ha
       · iexact Hp
-    · iexact Hw
-  · icases tk.lookup T n φ $$ [$Ha $Ht] with %hn
-    icases (bigSepL_lookup_acc hn).1 $$ Hp with ⟨(He | Ht'), Hc⟩
-    · ihave Hp := Hc $$ %φ [Ht]
-      · iright
-        iexact Ht
-      rw [set_self hn]
-      isplitl [Ha Hp]
-      · isplitl [Ha]
-        · iexact Ha
-        · iexact Hp
-      · iapply He $$ Hi
-    · iapply false_elim
-      iapply tk.excl n φ φ $$ [$Ht $Ht']
+    · unfold parked
+      iapply He $$ Hi
 
-theorem resolve_forks {T : List K} {efs : List Expr} :
-    table tk interp W T ∗ ([∗list] ef ∈ efs, next tk interp W (⊤, ef, forkPost)) ⊢
-      table tk interp W T ∗ [∗list] ef ∈ efs, W (⊤, ef, forkPost) := by
-  induction efs with
-  | nil => exact .rfl
-  | cons ef efs ih =>
-    iintro ⟨HT, Hs⟩
-    icases bigSepL_cons.1 $$ Hs with ⟨H, Hs⟩
-    icases resolve $$ [$HT $H] with ⟨HT, H⟩
-    icases ih $$ [$HT $Hs] with ⟨HT, Hs⟩
-    iframe HT
-    iapply bigSepL_cons.2
-    iframe H Hs
+/-- A chain of handoffs ends in a step: each spends an entry. -/
+theorem resolve (T : List (K × Bool)) (x : Conf B GF Expr Val) :
+    table tk interp (pkwp β d tk interp) T ∗ pkwp β d tk interp x ⊢
+      ∃ T', table tk interp (pkwp β d tk interp) T' ∗
+        parkPre β d tk interp (pkwp β d tk interp) x := by
+  iintro ⟨HT, H⟩
+  icases (pkwp_unfold x).1 $$ H with (H | H)
+  · icases table_handoff x $$ [$HT $H] with ⟨%T', %hlt, HT, H⟩
+    iapply resolve T' x $$ [$HT $H]
+  · iexists T
+    isplitl [HT]
+    · iexact HT
+    · iexact H
+termination_by unspent T
 
 /-- Parked entries join the pool, for fresh tokens. -/
-theorem park {φs T : List K} :
+theorem park {φs : List K} {T : List (K × Bool)} :
     table tk interp W T ∗ ([∗list] φ ∈ φs, entry interp W φ) ⊢
-      |==> ∃ ns, table tk interp W (T ++ φs) ∗ [∗list] n;φ ∈ ns;φs, tk.tok n φ := by
+      |==> ∃ ns, table tk interp W (T ++ φs.map (·, false)) ∗ [∗list] n;φ ∈ ns;φs, tk.tok n φ := by
   induction φs generalizing T with
   | nil =>
     iintro ⟨HT, -⟩
     imodintro
     iexists []
-    rw [List.append_nil]
+    rw [List.map_nil, List.append_nil]
     iframe HT
     iapply bigSepL2_nil.2
     iempintro
   | cons φ φs ih =>
     iintro ⟨⟨Ha, Hp⟩, Hs⟩
     icases bigSepL_cons.1 $$ Hs with ⟨He, Hs⟩
-    imod tk.alloc T φ $$ Ha with ⟨Ha, Ht⟩
-    imod ih (T := T ++ [φ]) $$ [Ha Hp He Hs] with ⟨%ns, HT, Hts⟩
+    imod tk.alloc _ φ $$ Ha with ⟨Ha, Ht⟩
+    imod ih (T := T ++ [(φ, false)]) $$ [Ha Hp He Hs] with ⟨%ns, HT, Hts⟩
     · isplitr [Hs]
       · isplitl [Ha]
-        · iexact Ha
+        · rw [List.map_append, List.map_cons, List.map_nil]
+          iexact Ha
         iapply bigSepL_snoc.2
         iframe Hp
-        ileft
+        unfold parked
         iexact He
       · iexact Hs
     imodintro
     iexists T.length :: ns
-    rw [List.append_assoc, List.singleton_append]
+    rw [List.length_map, List.append_assoc, List.singleton_append, List.map_cons]
     iframe HT
     iapply bigSepL2_cons.2
     iframe Ht Hts
 
 /-! ## Preservation -/
 
-/-- One step of one thread: it may extend the table, and its handoffs are resolved. -/
-theorem pkwp_step_inv {T : List K} {E : NSet Name} {e e₂ : Expr} {Φ : Val → iProp B GF}
+/-- One step of one thread: it may extend the table, and its leading handoffs are resolved. -/
+theorem pkwp_step_inv {T : List (K × Bool)} {E : NSet Name} {e e₂ : Expr} {Φ : Val → iProp B GF}
     {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
     (hstep : (e, σ) -<obs>-> (e₂, σ₂, efs)) :
     stateInterp σ ∗ table tk interp (pkwp β d tk interp) T ∗ pkwp β d tk interp (E, e, Φ) ⊢
@@ -115,17 +140,18 @@ theorem pkwp_step_inv {T : List K} {E : NSet Name} {e e₂ : Expr} {Φ : Val →
         pkwp β d tk interp (E, e₂, Φ) ∗
         [∗list] ef ∈ efs, pkwp β d tk interp (⊤, ef, forkPost)) := by
   iintro ⟨HSI, HT, H⟩
-  ihave H := (pkwp_unfold _).1 $$ H
+  icases resolve T _ $$ [$HT $H] with ⟨%T', HT, H⟩
   rw [parkPre_of_toVal_none (val_stuck hstep)]
   imod H $$ HSI with ⟨-, H⟩
   imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%φs, Hs, H⟩
   imod park $$ [$HT $Hs] with ⟨%ns, HT, Hts⟩
   imod H $$ %ns Hts with ⟨HSI, H, Hefs⟩
-  icases resolve $$ [$HT $H] with ⟨HT, H⟩
-  icases resolve_forks $$ [$HT $Hefs] with ⟨HT, Hefs⟩
   imodintro
-  iexists T ++ φs
-  iframe HSI HT H Hefs
+  iexists T' ++ φs.map (·, false)
+  iframe HSI HT
+  isplitl [H]
+  · iapply next_pkwp $$ H
+  · iapply bigSepL_mono (fun _ => next_pkwp _) $$ Hefs
 
 /-- The parked weakest preconditions of a thread pool, at the full mask. -/
 abbrev pktp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
@@ -186,8 +212,9 @@ theorem inv_steps {n : Nat} {ρ ρ' : List Expr × State} {obs : List Obs}
 
 /-! ## Progress and results -/
 
-theorem pkwp_not_stuck {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → iProp B GF} :
-    stateInterp σ ∗ pkwp β d tk interp (E, e, Φ) ⊢ fupd β d E ∅ iprop(⌜NotStuck (e, σ)⌝) := by
+theorem pkwp_not_stuck {T : List (K × Bool)} {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → iProp B GF} :
+    stateInterp σ ∗ table tk interp (pkwp β d tk interp) T ∗ pkwp β d tk interp (E, e, Φ) ⊢
+      fupd β d E ∅ iprop(⌜NotStuck (e, σ)⌝) := by
   cases h : toVal e with
   | some v =>
     iintro -
@@ -195,8 +222,8 @@ theorem pkwp_not_stuck {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → iPr
     ipureintro
     exact Or.inl (by rw [h]; rfl)
   | none =>
-    iintro ⟨HSI, H⟩
-    ihave H := (pkwp_unfold _).1 $$ H
+    iintro ⟨HSI, HT, H⟩
+    icases resolve T _ $$ [$HT $H] with ⟨%T', -, H⟩
     rw [parkPre_of_toVal_none h]
     imod H $$ HSI with ⟨%hred, -⟩
     ipureintro
@@ -206,17 +233,16 @@ theorem inv_progress {ρ : List Expr × State} {Φs : List (Val → iProp B GF)}
     (he : e ∈ ρ.1) :
     inv β d tk interp ρ Φs ⊢ fupd β d ⊤ ∅ iprop(⌜NotStuck (e, ρ.2)⌝) := by
   obtain ⟨i, hi⟩ := List.getElem?_of_mem he
-  iintro ⟨%T, HSI, -, H⟩
+  iintro ⟨%T, HSI, HT, H⟩
   icases bigSepL2_lookup_left hi $$ H with ⟨%Φ, %-, H⟩
-  iapply pkwp_not_stuck
-  iframe HSI H
+  iapply pkwp_not_stuck $$ [$HSI $HT $H]
 
 theorem inv_result {v : Val} {es : List Expr} {σ : State} {Φ : Val → iProp B GF}
     {Φs : List (Val → iProp B GF)} :
     inv β d tk interp (ofVal v :: es, σ) (Φ :: Φs) ⊢ fupd β d ⊤ ⊤ (Φ v) := by
-  iintro ⟨%T, -, -, H⟩
+  iintro ⟨%T, -, HT, H⟩
   icases bigSepL2_cons.1 $$ H with ⟨H, -⟩
-  ihave H := (pkwp_unfold _).1 $$ H
+  icases resolve T _ $$ [$HT $H] with ⟨%T', -, H⟩
   rw [parkPre_of_toVal_some (toVal_coe v)]
   iexact H
 
@@ -240,7 +266,8 @@ theorem pkwp_adequacy {P : iProp B GF} (hP : Initial β P) {e : Expr} {σ : Stat
     iframe HSI
     isplitl [Ha]
     · isplitl [Ha]
-      · iexact Ha
+      · rw [List.map_nil]
+        iexact Ha
       iapply bigSepL_nil.2
       iempintro
     · iapply (bigSepL2_singleton (Φ := fun _ e Φ => pkwp β d tk interp (⊤, e, Φ))).2 $$ H

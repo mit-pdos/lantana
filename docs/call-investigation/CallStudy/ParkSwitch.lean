@@ -74,8 +74,9 @@ theorem stateInterp_eq (s b : Bool) : (stateInterp (B := Base) (GF := CellGF) (V
     (s, b)) = iprop(slotIs (!s) ∗ if b then True else free) := rfl
 
 /-- The table of contracts as a ghost map from positions. -/
-def tokens (γ : GName) : Tokens Base CellGF Contract where
-  auth T := iprop(∃ m : NatMap Contract, ⌜∀ n, PartialMap.get? m n = T[n]?⌝ ∗ γ ↪●MAP m)
+def tokens {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] {K : Type}
+    [GhostMapIn Nat K NatMap B] (γ : GName) : Tokens B GF K where
+  auth T := iprop(∃ m : NatMap K, ⌜∀ n, PartialMap.get? m n = T[n]?⌝ ∗ γ ↪●MAP m)
   tok n φ := γ ↪◯MAP[n] φ
   alloc T φ := by
     iintro ⟨%m, %hm, H⟩
@@ -104,10 +105,10 @@ def tokens (γ : GName) : Tokens Base CellGF Contract where
     iintro %h
     exact (h rfl).elim
 
-theorem tokens_empty {γ : GName} :
-    (γ ↪●MAP (∅ : NatMap Contract)) ⊢ (tokens γ).auth [] := by
-  change _ ⊢ iprop(∃ m : NatMap Contract, ⌜∀ n, PartialMap.get? m n = ([] : List Contract)[n]?⌝ ∗
-    γ ↪●MAP m)
+theorem tokens_empty {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] {K : Type}
+    [GhostMapIn Nat K NatMap B] {γ : GName} :
+    (γ ↪●MAP (∅ : NatMap K)) ⊢ (tokens γ : Tokens B GF K).auth [] := by
+  change _ ⊢ iprop(∃ m : NatMap K, ⌜∀ n, PartialMap.get? m n = ([] : List K)[n]?⌝ ∗ γ ↪●MAP m)
   iintro H
   iexists ∅
   iframe H
@@ -243,7 +244,7 @@ theorem yield_spec :
 /-- The switch accepts a finished proof of the caller's continuation. -/
 theorem yield_wp :
     slotIs false ∗ ready tk .sched ∗ parked tk (wp tk) .proc ⊢ wp tk (⊤, yield, post) :=
-  yield_spec.trans (pkwp_unfold _).2
+  yield_spec.trans (pkwp_fold _)
 
 /-- The scheduler: it parks itself again and hands off to the process. -/
 theorem sched_wp : ∀ x, interp tk .sched x ⊢ wp tk x := by
@@ -265,6 +266,12 @@ theorem sched_wp : ∀ x, interp tk .sched x ⊢ wp tk x := by
 theorem sched_entry : ⊢ parked tk (wp tk) .sched := by
   iintro %x H
   iapply sched_wp x $$ H
+
+/-- A token of the scheduler runs it at once, with no step before it. -/
+theorem sched_now : ready tk .sched ∗ slotIs true ∗ ready tk .proc ⊢ wp tk (⊤, sched, post) := by
+  iintro ⟨⟨%n, Ht⟩, H⟩
+  iapply tok_entry $$ Ht
+  iapply interp_sched $$ H
 
 /-! ## A client -/
 
@@ -304,7 +311,7 @@ theorem proc : free ∗ slotIs false ∗ ready tk .sched ⊢ wp tk (⊤, loop, p
 
 /-- The first step parks the scheduler's entry. -/
 theorem boot_wp : free ∗ slotIs false ⊢ wp tk (⊤, boot, post) := by
-  refine Entails.trans ?_ (pkwp_unfold _).2
+  refine Entails.trans ?_ (pkwp_fold _)
   iintro ⟨Hf, Hs⟩
   iapply slot_step .sched (Step.boot false)
   iframe Hs
