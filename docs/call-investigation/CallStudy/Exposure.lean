@@ -70,7 +70,6 @@ theorem framed (x : LabelAt B GF U r)
     · iexact H
   · rw [body]
 
-
 section Single
 
 variable {R : iProp B GF}

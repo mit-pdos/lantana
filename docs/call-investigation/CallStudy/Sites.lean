@@ -101,9 +101,11 @@ theorem iff_fold (ok : (family S owner frame d e).Consistent β ∅ G) :
   have lo : O G ≤ O (A.plain β ∅ G) := monotone S owner frame (ok.plain)
   constructor
   · rintro ⟨x, eq, same⟩
-    exact le_of_eq ((Exact.complete_iff (P := A.plain β ∅) (observe := O) @fac G).mp ⟨x, Exact.licence.fixed.mp eq, same⟩)
+    exact le_of_eq ((Exact.complete_iff (P := A.plain β ∅) (observe := O) @fac G).mp
+      ⟨x, Exact.licence.fixed.mp eq, same⟩)
   · intro h
-    obtain ⟨x, eq, same⟩ := (Exact.complete_iff (P := A.plain β ∅) (observe := O) @fac G).mpr (le_antisymm h lo)
+    obtain ⟨x, eq, same⟩ :=
+      (Exact.complete_iff (P := A.plain β ∅) (observe := O) @fac G).mpr (le_antisymm h lo)
     exact ⟨x, Exact.licence.fixed.mpr eq, same⟩
 
 theorem complete (ok : (family S owner frame d e).Consistent β ∅ G)

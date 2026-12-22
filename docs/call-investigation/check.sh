@@ -18,7 +18,9 @@ check() {
     "${flags[@]}" -R "$study" "$@"
 }
 for module in Comparison Rules Factor Physical Contracts Direct Returns Separation Stored Limits \
-    Tail Mixed Boundary Switch Paired Machine Boot Opaque Contrast; do
+    Tail Mixed Boundary Switch Paired Machine Boot Opaque Contrast \
+    Exact Feedback Interaction Obstructions Exposure Probe Record Repack Roles Sites TwoSlots \
+    Receiver Cover ReceiverLimits Active; do
   echo "Checking CallStudy.$module"
   check -o "$out/CallStudy/$module.olean" "$study/CallStudy/$module.lean"
 done

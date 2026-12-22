@@ -53,7 +53,6 @@ theorem not_monotone : ¬ Lattice.Monotone varying := by
   · contradiction
   · exact bad rfl
 
-
 def component (d y : Bool → Prop) (i : Bool) := residual (d (!i)) (y i)
 
 theorem compatible : Compatible component component :=

@@ -8,9 +8,9 @@ namespace NoStepIndex.CallStudy.Roles
 open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals HeapLangNotation
-open Machine (free bound post rank)
+open Machine (bound)
 open Opaque Opaque.Action Switch Probe
-open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU Base CellGF WProp cellInv cellInv_acc)
+open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU WProp)
 
 abbrev table (x y : WProp) : Ix → WProp := fun q => if q.1 then y else x
 abbrev jobs (d : (Ix → WProp) → Decoder) := chain Opaque.S d (fun _ => check)

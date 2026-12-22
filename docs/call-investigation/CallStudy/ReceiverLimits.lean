@@ -7,9 +7,9 @@ namespace NoStepIndex.CallStudy.ReceiverLimits
 open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals HeapLangNotation
-open Machine (free bound post rank)
+open Machine (free bound)
 open Opaque Opaque.Action Switch Probe
-open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU Base CellGF WProp cellInv cellInv_acc)
+open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (WProp)
 open Receiver
 
 theorem updated (d : Decoder) : free ⊢ fupd bound d ⊤ ⊤ permit :=
@@ -32,7 +32,6 @@ theorem update_fails (d : Decoder) : ¬ (free ⊢ fupd bound d ⊤ ⊤ iprop(fre
   refine fupd_soundness (φ := False) hb (init.trans ((sep_mono_right h).trans
     (fupd_frame_left.trans (fupd_mono ?_))))
   exact (sep_mono_right sep_elim_right).trans ((Machine.exclusive ⟨1⟩).trans false_elim)
-
 
 abbrev tagged (G : Ix → WProp) := Sites.crossing S G true () false
 
@@ -72,7 +71,6 @@ theorem untagged :
   refine receive S bound (fun _ => D) (fun _ => check) (a := ()) trivial ?_
   exact (all_iff.mpr (affine.trans (Opaque.raw _))) _
 
-
 /-- All final tickets run on the new inputs, despite no_tagged_update. -/
 theorem all_run :
     Cover.runs S bound (fun _ => D) (fun _ => check) Opaque.K Opaque.P := by
@@ -97,6 +95,7 @@ theorem exact_cover :
     ∃ X, X = A.valid bound ∅ X ∧
       Cover.same S bound (fun _ => D) Opaque.K X ∧ ticket S Opaque.P ≤ ticket S X :=
   (Cover.exists_iff S bound (fun _ => D) (fun _ => check)
-    (G := Opaque.K) (Lattice.known_consistent (V := A.valid bound ∅))).mpr ⟨fun _ _ => .rfl, all_run⟩
+    (G := Opaque.K) (Lattice.known_consistent (V := A.valid bound ∅))).mpr
+      ⟨fun _ _ => .rfl, all_run⟩
 
 end NoStepIndex.CallStudy.ReceiverLimits

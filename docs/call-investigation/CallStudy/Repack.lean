@@ -9,9 +9,10 @@ namespace NoStepIndex.CallStudy.Repack
 open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals HeapLangNotation
-open Machine (free bound post rank)
+open Machine (free bound rank)
 open Opaque Opaque.Action Switch Probe
-open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU Base CellGF WProp cellInv cellInv_acc)
+open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
+  (CellU Base CellGF WProp cellInv cellInv_acc)
 
 abbrev S' : Convention Base CellGF Bool Unit Unit :=
   { Opaque.S with stack := fun i _ => if i then iprop(True) else packet }
@@ -148,7 +149,6 @@ theorem strict : ¬ (ticket S' next false () ⊢ ticket S' cert false ()) := by
     iintro Ht
     iapply Ht $$ %() %trivial
   exact (h.trans convert).trans take
-
 
 theorem ranked : jobs.AtRank rank where
   toProgramRank := program

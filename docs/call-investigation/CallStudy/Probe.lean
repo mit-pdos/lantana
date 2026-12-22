@@ -10,7 +10,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals HeapLangNotation
 open Machine (free bound post rank)
 open Opaque Opaque.Action
-open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU Base CellGF WProp cellInv cellInv_acc)
+open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU Base CellGF WProp)
 
 abbrev Decoder := Label Ordinal.{0} Base CellGF CellU → WProp
 abbrev read (P : WProp) : (s : Ordinal.{0}) → LabelAt Base CellGF CellU s → WProp
@@ -104,7 +104,6 @@ theorem no_boxed (X : WProp) : X ≠ test (view iprop(slot ∗ □ X)) := by
     · exact wand_intro (sep_elim_left.trans (Std.le_of_eq eq))
     · exact (sep_true_mpr.trans wand_elim_left).trans (Std.le_of_eq eq.symm)
   exact h.trans (sep_true_mpr.trans wand_elim_left)
-
 
 /-- A permission can be duplicated. The linear slot itself cannot.
 Requiring both makes the same recursive equation uniquely solvable

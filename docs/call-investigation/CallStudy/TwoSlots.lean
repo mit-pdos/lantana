@@ -10,9 +10,10 @@ namespace NoStepIndex.CallStudy.TwoSlots
 open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals HeapLangNotation
-open Machine (free bound post rank)
+open Machine (free bound rank)
 open Opaque Opaque.Action Switch Probe
-open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask (CellU Base CellGF WProp cellInv cellInv_acc)
+open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
+  (CellU Base CellGF WProp cellInv cellInv_acc)
 
 abbrev protocol : Convention Base CellGF Bool Unit Unit :=
   { Opaque.S with park := fun _ j => if j then iprop(True) else permit }
@@ -153,7 +154,6 @@ theorem cannot_pack : ¬ Record.Accepts protocol solution (record protocol origi
     exact true_intro
   exact impossible _ (affine.trans (emp_sep.2.trans ((sep_mono first give).trans wand_elim_left)))
 
-
 theorem rank_record (h : FitsAll rank G) (b : Bool) : Fits rank (record protocol G b) := by
   rw [reduced]
   exact h _
@@ -253,7 +253,6 @@ theorem startup :
       iapply h $$ Ht
     · iexact Hp
   iapply dispatch $$ [$I $Hs]
-
 
 theorem safe : Adequate check true (fun _ => True) := by
   obtain ⟨b, hb, h⟩ := startup
