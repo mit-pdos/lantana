@@ -11,10 +11,13 @@ public import Lantana.ToyMach.System.World
 /-! # ToyMach: the toy's theorem
 
 `toy_theorem_of_start` has the five properties of `Lantana.ToyMach.Spec` from one application of
-adequacy at the closed world `ToyGF` to a start; `toy_theorem` is it at `toy_start`, whose
-contents are stored at their ranks in the tower.  `toy_theorem_of_strongFair` asks for strong
-fairness, and `toy_corollary` is the plain form where the power eventually stays on.
-See `docs/toymach.md`, §4 and §10. -/
+adequacy, at a signature `S`, to a start at what `S` knows; `toy_theorem` is it at the closed
+signature `systemSig` and `toy_start`. `toy_theorem_of_strongFair` asks for strong fairness, and
+`toy_corollary` is the plain form where the power eventually stays on.
+See `docs/toymach.md`, §4 and §10.
+
+## Main statements
+`toy_theorem_of_start`, `toy_theorem`, `toy_theorem_of_strongFair`, `toy_corollary` -/
 
 @[expose] public noncomputable section
 
@@ -25,23 +28,19 @@ open scoped Lantana.TrProp
 
 /-! ## The theorem -/
 
-/-- The toy's theorem from a start of the global formula's reading, always, at the closed world;
-`toy_theorem` and its copy with units are its two uses. -/
-theorem toy_theorem_of_start
-    (hstart : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec))
+/-- The toy's theorem from a start of the global formula's reading, always, at what a signature
+`S` knows. -/
+theorem toy_theorem_of_start (S : Sig)
+    (hstart : ⊢@{S.iProp} powerVar 0 false -∗ eventsVar [] -∗ toyStart S.known (□ₜ toySpec))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
-  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
-    (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsOrOver)
-    (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
-      (TrProp.and_intro always_toySpec_external_subset_resvSafe
-        (TrProp.and_intro always_toySpec_external_subset_secHaltsOrOver
-          always_toySpec_external_subset_devPopsOrOver)))
-    τ hbeh hfair hhold hpos hinit hstart
-  exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsOrOver hbeh h₅⟩
+  obtain ⟨h, hs⟩ := toy_adequacy S (□ₜ toySpec) τ hbeh hfair hhold hpos hinit hstart
+  exact ⟨hs, always_toySpec_external_subset_eventsWellFormed τ h,
+    always_toySpec_external_subset_resvSafe τ h,
+    secHaltsLive_of_secHaltsOrOver hbeh (always_toySpec_external_subset_secHaltsOrOver τ h),
+    bytesLive_of_devPopsOrOver hbeh (always_toySpec_external_subset_devPopsOrOver τ h)⟩
 
 /-- The toy's theorem: on every fairly scheduled behavior from the initial configuration on which
 the declared assumptions hold, no thread is ever stuck, the events are always well formed, the
@@ -52,7 +51,7 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ :=
-  toy_theorem_of_start toy_start τ hbeh hfair hhold hpos hinit
+  toy_theorem_of_start systemSig toy_start τ hbeh hfair hhold hpos hinit
 
 /-- The toy's theorem under strong fairness of every action of the three families, in place of the
 declared assumptions. -/

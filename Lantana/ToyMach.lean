@@ -25,6 +25,11 @@ public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.Sig
 public import Lantana.ToyMach.System
 
-/-! # ToyMach: a machine with a power thread, harts and a device: its steps, its pool, its crashed
-threads, its fair actions, its specification over runs, and its ghost state, ledger and state
-interpretation in the program logic -/
+/-! # ToyMach
+
+A machine with a power thread, harts and a device, whose threads crash together at a power cut:
+its steps, its pool, its crashed threads, its fair actions, its specification over runs, its ghost
+state, ledger and state interpretation in the program logic, and its signature
+(`Lantana.ToyMach.Sig`). The verified system and the toy's theorem have their own entry,
+`Lantana.ToyMach.System`.
+See `docs/toymach.md`. -/
