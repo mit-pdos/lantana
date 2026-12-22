@@ -15,6 +15,7 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock2Contended
 public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
+public import Lantana.Budget.HeapLang.Examples.TaskQueueFlagStableClient
 
 /-! # HeapLang: closed programs paid by units, each the twin of an example of
 `Lantana/HeapLang/Examples` -/
