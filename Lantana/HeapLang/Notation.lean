@@ -16,14 +16,13 @@ public import Lean.PrettyPrinter.Parenthesizer
 /-! # HeapLang: program notation
 
 The `hl(...)`/`hl_val(...)` notation for HeapLang programs, a fork of Iris-Lean's
-`Iris.HeapLang.Notation` for the syntax of `Lantana.HeapLang.Syntax`, extended with
-`chooseNat()` and `label("t", e)` and without the prophecy forms. The two are alternatives:
-they declare the same syntax categories, so a module cannot import both. Like Iris-Lean's
-built-in operations (`fork(e)`, `ref(e)`), `chooseNat()` and `label("t", e)` end their keyword
-with a parenthesis, so that `label` and `chooseNat` stay identifiers outside the notation. A literal `#e` is `e`
-elaborated at its own type and coerced to a literal, so that `#(n + 1)` with `n : Int` is the
-literal of the sum, as it prints; a constructor written with a dot, `#(.loc l)`, is taken at the
-type of literals.
+`Iris.HeapLang.Notation` for the syntax of `Lantana.HeapLang.Syntax`, extended with `chooseNat()`
+and `label("t", e)` and without the prophecy forms. The two are alternatives: they declare the same
+syntax categories, so a module cannot import both. Like Iris-Lean's built-in operations (`fork(e)`,
+`ref(e)`), `chooseNat()` and `label("t", e)` end their keyword with a parenthesis, so that `label`
+and `chooseNat` stay identifiers outside the notation. A literal `#e` is `e` elaborated at its own
+type and coerced to a literal, so that `#(n + 1)` with `n : Int` is the literal of the sum, as it
+prints; a constructor written with a dot, `#(.loc l)`, is taken at the type of literals.
 -/
 
 public meta section
