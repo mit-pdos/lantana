@@ -12,9 +12,9 @@ public import Lantana.HeapLang.Lib.TicketLock.Guarantee
 The queue guarantees what its lock does (`aliveFairLockTrSpec`): its invariant is ghost state and
 fuel, the lock's resource is not seen by the lock's guarantee, and the discarded alive token keeps
 the lock from being deleted. The guarantees are instances, so that a formula that holds a queue
-infers them, and are proved by the rules, since the property leaves out the conjuncts of the
-handle other than the lock. On the runs, every `enqueue` or `dequeue` that takes the lock
-eventually releases it.
+infers them, and are checked against the property, which leaves out the conjuncts of the handle
+other than the lock. On the runs, every `enqueue` or `dequeue` that takes the lock eventually
+releases it.
 
 ## Main statements
 `queueTrSpec`, `guar_isQueue`, `guar_isQueueInit`, `release_progress` -/
@@ -51,18 +51,7 @@ instance guarOfAt_isQueue (G : S.Know) (ql : Val) (γ : QueueName) (ℓ : Layer)
     (φ : Val → OblIds → S.Code) {t : Ordinal.{0}} [RankLe (Rank.succ 1) t] :
     GuarOfAt S.bound (S.level.dec G) t (isQueue ql γ ℓ φ) (queueTrSpec ql) := ⟨by
   unfold isQueue queueTrSpec
-  iapply guarAt_exists
-  iintro %lhptr
-  iapply guarAt_exists
-  iintro %ltptr
-  iapply guarAt_exists
-  iintro %tl
-  iapply guarAt_sep
-  · iapply guarAt_pure
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply GuarOfAt.guar_of⟩
+  exact IntoGuarAt.into_guar⟩
 
 /-- The guarantee of the handle. -/
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code) :
@@ -74,19 +63,7 @@ instance guarOfAt_isQueueInit (G : S.Know) (ql : Val) (γ : QueueName)
     (φ : Val → OblIds → S.Code) {t : Ordinal.{0}} [RankLe (Rank.succ 1) t] :
     GuarOfAt S.bound (S.level.dec G) t (isQueueInit ql γ φ) (queueTrSpec ql) := ⟨by
   unfold isQueueInit queueTrSpec
-  iapply guarAt_exists
-  iintro %lhptr
-  iapply guarAt_exists
-  iintro %ltptr
-  iapply guarAt_exists
-  iintro %tl
-  iapply guarAt_sep
-  · iapply guarAt_pure
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply guarAt_sep_drop_left
-  iapply GuarOfAt.guar_of⟩
+  exact IntoGuarAt.into_guar⟩
 
 /-- The guarantee of a queue whose invariant is not installed yet. -/
 theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → S.Code) :
