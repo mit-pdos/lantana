@@ -247,6 +247,55 @@ theorem pre (F : FlagSpec S flagTr tokenTr) :
 
 end Guarantee
 
+/-! ## A law of safety, missing from `Lantana/ProgramLogic/Adequacy/Safety.lean` -/
+
+/-- Safety of the thread `j` is monotone in the property of its value at `j`. -/
+theorem safetyIris_mono {j : ThreadId} {Φ Ψ : ThreadId → Val → Prop}
+    (h : ∀ v, Φ j v → Ψ j v) :
+    (safetyIris j Φ : TrProp (EventCfg Exp State Empty)) ⊆ safetyIris j Ψ :=
+  TrProp.always_mono fun _ hs => ⟨hs.1, fun e v he hv => h v (hs.2 e v he hv)⟩
+
+/-! ## Adequacy -/
+
+/-- Over any flag at the standard signature, in every fair behavior from the initial
+configuration, the resources' guarantee holds. -/
+theorem gClient_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+    (F : FlagSpec heapSig flagTr tokenTr) (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    gClient flagTr tokenTr τ :=
+  Sig.plwp_adequacy_temporal (S := heapSig) (pre F)
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
+/-- In every fair behavior from the initial configuration, the flag is always `0` until `1`, or
+`1`, the writer returns `()` and the reader returns `1`. -/
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rClient τ :=
+  gClient_external_subset τ (gClient_of_isBehavior Flag.spec τ hbeh hfair hpos hinit)
+
+/-- Safety for one thread `j`, for any property `Φ` implied by its return value. -/
+theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val → Prop)
+    (hΦ : ∀ v, ClientVal j v → Φ j v) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    safetyIris j Φ τ :=
+  safetyIris_mono hΦ τ (Sig.plwp_adequacy_temporal_safety (S := heapSig) j ClientVal
+    (pre Flag.spec) hj ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
+
+/-- Safety: in every fair behavior from the initial configuration, no thread is ever stuck, and
+once the writer (resp. the reader) has returned, its value is `()` (resp. `1`). -/
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ :=
+  ⟨safety_of 0 (by decide) _ (fun _ h => h) τ hbeh hfair hpos hinit,
+    safety_of 1 (by decide) _ (fun _ h => h) τ hbeh hfair hpos hinit⟩
+
+/-- Liveness and safety together, on the same fair behaviors. -/
+theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rClient τ ∧ (safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ) :=
+  ⟨adequacy τ hbeh hfair hpos hinit, safety_adequacy τ hbeh hfair hpos hinit⟩
+
 end Lantana.HeapLang.Examples.FlagClient
 
 end
