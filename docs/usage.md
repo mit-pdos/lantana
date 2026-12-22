@@ -497,8 +497,8 @@ content shows the meaning its code computes, not its name. The lemma binds
 (`toyContent_on`, `guar_toyContent` in `Lantana/ToyMach/System/Invariants.lean`).
 
 **A client's family of codes** (the elements of a queue) is
-`(φ : Val → OblIds → S.Code) {Φ : Val → OblIds → S.Know → S.iProp} [∀ v B, (φ v B).Means (Φ v B)]`,
-an element written `Φ x B G` in every specification (`Queue.enqueue_spec`). **A content by
+`(φ : Val → OblIds → S.Code) {Φ : Val → OblIds → S.Know → S.iProp} [∀ v K, (φ v K).Means (Φ v K)]`,
+an element written `Φ x K G` in every specification (`Queue.enqueue_spec`). **A content by
 recursion** is a function into `S.Code` by structural recursion with no `Means` instance, its
 laws stated on `.pred G` (`Queue.contents`, `Queue.contents_nil`, `Queue.contents_cons`).
 

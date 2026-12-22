@@ -35,7 +35,7 @@ with no ghost name: the history of configurations (`docs/program-logic.md`, §2)
 and the base of the registry, three append-only lists.  The registry
 (`Lantana/ProgramLogic/Registry.lean`) holds entries, each tagged with a position of the history:
 a marker for each check of the adequacy proof (`RegEntry.mark`), a registered always
-(`.always s N G`), a registered until (`.until s N k G₁ G₂`), or a record (`.record s G`).  An
+(`.always s N T`), a registered until (`.until s N k T₁ T₂`), or a record (`.record s T`).  An
 entry is first-order: it holds a level `s`, a namespace, an obligation and trace properties, so
 that every use of the entry agrees on them.  `regIdx j p e` says that `e` is the entry `j` of the
 registry, registered at the position `p`.  Positions do not decrease (`RegWf`), so a record about
@@ -48,12 +48,12 @@ whole of its base (`regStateFull β d`); the registry state `regState β d` inte
 def regEntryInterp (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF) :
     Nat → RegEntry (EventCfg Expr State Event) → iProp B GF
   | _, .mark => iprop(True)
-  | _, .always s N G => iprop(∃ c : Label Ordinal.{2} B GF U, ⌜RankIn c.1 β⌝ ∗
-      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) G)
-  | _, .until s N k G₁ G₂ => iprop(∃ c c₁ : Label Ordinal.{2} B GF U,
-      ⌜RankIn c.1 β ∧ RankIn c₁.1 β ∧ d c = Obl.content k (d c₁) (untilDischarged s k G₂)⌝ ∗
-      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) G₁)
-  | p, .record s G => record β d s G p
+  | _, .always s N T => iprop(∃ c : Label Ordinal.{2} B GF U, ⌜RankIn c.1 β⌝ ∗
+      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) T)
+  | _, .until s N k T₁ T₂ => iprop(∃ c c₁ : Label Ordinal.{2} B GF U,
+      ⌜RankIn c.1 β ∧ RankIn c₁.1 β ∧ d c = Obl.content k (d c₁) (untilDischarged s k T₂)⌝ ∗
+      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) T₁)
+  | p, .record s T => record β d s T p
 ```
 
 An always entry holds the invariant at a label under the bound and the guarantee at `s` of what
@@ -69,18 +69,18 @@ The tokens are the handles of registered entries.  They hold the label `c` of th
 no decoder, so that a token means the same at every decoder; a rule that reads the content takes
 the equation of the decoder at `c` (§4.3).
 
-- `alwaysIGuarAt s N c G` is the invariant at `c` with the handles of two entries registered at
-  one position `p`: `.always s N G`, whose interpretation holds the guarantee of the content, and
-  `.record s G`, the record of `G` at `p`.
-- `untilIGuar s N k q c G₁ G₂`, "`G₁` until `G₂` on `k`", is the fraction `q` of the user's half
+- `alwaysIGuarAt s N c T` is the invariant at `c` with the handles of two entries registered at
+  one position `p`: `.always s N T`, whose interpretation holds the guarantee of the content, and
+  `.record s T`, the record of `T` at `p`.
+- `untilIGuar s N k q c T₁ T₂`, "`T₁` until `T₂` on `k`", is the fraction `q` of the user's half
   of the assignment of `k` (`Obl.assigned k q.half`) and the persistent part
-  `untilIGuarPers s N k c G₁ G₂`: the handles of `.until s N k G₁ G₂` and of `.record s G₁` at
+  `untilIGuarPers s N k c T₁ T₂`: the handles of `.until s N k T₁ T₂` and of `.record s T₁` at
   the registration position, the existence of `k`, the invariant at `c`, and the state of `k` at
-  the registration.  The decoder reads `c` as `Obl.content k P (untilDischarged s k G₂)`: `P`
+  the registration.  The decoder reads `c` as `Obl.content k P (untilDischarged s k T₂)`: `P`
   with a quarter of the assignment of `k` while `k` is assigned and, once `k` is discharged,
-  `untilDischarged s k G₂`, the event of the discharge and the handle of the record of `G₂`
+  `untilDischarged s k T₂`, the event of the discharge and the handle of the record of `T₂`
   registered at the discharge.  The invariant does not keep the right formula: the discharge
-  records `G₂` from a resource that guarantees it (§4).
+  records `T₂` from a resource that guarantees it (§4).
 - `untilIDone k Q` is a fulfilled until: `Q` and the discharge of `k`.  Nothing is registered.
 
 The tokens are irreducible, with unfolding lemmas (`alwaysIGuarAt_unfold`, `untilIGuar_unfold`,
@@ -123,19 +123,19 @@ the rank `r'` chosen at run time (`Level.guar_requestMap`, `Level.requestMap_all
 
 ## 2. Guarantees and records
 
-A guarantee `guarAt β d s P G` (`Lantana/ProgramLogic/Record.lean`) says that whenever `P`
-holds, the rest of the execution satisfies the trace property `G`, recorded at the level `s`;
-adequacy concludes `G`.  (A trace property, `TrProp (EventCfg Expr State Event)`, is a predicate
+A guarantee `guarAt β d s P T` (`Lantana/ProgramLogic/Record.lean`) says that whenever `P`
+holds, the rest of the execution satisfies the trace property `T`, recorded at the level `s`;
+adequacy concludes `T`.  (A trace property, `TrProp (EventCfg Expr State Event)`, is a predicate
 on traces; `docs/temporal.md`.)  It is persistent: at a position `n`, `P` with the history and the
-model gives the record of `G` at `n` at the level `s`:
+model gives the record of `T` at `n` at the level `s`:
 
 ```lean
 def guarAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
-    (s : Ordinal.{0}) (P : iProp B GF) (G : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+    (s : Ordinal.{0}) (P : iProp B GF) (T : TrProp (EventCfg Expr State Event)) : iProp B GF :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗ record β d s G n)
+    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗ record β d s T n)
 ```
 
 It takes the model at any view, since guarantees are used inside model updates, which see the
@@ -145,11 +145,11 @@ guarantee is `L.guarAt G s P T`, under `L.bound` at `L.dec G`; at a signature, `
 at what is known and `P ⊨ₜ[s][G] T` at the knowledge `G` (`docs/interface.md`, §2).  Both are
 reducible, so every rule `guarAt_…` applies to them as it stands.
 
-A record `record β d s G n` says: for any running system `Sys` (a resource indexed by the
+A record `record β d s T n` says: for any running system `Sys` (a resource indexed by the
 position and the configuration, `SysT`) whose states fit under `β` (`FitSys β`), with the
 one-step property at the level `s`, `sysStep β d s Sys`, that gives the records registered below
 `s`, given the facts about the step from `n`, the bundle of the check at `n` and the system at
-`n + 1`, a masked update gives `G ⟨n, τf⟩`.  A record is eliminated after the step from `n`, not
+`n + 1`, a masked update gives `T ⟨n, τf⟩`.  A record is eliminated after the step from `n`, not
 before, because it may be written during step `n`, in the model update before the step (when an
 until is discharged, for example), too late for the check at `n` to certify it.  With the system
 at `n`, a record is eliminated by stepping first (`record_elim_step`).
@@ -257,9 +257,9 @@ decides it, and where it holds the resource must guarantee the consequent.
 
 ```lean
 theorem guarAt_imp_state {s : Ordinal.{0}} (φ : State → ThreadPool Expr → Prop)
-    {G : TrProp (EventCfg Expr State Event)} (P Q : iProp B GF)
+    {T : TrProp (EventCfg Expr State Event)} (P Q : iProp B GF)
     (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
-    guarAt β d s Q G ⊢ guarAt β d s P (TrProp.state φ →ₜ G)
+    guarAt β d s Q T ⊢ guarAt β d s P (TrProp.state φ →ₜ T)
 ```
 
 With an always this states "always, if triggered then eventually the goal", for a content that
@@ -301,27 +301,27 @@ with the entry serves instead.  After the step, a record is eliminated against t
 
 - `always_run`: by induction on the number `k` of steps, from any position `m` after the
   registration, the system reaches `m + k`, where the check certifies the entry.
-  `always_record` gives the record of `□ₜ G` at every position from the registration on.
+  `always_record` gives the record of `□ₜ T` at every position from the registration on.
 - `until_run`: by well-founded induction on the measure of the obligation `k`, assigned at a
   position `m` after the registration, the strong until of the readings at `m`.  The
   certificate tells which formula holds at `m`.  If the step from `m` discharges `k`, the
   record of the right formula registered at the discharge, at `m` or at `m + 1`, ends the until
   (`until_run_discharged`).  Otherwise the loop goes on at `m + 1` with a lower measure, since
   the measure of every assigned obligation drops across a step (`OblStep`).  `until_record`
-  gives the record of `G₁ Uₜ G₂` at a position at which `k` is assigned.
+  gives the record of `T₁ Uₜ T₂` at a position at which `k` is assigned.
 
 The guarantees of the tokens, in `Lantana/ProgramLogic/TemporalRun.lean`, start these loops.
 They hold at any level `t` above the level of the token, which is what lets the one-step property
 at that level certify the token's own entry, and they are valid: the guarantee of the content is
 in the registry.
 
-- `guarAt_alwaysIGuarAt`, `⊢ guarAt β d t (alwaysIGuarAt s N c G) (□ₜ G)` for `s < t`: the entry
+- `guarAt_alwaysIGuarAt`, `⊢ guarAt β d t (alwaysIGuarAt s N c T) (□ₜ T)` for `s < t`: the entry
   and the record of the registration give the record at `n` (`always_record`).
-- `guarAt_untilIGuar`, `⊢ guarAt β d t (untilIGuar s N k q c G₁ G₂) (G₁ Uₜ G₂)` for `s < t`, given
+- `guarAt_untilIGuar`, `⊢ guarAt β d t (untilIGuar s N k q c T₁ T₂) (T₁ Uₜ T₂)` for `s < t`, given
   the equation of the decoder at `c`: the user's share shows that `k` is assigned at `n`, and
   `until_record` gives the record from the entry, the invariant, the record of the registration
   and the state of `k` at `n`.
-- `guarAt_untilIDone`, for `s ≤ t`: from `guarAt β d s Q G₂`, a done until guarantees the until of
+- `guarAt_untilIDone`, for `s ≤ t`: from `guarAt β d s Q T₂`, a done until guarantees the until of
   any left reading, by its right formula, without a run.
 
 The guarantees of the formulas over codes (`Lantana/ProgramLogic/Formula/TemporalRules.lean`)
@@ -334,8 +334,8 @@ implies (`Level.canon_le`).
 
 ### 3.1 Inferring guarantees
 
-`GuarOfAt β d s P G` infers, from the shape of `P`, a property `G` that `P` guarantees at the
-level `s`, `G` an output; `IntoGuarAt β d s P G` checks `P` against a given `G`
+`GuarOfAt β d s P T` infers, from the shape of `P`, a property `T` that `P` guarantees at the
+level `s`, `T` an output; `IntoGuarAt β d s P T` checks `P` against a given `T`
 (`Lantana/ProofMode/Guarantee.lean`).  The instances of the connectives pass the level to the
 parts unchanged: a separating conjunction guarantees the conjunction of its parts' properties, a
 disjunction their disjunction, a pure fact itself, a state fact its atom, a big separating
@@ -404,7 +404,7 @@ shapes.  Then `Level.untilI_discharged_false` and the fractions, `Level.untilI_f
 
 At the tokens, an allocation registers the record of the guarantee of the content, which it takes
 as a premise (`alwaysIGuarAt_alloc`, `untilIGuar_alloc`), and a discharge records the right
-formula from a resource `Q` with `guarAt β d s Q G₂` (`untilIGuar_record_discharged`,
+formula from a resource `Q` with `guarAt β d s Q T₂` (`untilIGuar_record_discharged`,
 `untilIGuar_discharge`).  At codes, the rules take no guarantee: a formula is registered with the
 canonical properties of its codes, which the meanings guarantee (`Level.guarAt_canon`), so the
 right meaning itself is recorded.  An until registered with chosen properties
@@ -424,7 +424,7 @@ which runs at the empty mask against the new configuration (`docs/program-logic.
 - `Level.untilI_record_discharged` registers the record of the right code of a discharged
   obligation at the current position, from its meaning, which is given back: the rule takes from
   it only the record, which is persistent.  The record is at the level `s` of the until.  At the
-  tokens, `untilIGuar_record_discharged` takes any resource `Q` with `guarAt β d s Q G₂`; a
+  tokens, `untilIGuar_record_discharged` takes any resource `Q` with `guarAt β d s Q T₂`; a
   caller that holds a stronger resource `X`, still needed afterwards, weakens the guarantee to
   `X` first (`guarAt_mono`) and applies the rule at `X`, which gives `X` back.
 - `Level.untilI_discharge_opened` discharges `k`, a childless child of a parent, at any mask,
@@ -465,7 +465,7 @@ contents share one level.
 ### 4.3 The side conditions of the rules
 
 A rule on a token reads the content at its label `c` through the equation of the decoder at `c`
-(`d c = P`, or for an until `d c = Obl.content k P (untilDischarged s k G₂)`), and asks the rank
+(`d c = P`, or for an until `d c = Obl.content k P (untilDischarged s k T₂)`), and asks the rank
 of `c` to be in the bound (`RankIn c.1 β`).  A rule on a formula over codes asks no equation: it
 reads the meaning of a code (`[p.Means P]`, found by instance search) and applies the token rule
 at the equation of the decoder at the label of the code (`Code.dec_means`,
@@ -512,7 +512,7 @@ The general theorem (`Lantana/ProgramLogic/Adequacy/Temporal.lean`) holds under 
 ```lean
 theorem plwp_adequacy_temporal {b : Ordinal.{2}} (hb : Rank.zero < b)
     (hP : LProgramRank B GF Expr State Event Val b) {Q : iProp B GF} {σ : State}
-    {tp : ThreadPool Expr} {G : TrProp (EventCfg Expr State Event)}
+    {tp : ThreadPool Expr} {T : TrProp (EventCfg Expr State Event)}
     (hQ : ∀ es : List Event, Initial (.rank b)
       iprop(ownBaseIn (modelInit Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗ Q))
     (h : Q ⊢ initPieces σ tp -∗ Fair.counts (fun _ : Idx => some 0) -∗
@@ -520,10 +520,10 @@ theorem plwp_adequacy_temporal {b : Ordinal.{2}} (hb : Rank.zero < b)
         ⌜DecBelow d b ∧ ∀ j v, Fits b (Ψ j v)⌝ ∗
         fupd (.rank b) d ⊤ ⊤ iprop(stateInterp σ [] tp ∗
           mupd (.rank b) d ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : iProp B GF),
-            guarAt (.rank b) d s P G ∗ P ∗
+            guarAt (.rank b) d s P T ∗ P ∗
             (P -∗ mupd (.rank b) d ⊤ ⊤
               iprop([∗list] j ↦ e ∈ tp, plwp (.rank b) d ∅ ⊥ j ⊤ e (lwp.liftTerm j Ψ))))))
-    {τ : Trace (EventCfg Expr State Event)} (hτ : FairFrom Idx σ tp τ) : G τ
+    {τ : Trace (EventCfg Expr State Event)} (hτ : FairFrom Idx σ tp τ) : T τ
 ```
 
 The runs are the fair runs from the initial configuration, `FairFrom Idx σ tp τ`: a behavior
@@ -540,7 +540,7 @@ name enabled (`Initial`, the package's).  From `Q`, the pieces of the initial th
 counts of all declared fairness assumptions at `0`, a basic update chooses a decoder `d` that fits
 below `b` and postconditions `Ψ` that fit at `b`; then, at `d`, a masked update gives the state
 interpretation at no events and, under a model update, a level `s`, a resource `P` that guarantees
-`G` at `s` and, from `P`, the judgments of the initial threads against no call.
+`T` at `s` and, from `P`, the judgments of the initial threads against no call.
 
 The pieces of an initial thread `j` are its empty bill `thCarriers j ∅` and, if it is not crashed,
 its running handle and empty children `thActive j ∗ thKids j ∅`; the model holds the node of a
@@ -559,9 +559,9 @@ Beside it (`Lantana/ProgramLogic/Adequacy/Safety.lean`):
   thread of the pool is ever stuck, and `j`, once a value `v`, satisfies `Φ j v`.  It asks
   nothing of fitting, and holds under any bound.
 - `plwp_adequacy_temporal_safety`: the premise of temporal adequacy with the postconditions
-  `⌜Φ i v⌝` gives `G τ ∧ safetyIris j Φ τ`.
+  `⌜Φ i v⌝` gives `T τ ∧ safetyIris j Φ τ`.
 - `plwp_adequacy_temporal_notStuck`: for a nonempty pool, the premise of temporal adequacy gives
-  `G τ` and that no thread is ever stuck: the form for a language without values.
+  `T τ` and that no thread is ever stuck: the form for a language without values.
 
 At a theory (`Lantana/ProgramLogic/Formula/Adequacy.lean`), `Theory.plwp_adequacy_temporal`,
 `Theory.plwp_adequacy_safety`, `Theory.plwp_adequacy_temporal_safety` and
@@ -673,10 +673,10 @@ The proof of `plwp_adequacy_temporal`:
    `sysStep_lwp` gives the one-step property at every level from it (`sysStep_sysOf`, §3), since
    the system fits (`fitsUnder_sysLwp`).
 4. `plwp_adequacy_from` runs the program logic from a position `n`: the user's model update
-   gives `P`, its guarantee at a level `s` and the judgments; `P` gives the record of `G` at `n`
+   gives `P`, its guarantee at a level `s` and the judgments; `P` gives the record of `T` at `n`
    at the level `s`, which is eliminated after the first step, against the bundle of the check at
    `n`, `sysStep_lwp` at `s` and the registered records that the system gives.
-5. The derivation ends in a masked update of the pure fact `G ⟨0, τf⟩` at the decoder that the
+5. The derivation ends in a masked update of the pure fact `T ⟨0, τf⟩` at the decoder that the
    premise chose, which soundness (`fupd_soundness_of_holds`, from `hQ`) turns into the fact.
 
 ### 5.2 Allocation
@@ -761,7 +761,7 @@ updates of all positions combine into one (`fupd_pure_forall`), and soundness gi
 registry state as the interpretation of the temporal layer, initialized from the empty registry
 (`historyTInterp_init`); it reads no record, so it holds under every bound and nothing needs to
 fit.
-`plwp_adequacy_temporal_safety` uses the resource that guarantees `G` only for the judgments it
+`plwp_adequacy_temporal_safety` uses the resource that guarantees `T` only for the judgments it
 gives.
 
 ## 6. A worker that crashes

@@ -30,7 +30,7 @@ required of active threads only.  A crashed thread may still step, and may recov
 | Piece | Meaning | Needed to |
 |---|---|---|
 | `thKids i K` | the children of `i` are exactly `K` | create, move or discharge a child |
-| `thCarriers i B` | the bill: `B` contains the children of `i` | take a step |
+| `thCarriers i D` | the bill: `D` contains the children of `i` | take a step |
 | `thActive i` | the node of `i` is open | end the thread, hand the node in |
 | `Th.done i` | the node is closed for good (persistent) | the postcondition of a finished thread |
 

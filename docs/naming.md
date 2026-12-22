@@ -183,11 +183,14 @@ Instance names follow the instance of Iris-Lean or of the package they correspon
   names, their rank instances included (`HasRank.ghostMapAuth`, `HasRank.pointsTo`); the forms
   at a component of the base, which take the component first, add `…At`
   (`ghostMapAuthAt c dq m` beside `ghostMapAuth γ dq m`, `monoNatAuthAt`).
-- Letters.  At the interface, `S` is a signature, `G` a knowledge, `T` a trace property, `p` and
+- Letters, at every layer.  `S` is a signature, `G` a knowledge, `T` a trace property, `p` and
   `q` codes, `P` and `Q` propositions, `i` and `j` threads, `E` a mask and `N` a namespace; `k`
-  is an obligation, `D` a bill, `K` a set of children, `ℓ` a layer and `μ` a measure; `s` and `t`
-  are levels.  At the general layer `B` is the base, `GF` the ghost constructor, `U` the labels,
-  `β` a bound and `d` a decoder.
+  is an obligation, `D` a bill, `K` a set of children, `R` a set of witnesses (`stepPre i D R`;
+  `W` where `R` is a resource, in `Lantana/HeapLang/Sig/Claims.lean`), `ℓ` a layer and `μ` a
+  measure; `s` and `t` are levels; `B` is the base, `GF` the ghost constructor, `U` the labels,
+  `β` a bound and `d` a decoder.  `K` is also an evaluation context, Iris's letter (`K : Ectx`,
+  `K : List ECtxItem`): the type tells it from a set of children.  The context of a thread's
+  expression in a specification is `C` (`threadExpr i C e`).
 - Namespace constants are `fooN`, from their label (Iris-Lean's `ticketLockN`):
   `ticketLockN := nroot.@"ticket_lock"`, `invN`, `eventuallyN`, `returnN`, `Flag.flagN`.  A
   namespace is an `abbrev`, so that `solve_ndisj` sees it.
