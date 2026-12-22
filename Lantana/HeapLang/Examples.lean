@@ -11,5 +11,6 @@ public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.FlagStableClient
 public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.TicketLock2Client
+public import Lantana.HeapLang.Examples.TicketLock2Contended
 
 /-! # HeapLang: closed programs, their specifications and the properties of their runs -/

@@ -17,7 +17,7 @@ keeps right after `init`. Its obligations are at the layer `aleph`, above the lo
 `ω`.
 
 ## Main statements
-`main_spec`, `main_pre`, `clientSig`, `ticketLockClient_adequacy`,
+`main_spec`, `pre_of_spec`, `main_pre`, `clientSig`, `ticketLockClient_adequacy`,
 `ticketLockClient_safety_adequacy`, `ticketLockClient_liveness_safety` -/
 
 @[expose] public noncomputable section
@@ -182,16 +182,20 @@ section Main
 variable {S : Sig} [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool IntMap S.Base]
   [Component (GenMap LockLevelR) S.Base]
 
-/-- The premise of the main thread at the initial state: the commitments are allocated as
-finallys, their resource guarantees the property of the runs, and from it the main thread runs
-`main`, keeps both commitments and terminates with `42`. -/
-theorem main_pre :
-    threadExpr 0 [] hl(v(&main) #()) ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
+/-- The premise of the main thread at the initial state, for a program `e` with the
+specification of `main`: the commitments are allocated as finallys, their resource guarantees the
+property of the runs, and from it the main thread runs `e`, keeps both commitments and terminates
+with `42`. -/
+theorem pre_of_spec {e : Exp} (h : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
+    l{{ thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
+        thKids i {kr, kc} ∗ ⌜kr ≠ kc⌝ ∗ oblKids kc ∅ ∗ finallyI 2 lockN kc 1 someFairLock }}
+      e @ i
+    l{{ RET v42; thCarriers i {kr} ∗ thKids i {kr} }}) :
+    threadExpr 0 [] e ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
       Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ0 -∗
       |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp), (P ⊨ₜ[s] clientSpec 0) ∗ P ∗
-        (P -∗ |={⊤}=>m LWP hl(v(&main) #()) @ 0
-          {{ lwp.liftTerm 0 fun _ v => iprop(⌜v = v42⌝) }}) := by
-  obtain ⟨μ, hmain⟩ := main_spec (S := S)
+        (P -∗ |={⊤}=>m LWP e @ 0 {{ lwp.liftTerm 0 fun _ v => iprop(⌜v = v42⌝) }}) := by
+  obtain ⟨μ, hmain⟩ := h
   iintro HT HA HK HD - -
   imod Level.finallyI_alloc (E := ⊤) (.thread 0) ∅ ∅ aleph μ $$ [] HK HD with
     ⟨%kc, -, HK, HD, Hkc, Fkc, -, Akc⟩
@@ -230,6 +234,15 @@ theorem main_pre :
   · iexact Hdone
   ipureintro
   rfl
+
+/-- The premise of the main thread at the initial state, from `main_spec`. -/
+theorem main_pre :
+    threadExpr 0 [] hl(v(&main) #()) ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ0 -∗
+      |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp), (P ⊨ₜ[s] clientSpec 0) ∗ P ∗
+        (P -∗ |={⊤}=>m LWP hl(v(&main) #()) @ 0
+          {{ lwp.liftTerm 0 fun _ v => iprop(⌜v = v42⌝) }}) :=
+  pre_of_spec main_spec
 
 end Main
 
