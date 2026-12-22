@@ -11,9 +11,12 @@ public import Lantana.ToyMach.System.Liveness
 
 The toy's theorem (`toy_theorem`), its form under strong fairness (`toy_theorem_of_strongFair`)
 and its corollary (`toy_corollary`), with the statements of `Lantana.ToyMach.System.Liveness`:
-`ToyMach.toy_theorem_of_start` at the start of the proofs with units (`toy_start`), whose contents
-are stored at their ranks in the tower.
-See `docs/budget.md`, §10. -/
+`ToyMach.toy_theorem_of_start` at the closed signature `systemSig` and the start of the proofs with
+units (`toy_start`).
+See `docs/budget.md`, §10.
+
+## Main statements
+`toy_theorem`, `toy_theorem_of_strongFair`, `toy_corollary` -/
 
 @[expose] public noncomputable section
 
@@ -28,7 +31,7 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ :=
-  toy_theorem_of_start toy_start τ hbeh hfair hhold hpos hinit
+  toy_theorem_of_start systemSig toy_start τ hbeh hfair hhold hpos hinit
 
 /-- The toy's theorem under strong fairness, as `ToyMach.toy_theorem_of_strongFair`, from the proofs
 with units. -/
