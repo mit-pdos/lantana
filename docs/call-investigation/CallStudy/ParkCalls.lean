@@ -11,8 +11,8 @@ In the place of closing the specification there is one theorem, the adequacy of
 `pwp β d (calls β d tk interp) ⊥` (`pwp_calls_adequacy`).
 
 ## Main statements
-`calls`, `gwp_handoff`, `gwp_handoff_guarded`, `gwp_stepPark`, `gwp_park`, `gwp_park_atomic`,
-`pkwp_le_pwp`, `pwp_calls_adequacy`, `pwp_calls_adequacy_close` -/
+`calls`, `gwp_handoff`, `gwp_handoff_guarded`, `gwp_stepPark`, `gwp_park`, `gwp_park_pure`,
+`gwp_park_after`, `gwp_park_atomic`, `pkwp_le_pwp`, `pwp_calls_adequacy`, `pwp_calls_adequacy_close` -/
 noncomputable section
 namespace NoStepIndex.CallStudy.ParkCalls
 open Iris BI BigSepL BigSepL2 Iris.ProofMode Iris.Std.LawfulSet
@@ -265,25 +265,24 @@ theorem gwp_park (hJ : calls β d tk interp ≤ J) (φ : K) (he : toVal e = none
   · iintro %v Hv
     iapply gwp_value $$ Hv
 
-/-- Park an entry at an atomic step inside an opened invariant: the token is there before the
-invariant is closed, so it can go into it. `gwp_park` gives the token after the closing. -/
-theorem gwp_park_atomic (hJ : calls β d tk interp ≤ J) (φ : K) (he : toVal e = none)
-    [Atomic (State := State) .WeaklyAtomic e] :
-    fupd β d E₁ E₂ iprop(entry interp (gwpConf β d J g g) φ ∗
-        pwp β d ∅ ⊥ E₂ e (fun v => iprop(∀ n, tk.tok n φ -∗ fupd β d E₂ E₁ (Φ v)))) ⊢
-      gwp β d J r g E₁ e Φ := by
+/-- Park an entry at a pure step, with a continuation against the whole of `J`. -/
+theorem gwp_park_pure [Inhabited State] (hJ : calls β d tk interp ≤ J) (φ : K) {e' : Expr}
+    (hstep : e -ᵖ-> e') :
+    entry interp (gwpConf β d J g g) φ ∗ (∀ n, tk.tok n φ -∗ gwp β d J g g E e' Φ) ⊢
+      gwp β d J r g E e Φ := by
+  have he : toVal e = none :=
+    toVal_none_of_reducible (reducible_of_reducibleNoObs (hstep.safe default))
   refine Entails.trans ?_ (gwp_stepPark (Ψ := Φ) hJ (fun e => e) he subset_refl)
-  iintro H
+  iintro ⟨He, HK⟩
   isplitl
   · rw [stepPark_eq]
     iintro %σ HSI
-    imod H with ⟨He, H⟩
-    icases (wpPre_fp_of_toVal_none (W := pwpConf β d ∅ ⊥) pwp_empty_fp he).1 $$ H with H
-    imod H $$ HSI with ⟨%hred, H⟩
+    imod fupd_mask_subset (β := β) (d := d) empty_subset with Hclose
     imodintro
     isplitr
-    · ipureintro; exact hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
+    · ipureintro; exact reducible_of_reducibleNoObs (hstep.safe σ)
+    iintro %obs %e₂ %σ₂ %efs %hs
+    obtain ⟨-, rfl, rfl, rfl⟩ := hstep.deterministic hs
     imodintro
     iexists [φ]
     isplitl [He]
@@ -291,11 +290,49 @@ theorem gwp_park_atomic (hJ : calls β d tk interp ≤ J) (φ : K) (he : toVal e
       iexact He
     iintro %ns Hts
     icases bigSepL2_cons_inv_right $$ Hts with ⟨%n, %ns', %hns, Ht, -⟩
+    imod Hclose
+    imodintro
+    iframe HSI
+    isplitl
+    · iapply HK $$ Ht
+    · iapply bigSepL_nil.2
+      iempintro
+  · iintro %v Hv
+    iapply gwp_value $$ Hv
+
+/-- Park an entry that is chosen after an atomic step, from the resources that the step returns,
+inside an opened invariant. The token is there before the invariant is closed. -/
+theorem gwp_park_after (hJ : calls β d tk interp ≤ J) (he : toVal e = none)
+    [Atomic (State := State) .WeaklyAtomic e] :
+    fupd β d E₁ E₂ (pwp β d ∅ ⊥ E₂ e (fun v => iprop(∃ φ, entry interp (gwpConf β d J g g) φ ∗
+        ∀ n, tk.tok n φ -∗ fupd β d E₂ E₁ (Φ v)))) ⊢
+      gwp β d J r g E₁ e Φ := by
+  refine Entails.trans ?_ (gwp_stepPark (Ψ := Φ) hJ (fun e => e) he subset_refl)
+  iintro H
+  isplitl
+  · rw [stepPark_eq]
+    iintro %σ HSI
+    imod H with H
+    icases (wpPre_fp_of_toVal_none (W := pwpConf β d ∅ ⊥) pwp_empty_fp he).1 $$ H with H
+    imod H $$ HSI with ⟨%hred, H⟩
+    imodintro
+    isplitr
+    · ipureintro; exact hred
+    iintro %obs %e₂ %σ₂ %efs %hstep
     imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, H, Hefs⟩
     cases h₂ : toVal e₂ with
     | some v₂ =>
       obtain rfl := coe_of_toVal_eq_some h₂
-      imod pwp_value_inv $$ H with H
+      imod pwp_value_inv $$ H with ⟨%φ, He, H⟩
+      imod fupd_mask_subset (β := β) (d := d) empty_subset with Hback
+      imodintro
+      iexists [φ]
+      isplitl [He]
+      · iapply bigSepL_singleton.2
+        iexact He
+      iintro %ns Hts
+      icases bigSepL2_cons_inv_right $$ Hts with ⟨%n, %ns', %hns, Ht, -⟩
+      imod Hback
       imod H $$ Ht with H
       imodintro
       iframe HSI
@@ -309,6 +346,21 @@ theorem gwp_park_atomic (hJ : calls β d tk interp ≤ J) (φ : K) (he : toVal e
       exact absurd hred₂ (not_reducible_iff_irreducible.2 hirr)
   · iintro %v Hv
     iapply gwp_value $$ Hv
+
+/-- Park a given entry at an atomic step inside an opened invariant: the token can go into the
+invariant. `gwp_park` gives the token after the closing. -/
+theorem gwp_park_atomic (hJ : calls β d tk interp ≤ J) (φ : K) (he : toVal e = none)
+    [Atomic (State := State) .WeaklyAtomic e] :
+    fupd β d E₁ E₂ iprop(entry interp (gwpConf β d J g g) φ ∗
+        pwp β d ∅ ⊥ E₂ e (fun v => iprop(∀ n, tk.tok n φ -∗ fupd β d E₂ E₁ (Φ v)))) ⊢
+      gwp β d J r g E₁ e Φ := by
+  refine (fupd_mono ?_).trans (gwp_park_after hJ he)
+  iintro ⟨He, H⟩
+  iapply pwp_wand
+  iframe H
+  iintro %v Hv
+  iexists φ
+  iframe He Hv
 
 /-- A token turns back into the wand that was parked, at expressions that are not values. -/
 theorem tok_entry (hJ : calls β d tk interp ≤ J) (he : toVal e = none) :
