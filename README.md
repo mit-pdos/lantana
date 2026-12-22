@@ -29,8 +29,8 @@ the paper.
 
     scripts/check-all.sh [--package] [threads]
 
-runs the checks of the code on the tree, in this order, and stops at the first that fails
-(`threads` sets `LEAN_NUM_THREADS`, by default 8):
+runs the checks of the code and then those of the documents on the tree, in this order, and
+stops at the first that fails (`threads` sets `LEAN_NUM_THREADS`, by default 8):
 
 1. build: `lake build --wfail Lantana NoStepIndex LantanaTest`, the library with its examples,
    the package and the tests, with warnings, Iris-Lean's linters among them, as errors;
@@ -45,17 +45,17 @@ runs the checks of the code on the tree, in this order, and stops at the first t
    `LantanaTest` is an axiom, uses `sorry`, or depends on an axiom other than `propext`,
    `Classical.choice` and `Quot.sound`; the main theorems exist, are listed in "Main theorems"
    in the same order, and each budgeted twin has its original's statement;
-7. naming: `scripts/naming/lint.sh`, the conventions of `docs/naming.md`.
+7. naming: `scripts/naming/lint.sh`, the conventions of `docs/naming.md`;
+8. file map: `scripts/check-guide.py`, the file map `docs/review-guide.md` lists every Lean file
+   of `Lantana/` and `LantanaTest/` once, with its length (`scripts/gen-guide.py` writes the map,
+   keeping the text written by hand between its markers);
+9. citations: `scripts/check-citations.py --comments`, the paths, Lean names and sections that
+   `README.md`, Lantana's documents in `docs/` and the comments of the Lean files cite exist
+   (`scripts/citations-allow.txt` lists the words it does not read as names).
 
 With `--package` it then runs the package's own checks, `no-step-index/scripts/check-all.sh`.
 The other tools under `scripts/`:
 
-- `scripts/check-guide.py`: the file map `docs/review-guide.md` lists every Lean file of
-  `Lantana/` and `LantanaTest/` once, with its length; `scripts/gen-guide.py` writes the map,
-  keeping the text written by hand between its markers.
-- `scripts/check-citations.py`: the paths, Lean names and sections that `README.md`, the
-  documents of `docs/` and the comments cite exist; `scripts/citations-allow.txt` lists the
-  words it does not read as names, and `--comments` checks the names in the comments too.
 - `scripts/profile.py`: the elaboration time of each module of the library and of the package,
   with the totals per layer, the critical path and the slowest declarations.
 - `scripts/naming/`: the naming lint (`lint.sh`, `lint.py`, `Dump.lean`) and the tools for
@@ -64,8 +64,6 @@ The other tools under `scripts/`:
   `profile.py`.
 - `scripts/Statements.lean`: the dump of the closed statements that `check-statements.sh`
   compares, and of what each reaches.
-
-`check-all.sh` does not run `check-guide.py` and `check-citations.py`.
 
 ## The logic
 

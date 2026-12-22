@@ -17,6 +17,8 @@ public import Lantana.Budget.HeapLang.Lib
 public import Lantana.Budget.HeapLang.Examples
 public import Lantana.Budget.ToyMach
 
-/-! # The budget framework: measures, layers, depths and costs, funds and gas; the size of
-HeapLang code, its gas tactics and its claims paid by units; the HeapLang libraries and examples
-and the toy machine, paid by units -/
+/-! # The budget framework
+
+Measures, layers, depths and costs, funds and gas; the size of HeapLang code, its gas tactics and
+its claims paid by units; the HeapLang libraries and examples and the toy machine, paid by units.
+-/

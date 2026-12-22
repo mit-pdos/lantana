@@ -2,74 +2,75 @@
 
 Every Lean file of `Lantana/` and `LantanaTest/` once, with its length in lines and what
 it contains: the heading of its module docstring, or the docstring's first sentence. The files
-are grouped by part (the layers and the languages of the library in the order of
-`scripts/check-imports.sh`, then the tests and the two root modules) and by directory, in the
-order of their imports; a row names a file of the directory of its heading.
+are grouped by part (the layers of the library, its languages and the trees above them in the
+order of `scripts/check-imports.sh`, then the tests and the two root modules) and by directory,
+in the order of their imports; a row names a file of the directory of its heading.
 `scripts/gen-guide.py` writes the tables and `scripts/check-guide.py` checks them. Text between
 `<!-- prose -->` and `<!-- end prose -->` is written by hand, and the generator keeps it.
 
 <!-- prose -->
-Reading order: the interface and its models (`BaseLogic`, with `docs/interface.md`), the
-judgment (`ProgramLogic`), guarantees, temporal formulas and adequacy (`Trace`), then a language
-and its case studies (`HeapLang`). `Prelude`, `Temporal` and `Algebra` are read as needed; the
-budgets, the toy machine and the examples of `Lantana/Examples/` come after. In each layer the
-common part comes first, then the directories `Ranks/`, `Knowledge/` and `Combined/`
-(`docs/interface.md`, §3).
+Reading order: the propositions and the ghost libraries (`IProp`, `Lib`), the obligation model
+(`Model`, `docs/model.md`), the program logic (`ProgramLogic`, `docs/program-logic.md`,
+`docs/adequacy.md`), then HeapLang: its signature, its libraries and its examples (`HeapLang`,
+`docs/interface.md`, `docs/usage.md`). `Prelude`, `Temporal`, `Algebra` and `Upstream` are read
+as needed; the proof mode, the extensions, the toy machine, the examples of small languages and
+the budgets come after.
 <!-- end prose -->
 
-## `Init` (1 file, 14 lines)
+## `Init` (1 file, 13 lines)
 
 <!-- prose -->
 The environment of every module: Iris-Lean's attributes, notations and linters.
 <!-- end prose -->
 
-### `Lantana/` (1 file, 14 lines)
+### `Lantana/` (1 file, 13 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Init.lean` | 14 | `Lantana.Init` |
+| `Init.lean` | 13 | The initial module of Lantana |
 
-## `Prelude` (11 files, 1008 lines)
+## `Prelude` (11 files, 1252 lines)
 
 <!-- prose -->
-Identifiers, finite maps, levels and ordinals, and facts on standard types; no logic.
+Identifiers, finite maps, lists of finite sets, ordinals and facts on standard types, and big
+separating conjunctions over any BI.
 <!-- end prose -->
 
-### `Lantana/Prelude/` (10 files, 990 lines)
+### `Lantana/Prelude/` (10 files, 1231 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `FunMap.lean` | 39 | Functions as partial maps |
-| `GenMap.lean` | 96 | Finite maps of a camera |
-| `Level.lean` | 98 | Levels |
-| `List.lean` | 88 | Facts on `List` and `Option` |
+| `GenMap.lean` | 73 | Finite maps of a camera |
+| `List.lean` | 93 | Facts on `List` and `Option` |
+| `ListOfSets.lean` | 158 | Lists of finite sets |
 | `Nat.lean` | 35 | Least witnesses on `Nat` |
 | `Ordinal.lean` | 141 | Ordinals: layers, fuel and the fair-scheduler bound |
 | `Qp.lean` | 39 | Positive rationals |
 | `NatMap.lean` | 241 | Finite maps and sets keyed by naturals |
-| `OrdinalLevel.lean` | 33 | The ordinals as levels |
-| `Ids.lean` | 180 | Identifiers: threads, obligations, fairness witnesses, parents |
+| `Ids.lean` | 184 | Identifiers: threads, obligations, fairness witnesses, parents |
+| `BigOp.lean` | 228 | Big separating conjunctions over maps, sets and lists |
 
-### `Lantana/` (1 file, 18 lines)
+### `Lantana/` (1 file, 21 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Prelude.lean` | 18 | The prelude: identifiers, finite maps, levels, ordinals, and facts on standard types |
+| `Prelude.lean` | 21 | The prelude |
 
-## `Temporal` (13 files, 2019 lines)
+## `Temporal` (13 files, 2026 lines)
 
 <!-- prose -->
-Traces, trace properties and thread systems, and the attempt–grant theory of fairness, with no
-separation logic and no language (`docs/temporal.md`).
+Traces, trace properties and their rules, leads-to, thread systems and the attempt–grant theory of
+fairness, at any type of configurations (`docs/temporal.md`).
 <!-- end prose -->
 
-### `Lantana/Temporal/` (5 files, 788 lines)
+### `Lantana/Temporal/` (5 files, 793 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Trace.lean` | 164 | Traces and trace properties |
-| `TracePropRules.lean` | 384 | Rules of trace entailment |
-| `LeadsTo.lean` | 136 | Leads-to |
+| `TracePropRules.lean` | 386 | Rules of trace entailment |
+| `LeadsTo.lean` | 139 | Leads-to |
 | `ThreadSystem.lean` | 89 | Thread systems |
 | `Fairness.lean` | 15 | The attempt–grant theory of fairness: assumptions, recipes, scheduling and labelling |
 
@@ -85,427 +86,512 @@ separation logic and no language (`docs/temporal.md`).
 | `Scheduling.lean` | 93 | Fair scheduling |
 | `FairLabel.lean` | 192 | Fair labelling |
 
-### `Lantana/` (1 file, 13 lines)
+### `Lantana/` (1 file, 15 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Temporal.lean` | 13 | The temporal layer: traces, trace properties, thread systems and fairness |
+| `Temporal.lean` | 15 | The temporal layer |
 
-## `Algebra` (7 files, 1306 lines)
+## `Algebra` (6 files, 1149 lines)
 
 <!-- prose -->
 Measures and the cameras that the obligation model is built from.
 <!-- end prose -->
 
-### `Lantana/Algebra/` (6 files, 1292 lines)
+### `Lantana/Algebra/` (5 files, 1136 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `ListOfSets.lean` | 159 | Lists of finite sets |
 | `AuthMra.lean` | 211 | Authoritative monotone knowledge |
-| `Measure.lean` | 195 | Measures |
+| `Measure.lean` | 198 | Measures |
 | `OCM.lean` | 223 | Ordered commutative monoids |
 | `BCred.lean` | 243 | Bounded credits |
 | `Bank.lean` | 261 | The bank camera |
 
-### `Lantana/` (1 file, 14 lines)
+### `Lantana/` (1 file, 13 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Algebra.lean` | 14 | Measures, ordered monoids, the cameras of fuel, credits and monotone knowledge |
+| `Algebra.lean` | 13 | Measures, ordered monoids, the cameras of fuel, credits and monotone knowledge |
 
-## `BaseLogic` (48 files, 14154 lines)
+## `Upstream` (9 files, 543 lines)
 
 <!-- prose -->
-The interface over `PROP` (`Logic.lean`), the fancy update and invariants over it, the ghost
-libraries (`Ghost/`), the obligation model (`Obligations/`, `docs/model.md`) and the flat world;
-`Ranks/` is the tower as a model and the base logic at a world (`docs/interface.md`, §1).
+Laws of the package that it does not state, in its namespace and under its binders.
 <!-- end prose -->
 
-### `Lantana/BaseLogic/` (11 files, 1624 lines)
+### `Lantana/Upstream/` (8 files, 521 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Logic.lean` | 107 | The logic of Lantana, as an interface |
-| `CoPset.lean` | 73 | `CoPset` masks over the names of a registry |
-| `BigOp.lean` | 216 | Big separating conjunctions over maps, sets and lists |
-| `FUpd.lean` | 347 | The fancy update |
-| `Flat.lean` | 64 | The flat model of the logic |
-| `LockLevel.lean` | 98 | Lock levels |
-| `Invariants.lean` | 129 | Invariants |
-| `CInvariants.lean` | 245 | Cancelable invariants |
-| `InvHeap.lean` | 301 | Invariant locations |
-| `Obligations.lean` | 28 | The obligation model: obligations, witnesses, the forest and the model update |
-| `Ranks.lean` | 16 | The base logic in the tower: worlds, ranks, the floor and the classes at a world |
+| `AsEmpValid.lean` | 33 | An entailment from `emp` asserted as its conclusion |
+| `Base.lean` | 52 | Ownership in a product |
+| `CodeBigSep.lean` | 52 | The codes of the big separating conjunctions over a finite set and over a finite map |
+| `CodeBinders.lean` | 94 | Codes of the quantifiers over data at the universe of the base |
+| `CodeLabel.lean` | 50 | A code at its label |
+| `FUpd.lean` | 150 | More laws of the masked update |
+| `InvAt.lean` | 55 | Invariants at a label, at any decoder |
+| `RankZero.lean` | 35 | The numeral zero below every ordinal rank |
 
-### `Lantana/BaseLogic/Ghost/` (8 files, 2136 lines)
+### `Lantana/` (1 file, 22 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Res.lean` | 188 | Ghost resources of discrete cameras |
-| `Own.lean` | 274 | Ownership of ghost state |
-| `GhostMap.lean` | 466 | Ghost maps |
-| `GhostVar.lean` | 194 | Ghost variables |
-| `MonoList.lean` | 236 | Ghost state for append-only lists |
-| `MonoNat.lean` | 170 | Monotone natural numbers |
-| `GenHeap.lean` | 445 | The generalized heap |
-| `MonoZ.lean` | 163 | Monotone non-negative integers |
+| `Upstream.lean` | 22 | Laws of the package `NoStepIndex` that it does not state |
 
-### `Lantana/BaseLogic/Obligations/` (20 files, 8703 lines)
+## `IProp` (1 file, 47 lines)
+
+<!-- prose -->
+The package's propositions at Lantana's universes (`docs/interface.md`, §1).
+<!-- end prose -->
+
+### `Lantana/` (1 file, 47 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Obligation.lean` | 243 | Obligations |
-| `Witness.lean` | 181 | Witnesses |
-| `ModelHistory.lean` | 298 | The model history |
-| `ModelRel.lean` | 349 | Round relations of the obligation model |
+| `IProp.lean` | 47 | The propositions of Lantana |
+
+## `Lib` (13 files, 2551 lines)
+
+<!-- prose -->
+The ghost libraries in the base, the package's at Lantana's universes and Lantana's own; a file
+`…At` states the laws of a cell that is a component of the base.
+<!-- end prose -->
+
+### `Lantana/Lib/` (11 files, 2160 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `GhostMap.lean` | 380 | Ghost maps |
+| `GhostVar.lean` | 198 | Ghost variables |
+| `LockLevel.lean` | 94 | Lock levels |
+| `MonoList.lean` | 216 | Append-only lists |
+| `MonoNat.lean` | 155 | Monotone natural numbers |
+| `Token.lean` | 66 | Tokens |
+| `GhostMapAt.lean` | 368 | Ghost maps at a component |
+| `GhostVarAt.lean` | 121 | Ghost variables at a component |
+| `MonoListAt.lean` | 205 | Append-only lists at a component |
+| `MonoNatAt.lean` | 180 | Monotone natural numbers at a component |
+| `MonoZ.lean` | 177 | Monotone non-negative integers |
+
+### `Lantana/Lib/Heap/` (1 file, 367 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Heap.lean` | 367 | The heap |
+
+### `Lantana/` (1 file, 24 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Lib.lean` | 24 | The ghost libraries in the base: the package's at Lantana's universes, and Lantana's own |
+
+## `Model` (23 files, 9507 lines)
+
+<!-- prose -->
+The obligation model (`docs/model.md`): obligations, witnesses and the forest as data
+(`Obligations/`), their ghost state (`Ghost/`), the predicates, the invariants over obligations,
+the model update and fitting.
+<!-- end prose -->
+
+### `Lantana/Model/Obligations/` (6 files, 2280 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Obligation.lean` | 246 | Obligations |
+| `Witness.lean` | 183 | Witnesses |
+| `ModelRel.lean` | 352 | Round relations of the obligation model |
 | `Forest.lean` | 895 | The obligation forest: pure part |
-| `OSatGhost.lean` | 520 | The ghost state of obligations |
-| `OSat.lean` | 507 | The invariant of the obligations |
-| `FairWitness.lean` | 176 | Fairness witnesses |
-| `OForestGhost.lean` | 223 | The ghost state of the obligation forest |
-| `OForestNodes.lean` | 396 | The nodes of the obligation forest |
-| `OInv.lean` | 126 | Invariants over the state of an obligation |
-| `OWit.lean` | 512 | The ghost state of witnesses |
-| `ForestMaps.lean` | 376 | The authoritative maps of the obligation forest |
-| `OPredsBase.lean` | 441 | The user-facing predicates on obligations and witnesses |
-| `OFair.lean` | 742 | The ghost state of fairness witnesses |
-| `OForest.lean` | 609 | The obligation forest and the threads |
-| `MUpd.lean` | 599 | The model interpretation and the model update |
-| `OForestSteps.lean` | 466 | The obligation forest: rules for obligations |
-| `OPreds.lean` | 312 | The children predicates |
-| `Rounds.lean` | 732 | The forest operations as model updates |
+| `ForestMaps.lean` | 425 | The authoritative maps of the obligation forest |
+| `FairWitness.lean` | 179 | Fairness witnesses |
 
-### `Lantana/BaseLogic/Ranks/` (8 files, 1662 lines)
+### `Lantana/Model/Ghost/` (10 files, 4697 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Floor.lean` | 80 | The floor of a proposition, in the proof mode |
-| `World.lean` | 382 | The worlds of the tower |
-| `Logic.lean` | 141 | The tower of worlds, a model of the logic |
-| `ClosedWorld.lean` | 97 | Closed worlds |
-| `Ghost.lean` | 176 | The ranks of ghost ownership |
-| `Invariants.lean` | 152 | The ranks of invariants |
-| `AtWorld.lean` | 199 | The classes of the base logic at a world |
-| `Obligations.lean` | 435 | The ranks of the obligation model |
+| `Cells.lean` | 399 | The cells of the obligation model |
+| `ModelHistory.lean` | 282 | The model history |
+| `OForestGhost.lean` | 228 | The ghost state of the obligation forest |
+| `OSatGhost.lean` | 539 | The ghost state of obligations |
+| `OSat.lean` | 495 | The invariant of the obligations |
+| `OForestNodes.lean` | 440 | The nodes of the obligation forest |
+| `OWit.lean` | 537 | The ghost state of witnesses |
+| `OFair.lean` | 675 | The ghost state of fairness witnesses |
+| `OForest.lean` | 631 | The obligation forest and the threads |
+| `OForestSteps.lean` | 471 | The obligation forest: rules for obligations |
 
-### `Lantana/` (1 file, 29 lines)
+### `Lantana/Model/` (6 files, 2496 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `BaseLogic.lean` | 29 | The base logic: ghost state, the fancy update, invariants and the obligation model |
+| `Preds.lean` | 555 | The predicates of obligations and witnesses |
+| `Update.lean` | 585 | The model interpretation and the model update |
+| `Fits.lean` | 144 | The model update fits under a bound |
+| `ForestPreds.lean` | 214 | The predicates of the forest |
+| `Inv.lean` | 257 | Invariants over the state of an obligation |
+| `Rounds.lean` | 741 | The forest operations as model updates |
 
-## `ProgramLogic` (32 files, 10508 lines)
+### `Lantana/` (1 file, 34 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Model.lean` | 34 | The obligation model |
+
+## `ProgramLogic` (51 files, 16691 lines)
 
 <!-- prose -->
-Languages and configurations, the obligation-forest interface, `lWP` with its coinduction, call
-specifications and their closing (`docs/program-logic.md`); `Ranks.lean` gives the classes at a
-world, `Knowledge/` the claims about code and `Combined/` the claims in the tower.
+Languages and runs, the interface of obligations and the masked model update, the trace layer
+(history, registry, records, temporal formulas and their rules), the judgment and its rules
+(`WeakestPre/`), claims (`Knowledge/`), adequacy (`Adequacy/`) and the formula layer at a level
+(`Formula/`); `docs/program-logic.md` and `docs/adequacy.md`.
 <!-- end prose -->
 
-### `Lantana/ProgramLogic/` (26 files, 9398 lines)
+### `Lantana/ProgramLogic/` (15 files, 4811 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Language.lean` | 127 | Lantana's additions to Iris-Lean's language interface |
-| `Notation.lean` | 362 | Notations for the liveness weakest precondition |
-| `CallSpec.lean` | 313 | Call specifications |
-| `Configuration.lean` | 391 | Configurations, thread steps, runs, and Lantana's language as a thread system |
-| `Fairness.lean` | 119 | Declared fairness assumptions |
-| `HistoryInterp.lean` | 240 | The history of configurations and the state interpretation |
-| `TemporalRegistry.lean` | 382 | The temporal registry |
-| `TemporalClass.lean` | 132 | The ghost state of the temporal layer |
-| `OblForest.lean` | 1176 | The obligation-forest interface |
-| `ModelUpdate.lean` | 274 | The rules of the model update |
-| `OblPredicates.lean` | 360 | The rules of the obligation predicates |
-| `OblWitness.lean` | 426 | Witness induction and fairness witnesses |
-| `OblForestRules.lean` | 583 | The model updates of the obligation forest |
-| `WeakestPreStep.lean` | 439 | One step of the liveness weakest precondition |
-| `WeakestPre.lean` | 637 | The liveness weakest precondition `lWP` |
-| `Coind.lean` | 245 | Loops by coinduction: the tactic `lwp_coind` |
-| `WeakestPreRules.lean` | 582 | The rules of the liveness weakest precondition |
-| `Call.lean` | 72 | Calls of a call specification |
-| `Lifting.lean` | 820 | Lifting lemmas |
-| `Closing.lean` | 547 | Closing a call specification |
-| `OwnedActions.lean` | 361 | Actions owned by threads |
-| `PureSteps.lean` | 258 | Pure steps |
-| `EctxLifting.lean` | 216 | Lifting lemmas for languages with evaluation contexts |
-| `Ranks.lean` | 315 | The program logic in the tower |
-| `Knowledge.lean` | 10 | Claims: code stored at a knowledge, what is known, and a family read along a key |
-| `Combined.lean` | 11 | Claims in the tower of worlds: at a rank, stored by a world, and as formulas |
-
-### `Lantana/ProgramLogic/Knowledge/` (2 files, 433 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Claims.lean` | 336 | Claims: code stored at a knowledge |
-| `Along.lean` | 97 | A family of claims read along a key |
-
-### `Lantana/` (1 file, 32 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `ProgramLogic.lean` | 32 | The program logic: configurations, the obligation-forest interface, `lWP` and its rules |
-
-### `Lantana/ProgramLogic/Combined/` (3 files, 645 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Claims.lean` | 156 | Claims at a rank of the tower |
-| `WorldClaims.lean` | 153 | The claims of a world |
-| `Formula.lean` | 336 | Formulas for the live judgment |
-
-## `Trace` (35 files, 8903 lines)
-
-<!-- prose -->
-Guarantees and records, the registry of temporal formulas, the crash registry and the adequacy
-proof (`docs/adequacy.md`, `docs/crash-registry.md`); `Ranks/` has the forms at the rank of a
-content and adequacy at a world.
-<!-- end prose -->
-
-### `Lantana/Trace/` (13 files, 3473 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
+| `Language.lean` | 86 | Lantana's additions to Iris-Lean's language interface |
+| `Configuration.lean` | 440 | Configurations, thread steps, runs, and Lantana's language as a thread system |
+| `Fairness.lean` | 122 | Declared fairness assumptions |
 | `StateAtom.lean` | 58 | The state atoms |
-| `Guarantee.lean` | 480 | Temporal guarantees `P ⊨ₜ[s] G`: records, bundles and the one-step property |
-| `GuaranteeRules.lean` | 427 | Rules for temporal guarantees |
-| `Knowledge.lean` | 38 | The records as stratified knowledge |
-| `TemporalFormula.lean` | 379 | Temporal formulas: the registry, `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar` |
-| `TemporalFormulaRules.lean` | 914 | Rules for the temporal formulas `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar` |
-| `TemporalFormulaRun.lean` | 688 | The run: certification of the registry, and the loops that read the formulas off a run |
-| `GuaranteeInfer.lean` | 269 | Inferring guarantees |
-| `Cameras.lean` | 86 | The cameras of the temporal layer |
-| `GuaranteeRec.lean` | 88 | Guarantees of fixpoints |
-| `Adequacy.lean` | 13 | The adequacy proof: allocation, one step, the run, and the four general theorems |
-| `CrashRegistry.lean` | 13 | The crash registry: the shared ghost state of a group of threads that crash together |
-| `Ranks.lean` | 20 | The trace layer at the ranks of the tower: the forms at the rank of their content |
+| `TraceCells.lean` | 220 | The cells of the trace layer |
+| `History.lean` | 220 | The history of configurations and the history interpretation |
+| `OwnedActions.lean` | 90 | Actions owned by threads |
+| `Registry.lean` | 375 | The temporal registry |
+| `Record.lean` | 505 | Records and guarantees under a bound |
+| `GuaranteeRules.lean` | 498 | Rules for temporal guarantees |
+| `Temporal.lean` | 303 | The temporal interpretation and the temporal tokens |
+| `RecordFits.lean` | 266 | Records, guarantees and the temporal interpretation fit under a bound |
+| `TemporalRules.lean` | 536 | The rules of the temporal tokens |
+| `TemporalRun.lean` | 702 | The run: certification of the registry, and the loops that read the formulas off a run |
+| `TemporalRulesSet.lean` | 390 | The rules of sets and forests of untils |
 
-### `Lantana/Trace/Adequacy/` (5 files, 1394 lines)
+### `Lantana/ProgramLogic/ModelUpdate/` (3 files, 551 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Alloc.lean` | 64 | Adequacy: allocating the ghost state |
-| `Step.lean` | 349 | Adequacy: facts about one step |
-| `RunStep.lean` | 446 | Adequacy: one step of the run |
-| `Temporal.lean` | 359 | Adequacy (Theorem 1) |
-| `Safety.lean` | 176 | Adequacy: safety |
+| `Defs.lean` | 60 | The masked model update |
+| `Fits.lean` | 66 | The masked model update fits under a rank |
+| `Laws.lean` | 425 | The laws of the masked model update |
 
-### `Lantana/Trace/CrashRegistry/` (5 files, 1822 lines)
+### `Lantana/ProgramLogic/Obligations/` (5 files, 2562 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Defs.lean` | 447 | The predicates of the interface of obligations |
+| `Forest.lean` | 675 | The rules of the obligation forest |
+| `Predicates.lean` | 385 | The rules of the obligation predicates |
+| `Witness.lean` | 440 | Witness induction and fairness witnesses |
+| `ForestRules.lean` | 615 | The model updates of the obligation forest |
+
+### `Lantana/ProgramLogic/WeakestPre/` (12 files, 4182 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Program.lean` | 66 | The parameters of a program |
+| `CallSpec.lean` | 298 | Call specifications |
+| `Core.lean` | 535 | The step functional |
+| `Step.lean` | 413 | One step and the up-to closure |
+| `WeakestPre.lean` | 653 | The weakest precondition |
+| `Call.lean` | 154 | Calls |
+| `Fits.lean` | 257 | What of a weakest precondition fits under a rank |
+| `Simulation.lean` | 178 | Simulation and a persistent frame |
+| `Lifting.lean` | 852 | Lifting lemmas |
+| `OwnedActions.lean` | 291 | Actions owned by threads: the lifting lemmas |
+| `PureSteps.lean` | 300 | Pure steps |
+| `EctxLifting.lean` | 185 | Lifting lemmas for languages with evaluation contexts |
+
+### `Lantana/ProgramLogic/Adequacy/` (4 files, 1409 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Step.lean` | 265 | Adequacy: facts about one step |
+| `RunStep.lean` | 559 | Adequacy: one step of the run |
+| `Temporal.lean` | 353 | Adequacy: temporal adequacy |
+| `Safety.lean` | 232 | Adequacy: safety |
+
+### `Lantana/ProgramLogic/Knowledge/` (3 files, 575 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Claims.lean` | 398 | Claims: stored programs as a knowledge that is fixed afterwards |
+| `AtRank.lean` | 97 | Claims at a rank of the tower |
+| `Positions.lean` | 80 | Positions of a claim |
+
+### `Lantana/ProgramLogic/Formula/` (8 files, 2539 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `ModelUpdate.lean` | 43 | The model update of a level |
+| `Temporal.lean` | 494 | Temporal formulas over codes, at a level |
+| `TemporalRules.lean` | 724 | The rules of the temporal formulas over codes, at a level |
+| `Adequacy.lean` | 156 | Adequacy at a theory |
+| `WeakestPre.lean` | 95 | The weakest preconditions of a level |
+| `Calls.lean` | 587 | The weakest precondition as a library of claims |
+| `CallsAlone.lean` | 95 | The live calls alone |
+| `Standard.lean` | 345 | The standard core of a signature |
+
+### `Lantana/` (1 file, 62 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `ProgramLogic.lean` | 62 | The program logic |
+
+## `ProofMode` (6 files, 1117 lines)
+
+<!-- prose -->
+The proof mode beside the package's: the binders of `code(…)`, coinduction, the inference of
+guarantees and the temporal formulas (`docs/interface.md`, §8).
+<!-- end prose -->
+
+### `Lantana/ProofMode/` (5 files, 1100 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Printing.lean` | 71 | What the delaborators share |
+| `CodeBinders.lean` | 130 | The binders of `code(…)` over data at the universe of the base |
+| `Cofix.lean` | 267 | Coinduction in the proof mode |
+| `Guarantee.lean` | 527 | Inferring guarantees |
+| `Temporal.lean` | 105 | The proof mode of the temporal formulas over codes |
+
+### `Lantana/` (1 file, 17 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `ProofMode.lean` | 17 | The proof mode of Lantana, beside the package's |
+
+## `Extensions` (11 files, 2725 lines)
+
+<!-- prose -->
+Off the critical path: the crash registry (`docs/crash-registry.md`), linking with a hidden
+library, and the guarantees of fixed points and in ghost state.
+<!-- end prose -->
+
+### `Lantana/Extensions/CrashRegistry/` (6 files, 2034 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Bookkeeping.lean` | 531 | The bookkeeping of a crash registry |
-| `Basic.lean` | 578 | The crash registry: definitions, opening, starting and the guarantee |
-| `Crash.lean` | 261 | The crash registry: the crash of a group |
-| `Operations.lean` | 401 | The crash registry: the members' operations |
-| `Traces.lean` | 51 | The crash registry: response properties from its reading |
+| `Readings.lean` | 50 | The readings of a crash registry |
+| `Traces.lean` | 55 | The crash registry: response properties from its reading |
+| `Basic.lean` | 689 | The crash registry: definitions, opening, starting and the guarantee |
+| `Crash.lean` | 273 | The crash registry: the crash of a group |
+| `Operations.lean` | 436 | The crash registry: the members' operations |
 
-### `Lantana/Trace/Ranks/` (11 files, 2194 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `AtWorld.lean` | 69 | The classes of the trace layer at a world |
-| `Guarantee.lean` | 47 | Guarantees at the rank of the content |
-| `Adequacy.lean` | 439 | Adequacy at a world, with a resource of a rank |
-| `GuaranteeRules.lean` | 114 | Rules for temporal guarantees at the rank of the content |
-| `TemporalFormula.lean` | 230 | Temporal formulas at the rank of the content: `alwaysI`, `untilI`, `finallyI`, `untilIDone` |
-| `TemporalFormulaRules.lean` | 565 | Rules for the temporal formulas at the rank of the content |
-| `TemporalFormulaRun.lean` | 106 | The guarantees of the temporal formulas at the rank of the content |
-| `CrashRegistry.lean` | 257 | The crash registry at the ranks of the tower |
-| `GuaranteeInfer.lean` | 149 | Inferring guarantees: the temporal formulas |
-| `GuaranteeRec.lean` | 52 | Guarantees of fixpoints at the rank of the content |
-| `GuaranteeSaved.lean` | 166 | Temporal formulas in ghost state |
-
-### `Lantana/` (1 file, 20 lines)
+### `Lantana/Extensions/` (3 files, 288 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Trace.lean` | 20 | The trace layer: guarantees, temporal formulas, the crash registry and adequacy |
+| `GuaranteeRec.lean` | 101 | Guarantees of fixed points |
+| `GuaranteeSaved.lean` | 173 | Guarantees in ghost state |
+| `CrashRegistry.lean` | 14 | The crash registry: the shared ghost state of a group of threads that crash together |
 
-## `Budget.Core` (8 files, 1086 lines)
+### `Lantana/Extensions/ProgramLogic/WeakestPre/` (1 file, 387 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Link.lean` | 387 | Linking with a hidden library |
+
+### `Lantana/` (1 file, 16 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Extensions.lean` | 16 | Extensions, off the critical path |
+
+## `Budget.Core` (6 files, 1300 lines)
 
 <!-- prose -->
 Budgets, generic in the language: specifications that ask a unit in place of a measure
 (`docs/budget.md`).
 <!-- end prose -->
 
-### `Lantana/Budget/Core/` (7 files, 1065 lines)
+### `Lantana/Budget/Core/` (6 files, 1300 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Layer.lean` | 132 | Comparisons of layers |
-| `Measure.lean` | 76 | The order of measures |
-| `Depth.lean` | 98 | Depths |
-| `Cost.lean` | 203 | Costs |
-| `Fund.lean` | 317 | Units and funds |
-| `Gas.lean` | 192 | Gas and clocks |
-| `Ranks.lean` | 47 | The budget framework in the tower |
+| `Measure.lean` | 80 | The order of measures |
+| `Depth.lean` | 102 | Depths |
+| `Cost.lean` | 206 | Costs |
+| `Fund.lean` | 515 | Units and funds |
+| `Gas.lean` | 265 | Gas and clocks |
 
-### `Lantana/Budget/` (1 file, 21 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Core.lean` | 21 | The budget framework |
-
-## `HeapLang` (92 files, 25951 lines)
+## `HeapLang` (93 files, 24370 lines)
 
 <!-- prose -->
-The language, its laws and step tactics; the case studies in `Lantana/HeapLang/Examples/`, read
-from `Flag` and `FlagFork`; the budget framework for HeapLang and the budgeted copies of the case
-studies.
+The language, its laws and tactics, its signature (`Sig/`, `docs/interface.md`), its libraries
+(`Lib/`) and its closed examples (`Examples/`), read from `Flag` and `FlagFork`
+(`docs/usage.md`); then the size of code, the gas tactics and the budgeted twins under
+`Lantana/Budget/HeapLang/` (`docs/budget.md`, §7 and §8).
 <!-- end prose -->
 
-### `Lantana/HeapLang/` (11 files, 3647 lines)
+### `Lantana/HeapLang/` (14 files, 5472 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Syntax.lean` | 471 | HeapLang: syntax |
-| `Notation.lean` | 521 | HeapLang: program notation |
-| `Semantics.lean` | 461 | HeapLang: semantics |
-| `Instances.lean` | 280 | HeapLang: the language instance and its class instances |
-| `Fairness.lean` | 135 | Fair choices of HeapLang |
-| `PrimitiveLaws.lean` | 890 | The program logic of HeapLang: ghost state, assertions, primitive laws |
-| `Adequacy.lean` | 81 | HeapLang's ghost state for adequacy |
-| `ProofMode.lean` | 622 | Proof-mode support for HeapLang: the step tactics |
-| `TemporalLaws.lean` | 76 | The temporal laws of HeapLang |
-| `Ranks.lean` | 60 | HeapLang in the tower |
-| `Examples.lean` | 50 | The examples of HeapLang: the case studies of the paper, their clients and their libraries |
+| `Syntax.lean` | 474 | HeapLang: syntax |
+| `Notation.lean` | 527 | HeapLang: program notation |
+| `Semantics.lean` | 466 | HeapLang: semantics |
+| `Instances.lean` | 346 | HeapLang: the language instance and its class instances |
+| `Fairness.lean` | 138 | Fair choices of HeapLang |
+| `State.lean` | 396 | HeapLang: the state interpretation and the notation |
+| `TemporalLaws.lean` | 89 | The temporal laws of HeapLang |
+| `PrimitiveLaws.lean` | 667 | HeapLang: the primitive laws |
+| `TacticLemmas.lean` | 390 | HeapLang: the lemmas of the tactics |
+| `TacticLemmasHeap.lean` | 165 | HeapLang: the lemmas of the tactics of the heap and of fork |
+| `Tactics.lean` | 630 | HeapLang: the tactics of the proof mode, the core |
+| `TacticsHeap.lean` | 1144 | HeapLang: the tactics of the heap, fork, calls and values |
+| `Lib.lean` | 19 | HeapLang: the libraries, each stated at a signature |
+| `Examples.lean` | 21 | HeapLang: closed programs, their specifications and the properties of their runs |
 
-### `Lantana/Budget/HeapLang/` (3 files, 500 lines)
+### `Lantana/HeapLang/Sig/` (10 files, 2990 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Basic.lean` | 233 | The signature of a HeapLang user, and its words |
+| `Claims.lean` | 355 | The triple claims of a signature |
+| `Invariants.lean` | 126 | The invariants, saved propositions and stored updates of a signature |
+| `Rules.lean` | 66 | The rules of the weakest precondition at a signature |
+| `Standard.lean` | 61 | The standard signatures |
+| `Temporal.lean` | 87 | The temporal formulas of a signature |
+| `Adequacy.lean` | 311 | Adequacy at a signature |
+| `Notation.lean` | 563 | The notation of HeapLang's signature |
+| `Triple.lean` | 392 | The triple of a signature |
+| `Printing.lean` | 796 | The printing of HeapLang's signature |
+
+### `Lantana/Budget/HeapLang/` (5 files, 687 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Size.lean` | 56 | The size of HeapLang code |
-| `ProofMode.lean` | 406 | Proof-mode support for the gas of HeapLang code |
-| `Examples.lean` | 38 | The examples of HeapLang with units in place of measures |
+| `Tactics.lean` | 520 | HeapLang: the gas tactics |
+| `Claims.lean` | 70 | Claims paid by units |
+| `Lib.lean` | 19 | HeapLang: the libraries paid by units, each the twin of a library of `Lantana/HeapLang/Lib` |
+| `Examples.lean` | 22 | HeapLang: closed programs paid by units |
 
-### `Lantana/HeapLang/Examples/` (36 files, 9268 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Cameras.lean` | 90 | The cameras of the examples |
-| `ExtendedInt.lean` | 120 | Integers extended with `±∞` |
-| `Flag.lean` | 472 | The flag |
-| `Lib.lean` | 84 | Lemmas shared by the examples |
-| `FlagStable.lean` | 443 | The stable flag |
-| `Nondet.lean` | 286 | Nested waits to a nondeterministic depth |
-| `Task.lean` | 71 | Stored tasks |
-| `FlagSpec.lean` | 129 | What a client knows of a flag |
-| `TaskClaims.lean` | 100 | Stored tasks as known claims |
-| `Handoff.lean` | 408 | A handoff cell |
-| `TicketLock2.lean` | 22 | A starvation-free ticket lock |
-| `TicketLock.lean` | 21 | A ticket lock that can be deleted |
-| `TicketLock2Iface.lean` | 181 | The starvation-free ticket lock as a library of operations |
-| `TicketLockMono.lean` | 504 | The ticket lock whose guarantee records that `next` never decreases |
-| `Queue.lean` | 22 | A queue protected by a ticket lock, whose elements carry obligations |
-| `TaskQueue.lean` | 561 | A task queue, run by a forked worker thread |
-| `World.lean` | 74 | A closed world for the examples |
-| `CertDischarge.lean` | 341 | A discharge in the pre-step modality, with nested structures |
-| `FlagClient.lean` | 396 | A client of the flag: one thread sets it, another waits for it |
-| `FlagFork.lean` | 351 | A flag set by a forked thread |
-| `HandoffClient.lean` | 487 | A client of the handoff |
-| `NonstrictMove.lean` | 206 | A move below an obligation of the same layer is unsound |
-| `Paradox.lean` | 443 | The no-fuel rule and two loops |
-| `QueueEnvelope.lean` | 201 | The task queue over an envelope of stored claims |
-| `TaskQueueClient.lean` | 604 | A client of the task queue: a reentrant task |
-| `TicketLock2Client.lean` | 331 | A client of the starvation-free ticket lock |
-| `Coin.lean` | 298 | A thread that waits for a fair coin |
-| `FlagStableClient.lean` | 74 | A client of the stable flag: one thread sets it, another waits for it |
-| `HandoffFlagStableClient.lean` | 72 | A client of the handoff over the stable flag |
-| `QueueClaims.lean` | 73 | The task queue with known claims |
-| `QueueClient.lean` | 647 | The reentrant client of the task queue, at a knowledge of its tasks |
-| `TaskQueueFlagStableClient.lean` | 73 | A client of the task queue over the stable flag |
-| `TicketLock2IfaceClient.lean` | 288 | The client of the ticket lock through the lock's specification |
-| `QueueClaimsClient.lean` | 206 | The reentrant client of the task queue, with known claims |
-| `QueueProviders.lean` | 233 | The task queue with providers that only submit |
-| `TicketLock2IfaceContended.lean` | 356 | A contended client of the ticket lock through the lock's specification |
-
-### `Lantana/` (1 file, 24 lines)
+### `Lantana/HeapLang/Lib/TicketLock/` (5 files, 1780 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `HeapLang.lean` | 24 | HeapLang |
+| `Common.lean` | 62 | The ticket locks: what both locks use |
+| `Invariant.lean` | 470 | The ticket lock: program, ghost state and invariant |
+| `Guarantee.lean` | 273 | The ticket lock: guarantees and runs |
+| `Specs.lean` | 386 | The ticket lock: `init`, `release` and `delete` |
+| `Acquire.lean` | 589 | The ticket lock: `acquire` |
 
-### `Lantana/Budget/` (1 file, 15 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `HeapLang.lean` | 15 | The budget framework for HeapLang |
-
-### `Lantana/Budget/HeapLang/Examples/` (26 files, 6926 lines)
+### `Lantana/HeapLang/Lib/` (11 files, 2525 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `ExtendedInt.lean` | 47 | Integers extended with `±∞`, with units |
-| `Flag.lean` | 258 | The flag, with units |
-| `FlagStable.lean` | 261 | The stable flag, with units |
-| `Nondet.lean` | 244 | Nested waits to a nondeterministic depth, with units |
-| `Task.lean` | 65 | Stored tasks, with units |
-| `FlagSpec.lean` | 74 | What a client knows of a flag, with units |
-| `TaskClaims.lean` | 95 | Stored tasks as known claims, with units |
-| `Handoff.lean` | 344 | A handoff cell, with units |
-| `TicketLock2.lean` | 586 | A starvation-free ticket lock, with units |
-| `TicketLock2Iface.lean` | 180 | The starvation-free ticket lock as a library of operations, with units |
-| `TicketLock.lean` | 22 | A ticket lock that can be deleted, with units |
-| `Queue.lean` | 811 | A queue protected by a ticket lock, with units |
-| `TicketLockMono.lean` | 240 | The ticket lock whose `next` never decreases, with units |
-| `CertDischarge.lean` | 250 | A commitment discharged in a pre-step modality, with units |
-| `FlagClient.lean` | 345 | A client of the flag, with units |
-| `FlagFork.lean` | 285 | A flag set by a forked thread, with units |
-| `HandoffClient.lean` | 411 | A client of the handoff, with units |
-| `TaskQueue.lean` | 550 | A task queue, run by a forked worker thread, with units |
-| `TicketLock2Client.lean` | 272 | A client of the starvation-free ticket lock, with units |
-| `Coin.lean` | 275 | A thread that waits for a fair coin, with units |
-| `FlagStableClient.lean` | 60 | A client of the stable flag, with units |
-| `HandoffFlagStableClient.lean` | 56 | A client of the handoff over the stable flag, with units |
-| `TaskQueueClient.lean` | 520 | A client of the task queue, with units |
-| `TicketLock2IfaceClient.lean` | 277 | The client of the ticket lock through the lock's specification, with units |
-| `TaskQueueFlagStableClient.lean` | 60 | A client of the task queue over the stable flag, with units |
-| `TicketLock2IfaceContended.lean` | 338 | A contended client of the ticket lock through the lock's specification, with units |
+| `ExtendedInt.lean` | 124 | Integers extended with `±∞` |
+| `Flag.lean` | 404 | The flag |
+| `Task.lean` | 207 | Stored tasks |
+| `FlagStable.lean` | 388 | The stable flag |
+| `Handoff.lean` | 329 | The hand-off cell |
+| `FlagSpec.lean` | 139 | What a client knows of a flag |
+| `TicketLock2.lean` | 19 | A starvation-free ticket lock |
+| `TicketLock.lean` | 16 | The ticket lock |
+| `TicketLockMono.lean` | 515 | The ticket lock whose guarantee records that `next` never decreases |
+| `Queue.lean` | 16 | The queue |
+| `TaskQueue.lean` | 368 | The task queue |
 
-### `Lantana/HeapLang/Examples/TicketLock/` (4 files, 2076 lines)
+### `Lantana/HeapLang/Examples/` (13 files, 3154 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Invariant.lean` | 626 | The ticket lock: program, ghost state and invariant |
-| `Guarantee.lean` | 306 | The ticket lock: guarantees and traces |
-| `Specs.lean` | 477 | The ticket lock: `init`, `release` and `delete` |
-| `Acquire.lean` | 667 | The ticket lock: `acquire` |
+| `Callback.lean` | 253 | A callback that stores itself |
+| `CertDischarge.lean` | 263 | A discharge before a store, with temporal formulas nested in the content |
+| `FlagFork.lean` | 256 | A flag set by a forked thread |
+| `Nondet.lean` | 290 | Nested waits to a nondeterministic depth |
+| `FlagClient.lean` | 287 | A client of the flag: one thread sets it, another waits for it |
+| `HandoffClient.lean` | 375 | A client of the hand-off |
+| `TicketLock2Client.lean` | 288 | A client of the starvation-free ticket lock |
+| `Coin.lean` | 266 | A thread that waits for a fair coin |
+| `FlagStableClient.lean` | 78 | A client of the stable flag: one thread sets it, another waits for it |
+| `HandoffFlagStableClient.lean` | 76 | A client of the hand-off over the stable flag |
+| `TicketLock2Contended.lean` | 221 | A contended client of the starvation-free ticket lock |
+| `TaskQueueClient.lean` | 422 | A client of the task queue: a reentrant task |
+| `TaskQueueFlagStableClient.lean` | 79 | A client of the task queue over the stable flag |
 
-### `Lantana/HeapLang/Examples/TicketLock2/` (3 files, 1079 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Invariant.lean` | 308 | The starvation-free ticket lock: program, ghost state and invariant |
-| `Guarantee.lean` | 167 | The starvation-free ticket lock: guarantees and traces |
-| `Specs.lean` | 604 | The starvation-free ticket lock: specifications |
-
-### `Lantana/Budget/HeapLang/Examples/TicketLock/` (4 files, 1331 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Invariant.lean` | 171 | The ticket lock with units: invariant |
-| `Guarantee.lean` | 161 | The ticket lock with units: guarantees |
-| `Specs.lean` | 441 | The ticket lock with units: `init`, `release` and `delete` |
-| `Acquire.lean` | 558 | The ticket lock with units: `acquire` |
-
-### `Lantana/HeapLang/Examples/Queue/` (3 files, 1085 lines)
+### `Lantana/HeapLang/Lib/TicketLock2/` (4 files, 1019 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Defs.lean` | 281 | The queue: program, ghost state and invariants |
-| `Guarantee.lean` | 99 | The queue: guarantees and traces |
-| `Specs.lean` | 705 | The queue: specifications |
+| `Invariant.lean` | 310 | The starvation-free ticket lock: program, ghost state and invariant |
+| `Acquire.lean` | 288 | The starvation-free ticket lock: `acquire` |
+| `Guarantee.lean` | 185 | The starvation-free ticket lock: guarantees and runs |
+| `Specs.lean` | 236 | The starvation-free ticket lock: `init` and `release` |
 
-## `ToyMach` (39 files, 9539 lines)
+### `Lantana/Budget/HeapLang/Lib/` (11 files, 1903 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `ExtendedInt.lean` | 53 | Integers extended with `±∞`, paid by units |
+| `Flag.lean` | 249 | The flag, paid by units |
+| `Task.lean` | 141 | Stored tasks, paid by units |
+| `FlagStable.lean` | 242 | The stable flag, paid by units |
+| `Handoff.lean` | 217 | The hand-off cell, paid by units |
+| `FlagSpec.lean` | 98 | What a client knows of a flag, paid by units |
+| `TicketLock.lean` | 18 | The ticket lock, paid by units |
+| `TicketLock2.lean` | 17 | The starvation-free ticket lock, paid by units |
+| `TicketLockMono.lean` | 106 | The ticket lock with a monotone `next`, paid by units |
+| `Queue.lean` | 411 | The queue, paid by units |
+| `TaskQueue.lean` | 351 | The task queue, paid by units |
+
+### `Lantana/Budget/HeapLang/Examples/` (12 files, 2371 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `CertDischarge.lean` | 186 | A discharge before a store, with temporal formulas nested in the content, paid by units |
+| `FlagFork.lean` | 214 | A flag set by a forked thread, paid by units |
+| `Nondet.lean` | 268 | Nested waits to a nondeterministic depth, paid by units |
+| `FlagClient.lean` | 255 | A client of the flag, paid by units |
+| `HandoffClient.lean` | 319 | A client of the hand-off, paid by units |
+| `Coin.lean` | 233 | A thread that waits for a fair coin, paid by units |
+| `FlagStableClient.lean` | 67 | A client of the stable flag, paid by units |
+| `HandoffFlagStableClient.lean` | 62 | A client of the hand-off over the stable flag, paid by units |
+| `TicketLock2Client.lean` | 175 | A client of the starvation-free ticket lock, paid by units |
+| `TicketLock2Contended.lean` | 209 | A contended client of the starvation-free ticket lock, paid by units |
+| `TaskQueueClient.lean` | 319 | A client of the task queue: a reentrant task, paid by units |
+| `TaskQueueFlagStableClient.lean` | 64 | A client of the task queue over the stable flag, paid by units |
+
+### `Lantana/HeapLang/Lib/Queue/` (3 files, 948 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Invariant.lean` | 490 | The queue: program, ghost state and invariant |
+| `Guarantee.lean` | 89 | The queue: guarantees and runs |
+| `Specs.lean` | 369 | The queue: specifications |
+
+### `Lantana/Budget/HeapLang/Lib/TicketLock/` (2 files, 930 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Specs.lean` | 375 | The ticket lock paid by units: `init`, `release` and `delete` |
+| `Acquire.lean` | 555 | The ticket lock paid by units: `acquire` |
+
+### `Lantana/Budget/HeapLang/Lib/TicketLock2/` (2 files, 556 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Specs.lean` | 250 | The starvation-free ticket lock paid by units: `init` and `release` |
+| `Acquire.lean` | 306 | The starvation-free ticket lock paid by units: `acquire` |
+
+### `Lantana/` (1 file, 35 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `HeapLang.lean` | 35 | HeapLang: Iris-Lean's HeapLang with labels and `chooseNat` |
+
+## `ToyMach` (39 files, 10074 lines)
 
 <!-- prose -->
-The toy machine: its language and rules over the interface, then its verified system at one world
-in `Lantana/ToyMach/System/`, and the same with units (`docs/toymach.md`).
+The toy machine: its language, its rules and its signature, then its verified system in
+`Lantana/ToyMach/System/`, and the same with units in `Lantana/Budget/ToyMach/`
+(`docs/toymach.md`).
 <!-- end prose -->
 
-### `Lantana/ToyMach/` (20 files, 6144 lines)
+### `Lantana/ToyMach/` (20 files, 6594 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
@@ -513,149 +599,136 @@ in `Lantana/ToyMach/System/`, and the same with units (`docs/toymach.md`).
 | `Prog.lean` | 106 | ToyMach: the order on programs |
 | `Step.lean` | 321 | ToyMach: the steps |
 | `Shape.lean` | 232 | ToyMach: the shape of the pool |
+| `Crash.lean` | 217 | ToyMach: crashed threads |
 | `Spec.lean` | 280 | ToyMach: the trace properties |
+| `Fairness.lean` | 388 | ToyMach: the declared fairness assumptions |
 | `Runs.lean` | 177 | ToyMach: facts of the runs |
 | `BytesLive.lean` | 101 | ToyMach: `bytesLive` on traces |
-| `Crash.lean` | 217 | ToyMach: crashed threads |
-| `Fairness.lean` | 388 | ToyMach: the declared fairness assumptions |
-| `Resources.lean` | 653 | ToyMach: the ghost state |
-| `Ledger.lean` | 861 | ToyMach: the ledger and the state interpretation |
-| `Readings.lean` | 60 | ToyMach: the readings of the system's formulas |
-| `BaseLemmas.lean` | 947 | ToyMach: the weakest preconditions and the base lemmas |
-| `Ranks.lean` | 184 | ToyMach in the tower |
+| `Resources.lean` | 861 | ToyMach: the ghost state |
+| `Readings.lean` | 61 | ToyMach: the readings of the system's formulas |
 | `Safety.lean` | 36 | ToyMach: the safety half of the theorem |
-| `Init.lean` | 129 | ToyMach: the initial resources |
 | `Liveness.lean` | 117 | ToyMach: the two liveness properties |
-| `RulesAt.lean` | 807 | ToyMach: the rules at exact counts and a bill |
-| `Rules.lean` | 281 | ToyMach: the rules for single instructions |
-| `System.lean` | 21 | The verified system of ToyMach |
+| `Ledger.lean` | 941 | ToyMach: the ledger and the state interpretation |
+| `Init.lean` | 178 | ToyMach: the initial resources |
+| `BaseLemmas.lean` | 958 | ToyMach: the weakest preconditions and the base lemmas |
+| `RulesAt.lean` | 834 | ToyMach: the rules at exact counts and a bill |
+| `Rules.lean` | 294 | ToyMach: the rules for single instructions |
+| `Sig.lean` | 243 | The signature of a ToyMach user, and its words |
+| `System.lean` | 23 | The verified system of ToyMach |
 
-### `Lantana/Budget/ToyMach/` (2 files, 201 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Rules.lean` | 183 | ToyMach with units: the rules |
-| `System.lean` | 18 | The verified system of ToyMach with units |
-
-### `Lantana/ToyMach/System/` (9 files, 2444 lines)
+### `Lantana/Budget/ToyMach/` (2 files, 215 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `World.lean` | 228 | ToyMach: the closed world and adequacy |
-| `EraRegistry.lean` | 517 | ToyMach: the crash registry of an era |
-| `Invariants.lean` | 381 | ToyMach: the invariants of the safety properties |
-| `EraCut.lean` | 141 | ToyMach: the power cut on the crash registry of an era |
-| `Wait.lean` | 156 | ToyMach: the secondary's wait for the flag |
-| `Device.lean` | 261 | ToyMach: the device with its standing promise |
-| `Harts.lean` | 502 | ToyMach: the two harts with their promises |
-| `Programs.lean` | 180 | ToyMach: the power thread and the start |
-| `Liveness.lean` | 78 | ToyMach: the toy's theorem |
+| `Rules.lean` | 196 | ToyMach with units: the rules |
+| `System.lean` | 19 | The verified system of ToyMach with units |
 
-### `Lantana/` (1 file, 33 lines)
+### `Lantana/ToyMach/System/` (9 files, 2478 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `ToyMach.lean` | 33 | ToyMach |
+| `EraRegistry.lean` | 572 | ToyMach: the crash registry of an era |
+| `World.lean` | 142 | ToyMach: the start, adequacy and the closed signature |
+| `Invariants.lean` | 385 | ToyMach: the invariants of the safety properties |
+| `EraCut.lean` | 142 | ToyMach: the power cut on the crash registry of an era |
+| `Wait.lean` | 160 | ToyMach: the secondary's wait for the flag |
+| `Device.lean` | 268 | ToyMach: the device with its standing promise |
+| `Harts.lean` | 543 | ToyMach: the two harts with their promises |
+| `Programs.lean` | 189 | ToyMach: the power thread and the start |
+| `Liveness.lean` | 77 | ToyMach: the toy's theorem |
 
-### `Lantana/Budget/` (1 file, 14 lines)
+### `Lantana/Budget/ToyMach/System/` (6 files, 738 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `ToyMach.lean` | 14 | The budget framework for ToyMach |
+| `EraRegistry.lean` | 99 | ToyMach with units: a thread's promise |
+| `Wait.lean` | 145 | ToyMach with units: the secondary's wait for the flag |
+| `Device.lean` | 139 | ToyMach with units: the device with its standing promise |
+| `Harts.lean` | 247 | ToyMach with units: the two harts with their promises |
+| `Programs.lean` | 47 | ToyMach with units: the power thread and the start |
+| `Liveness.lean` | 61 | ToyMach with units: the toy's theorem |
 
-### `Lantana/Budget/ToyMach/System/` (6 files, 703 lines)
+### `Lantana/` (1 file, 34 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `EraRegistry.lean` | 100 | ToyMach with units: a thread's promise |
-| `Wait.lean` | 144 | ToyMach with units: the secondary's wait for the flag |
-| `Device.lean` | 126 | ToyMach with units: the device with its standing promise |
-| `Harts.lean` | 235 | ToyMach with units: the two harts with their promises |
-| `Programs.lean` | 40 | ToyMach with units: the power thread and the start |
-| `Liveness.lean` | 58 | ToyMach with units: the toy's theorem |
+| `ToyMach.lean` | 34 | ToyMach: a machine whose threads crash together at a power cut |
 
-## `Budget` (1 file, 20 lines)
+### `Lantana/Budget/` (1 file, 15 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `ToyMach.lean` | 15 | The budget framework for ToyMach |
+
+## `Budget` (1 file, 24 lines)
 
 <!-- prose -->
 The entry of the budget tree.
 <!-- end prose -->
 
-### `Lantana/` (1 file, 20 lines)
+### `Lantana/` (1 file, 24 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Budget.lean` | 20 | Budgets |
+| `Budget.lean` | 24 | The budget framework |
 
-## `Examples` (29 files, 4708 lines)
+## `Examples` (20 files, 3773 lines)
 
 <!-- prose -->
-Developments at one world beside the case studies: each foundation alone and their meeting
-(`Foundations/`), and languages whose steps emit events or crash threads.
+Small languages over the general layer, each closed at the standard core: a language whose steps
+emit events, a worker that crashes and is revived, and a group of workers that crash together.
 <!-- end prose -->
 
-### `Lantana/Examples/Foundations/` (8 files, 1296 lines)
+### `Lantana/Examples/CrashGroup/` (6 files, 1658 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Storage.lean` | 77 | Higher-order storage, by ranks alone |
-| `Claims.lean` | 190 | Claims over an abstract model, on the side of knowledge |
-| `ClaimsFlat.lean` | 68 | Claims at the flat model |
-| `Callback.lean` | 364 | A reentrant callback, by knowledge alone |
-| `ClaimsTower.lean` | 79 | Claims at a rank of the tower |
-| `CallbackFlat.lean` | 134 | The reentrant callback at the flat model |
-| `CallbackTower.lean` | 185 | The reentrant callback at a rank of the tower |
-| `FormulaCallback.lean` | 199 | The reentrant callback at a world of formulas |
+| `Lang.lean` | 271 | A group of workers crashed together: the language, its ghost state, its state interpretation |
+| `Step.lean` | 245 | A group of workers crashed together: the step rule and the facts about the pool |
+| `Group.lean` | 311 | A group of workers crashed together: the group and its membership |
+| `Killer.lean` | 200 | A group of workers crashed together: the killer |
+| `Worker.lean` | 377 | A group of workers crashed together: a worker |
+| `Adequacy.lean` | 254 | A group of workers crashed together: the closed system and its liveness |
 
-### `Lantana/Examples/CrashGroup/` (6 files, 1492 lines)
+### `Lantana/Examples/Events/` (4 files, 478 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Lang.lean` | 259 | A group of workers crashed together: the language, its world, its state interpretation |
-| `Step.lean` | 238 | A group of workers crashed together: the step rule and the facts about the pool |
-| `Group.lean` | 271 | A group of workers crashed together: the group and its membership |
-| `Killer.lean` | 176 | A group of workers crashed together: the killer |
-| `Worker.lean` | 367 | A group of workers crashed together: a worker |
-| `Adequacy.lean` | 181 | A group of workers crashed together: the closed system and its liveness |
-
-### `Lantana/Examples/CrashWorker/` (6 files, 1407 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Lang.lean` | 183 | A language whose threads crash: the language, its world, its state interpretation |
-| `Step.lean` | 179 | A language whose threads crash: the step rule and the facts about the pool |
-| `Kill.lean` | 393 | A language whose threads crash: the shared invariant and the killer |
-| `Reviver.lean` | 110 | A language whose threads crash: the reviver |
-| `Worker.lean` | 240 | A language whose threads crash: the worker |
-| `Adequacy.lean` | 302 | A language whose threads crash: the closed systems and their liveness |
-
-### `Lantana/Examples/Events/` (4 files, 422 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Lang.lean` | 120 | A language whose steps emit events: the language, its world, its state interpretation |
-| `Run.lean` | 91 | A language whose steps emit events: runs |
+| `Lang.lean` | 114 | A language whose steps emit events: the language and its state interpretation |
+| `Run.lean` | 94 | A language whose steps emit events: runs |
 | `Step.lean` | 110 | A language whose steps emit events: the step rule and the counter |
-| `Adequacy.lean` | 101 | A language whose steps emit events: the property and the end-to-end theorem |
+| `Adequacy.lean` | 160 | A language whose steps emit events: the property and the end-to-end theorem |
 
-### `Lantana/Examples/` (4 files, 73 lines)
+### `Lantana/Examples/CrashWorker/` (6 files, 1567 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
+| `Lang.lean` | 201 | A language whose threads crash: the language, its ghost state, its state interpretation |
+| `Step.lean` | 188 | A language whose threads crash: the step rule and the facts about the pool |
+| `Kill.lean` | 422 | A language whose threads crash: the shared invariant and the killer |
+| `Reviver.lean` | 117 | A language whose threads crash: the reviver |
+| `Worker.lean` | 256 | A language whose threads crash: the worker |
+| `Adequacy.lean` | 383 | A language whose threads crash: the closed systems and their liveness |
+
+### `Lantana/Examples/` (3 files, 54 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `CrashGroup.lean` | 19 | A group of workers that crash together |
+| `CrashWorker.lean` | 19 | A worker that crashes |
 | `Events.lean` | 16 | A language whose steps emit events |
-| `CrashWorker.lean` | 18 | A worker that crashes |
-| `CrashGroup.lean` | 18 | A group of workers that crash together |
-| `Foundations.lean` | 21 | The two foundations, apart and together |
 
-### `Lantana/` (1 file, 18 lines)
+### `Lantana/` (1 file, 16 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Examples.lean` | 18 | Examples of the two foundations and of small languages |
+| `Examples.lean` | 16 | Examples of small languages |
 
-## `LantanaTest` (69 files, 11323 lines)
+## `LantanaTest` (167 files, 24689 lines)
 
 <!-- prose -->
-The tests, whose directories follow those of the library.
+The tests, whose directories follow those of the library; `Limits/` states limits of the logic as
+closed theorems.
 <!-- end prose -->
 
 ### `LantanaTest/Algebra/` (1 file, 49 lines)
@@ -664,137 +737,310 @@ The tests, whose directories follow those of the library.
 |---|--:|---|
 | `Measure.lean` | 49 | Tests of the measures |
 
-### `LantanaTest/` (8 files, 1018 lines)
+### `LantanaTest/Budget/Core/` (4 files, 462 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Algebra.lean` | 165 | Tests of the cameras at fuel and layers |
-| `Temporal.lean` | 89 | Tests of the trace layer |
-| `Trace.lean` | 145 | Tests of the core of the trace layer |
-| `BaseLogic.lean` | 230 | Tests of the idioms of Iris-Lean proofs over Lantana's fancy update |
-| `ToyMach.lean` | 22 | The tests of ToyMach, one file for each part of `docs/toymach.md` |
-| `Examples.lean` | 69 | Tests of the examples of small languages |
-| `Budget.lean` | 280 | Tests of the budget framework |
-| `HeapLang.lean` | 18 | The tests of HeapLang: its instances, program logic, fairness assumptions and examples |
+| `Layer.lean` | 74 | Tests of the layer tactics |
+| `Depth.lean` | 24 | Tests of the depth tactics |
+| `Fund.lean` | 215 | Tests of units and funds |
+| `Gas.lean` | 149 | Tests of gas and clocks |
 
-### `LantanaTest/Temporal/` (3 files, 209 lines)
+### `LantanaTest/ProofMode/` (5 files, 1284 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
+| `CodeBinders.lean` | 210 | The binders of codes over data at Lantana's universes |
+| `Cofix.lean` | 248 | Tests of coinduction |
+| `CofixLifting.lean` | 227 | Tests of coinduction with the lifting lemmas |
+| `Guarantee.lean` | 476 | Tests of the inference of guarantees |
+| `Temporal.lean` | 123 | Tests of `iinv` on the temporal formulas over codes |
+
+### `LantanaTest/` (3 files, 276 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Algebra.lean` | 156 | Tests of the cameras at fuel and layers |
+| `Prelude.lean` | 31 | Tests of the prelude |
+| `Temporal.lean` | 89 | Tests of the temporal layer |
+
+### `LantanaTest/HeapLang/` (9 files, 2705 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Instances.lean` | 95 | Tests of HeapLang's notation and instances |
+| `Fairness.lean` | 138 | Tests of HeapLang's declared fairness assumptions |
+| `State.lean` | 169 | Tests of HeapLang's state |
+| `PrimitiveLaws.lean` | 249 | Tests of HeapLang's primitive laws |
+| `Tactics.lean` | 609 | Tests of HeapLang's step tactics |
+| `Laws.lean` | 237 | Tests of HeapLang's laws and step tactics |
+| `Loops.lean` | 303 | Tests of HeapLang's laws and step tactics at coinduction hypotheses |
+| `SpecRules.lean` | 93 | Tests of HeapLang's laws and tactics at a call specification |
+| `TacticsHeap.lean` | 812 | Tests of HeapLang's tactics of the heap, fork, calls and values |
+
+### `LantanaTest/Lib/` (4 files, 644 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `GhostMapAt.lean` | 27 | Tests of the ghost maps at a component |
+| `GhostVarAt.lean` | 53 | Tests of the ghost variables at a component |
+| `MonoNatAt.lean` | 37 | Tests of the monotone numbers at a component |
+| `Libraries.lean` | 527 | The ghost libraries and the masked update at Lantana's universes |
+
+### `LantanaTest/Model/Obligations/` (4 files, 152 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Obligation.lean` | 36 | Tests of obligations |
+| `Witness.lean` | 24 | Tests of witnesses |
+| `ModelRel.lean` | 36 | Tests of the round relations |
+| `Forest.lean` | 56 | Tests of the forest of obligations |
+
+### `LantanaTest/Temporal/` (4 files, 246 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `TracePropRules.lean` | 34 | Tests of the rules of trace properties |
 | `LeadsTo.lean` | 115 | Tests of leads-to |
+| `Fairness.lean` | 68 | Tests of the attempt–grant theory of fairness |
 | `Trace.lean` | 29 | Tests of trace properties |
-| `Fairness.lean` | 65 | Tests of the attempt–grant theory of fairness |
 
-### `LantanaTest/BaseLogic/` (3 files, 349 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `FUpd.lean` | 188 | Tests of the fancy update and invariants |
-| `Obligations.lean` | 91 | Tests of the pure obligation model |
-| `Ranks.lean` | 70 | Tests of the ranks of a world |
-
-### `LantanaTest/ToyMach/` (14 files, 2292 lines)
+### `LantanaTest/Model/` (5 files, 491 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
+| `World.lean` | 84 | The base of the tests of the model |
+| `Preds.lean` | 88 | Tests of the predicates of obligations and witnesses |
+| `Update.lean` | 80 | Tests of the model interpretation and of the model update |
+| `Inv.lean` | 85 | Tests of the invariants over obligations |
+| `Rounds.lean` | 154 | Tests of the rounds of the forest |
+
+### `LantanaTest/Model/Ghost/` (4 files, 408 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `OFair.lean` | 159 | Tests of the ghost state of fairness witnesses |
+| `OSat.lean` | 73 | Tests of the ghost state of obligations |
+| `OWit.lean` | 53 | Tests of the ghost state of witnesses |
+| `OForest.lean` | 123 | Tests of the obligation forest |
+
+### `LantanaTest/ProgramLogic/WeakestPre/` (12 files, 2345 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `CallSpec.lean` | 164 | Tests of the parameters of a program and of call specifications |
+| `Lang.lean` | 142 | The language and the base of the tests of the weakest precondition |
+| `Call.lean` | 201 | Tests of calls and closing |
+| `Fits.lean` | 120 | Tests of the fitting of the weakest precondition |
+| `Rules.lean` | 131 | Tests of the custody of the state interpretation |
+| `Simulation.lean` | 65 | Tests of a persistent frame |
+| `WeakestPre.lean` | 174 | Tests of the weakest precondition |
+| `Lifting.lean` | 466 | Tests of the lifting lemmas with the bill presented after the step |
+| `Steps.lean` | 160 | Tests of the steps of the workers |
+| `OwnedActions.lean` | 590 | Tests of fairness assumptions owned by threads |
+| `PureSteps.lean` | 70 | Tests of the pure steps |
+| `EctxLifting.lean` | 62 | Tests of the lifting lemmas for languages with evaluation contexts |
+
+### `LantanaTest/ProgramLogic/` (12 files, 1285 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `TraceCells.lean` | 94 | The base of the tests of the trace layer |
+| `History.lean` | 69 | Tests of the history of configurations |
+| `Record.lean` | 95 | Tests of records and guarantees |
+| `Registry.lean` | 96 | Tests of the temporal registry |
+| `GuaranteeRules.lean` | 108 | Tests of the rules of guarantees |
+| `Temporal.lean` | 118 | Tests of the temporal interpretation and the tokens |
+| `RecordFits.lean` | 94 | Tests of the fitting of records, guarantees and the temporal interpretation |
+| `ModelUpdate.lean` | 101 | Tests of the masked model update |
+| `TemporalRules.lean` | 157 | Tests of the rules of the temporal tokens |
+| `TemporalRun.lean` | 88 | Tests of the run and of the guarantees of the tokens |
+| `TemporalRulesSet.lean` | 106 | Tests of the rules of sets and forests of untils |
+| `Adequacy.lean` | 159 | Tests of adequacy |
+
+### `LantanaTest/ProgramLogic/Obligations/` (4 files, 721 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Defs.lean` | 106 | Tests of the predicates of the interface of obligations |
+| `Predicates.lean` | 38 | Tests of the predicates of obligations and witnesses |
+| `Forest.lean` | 310 | Tests of the rules of the obligation forest |
+| `ForestRules.lean` | 267 | Tests of the derived rules of the obligation forest |
+
+### `LantanaTest/ToyMach/` (16 files, 2511 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Resources.lean` | 101 | Tests of the toy's ghost state and of the mirrors |
 | `Runs.lean` | 143 | Tests of the facts of the toy machine's runs and of item 5 on traces |
-| `World.lean` | 106 | Tests of the toy's trace properties and closed world |
-| `Lang.lean` | 244 | Tests of the toy machine's language |
-| `Rules.lean` | 285 | Tests of the toy machine's rules for single instructions |
-| `Out.lean` | 106 | Tests of the bytes an era has emitted |
-| `Bill.lean` | 280 | Tests of the bill and its fuel |
-| `Era.lean` | 222 | Tests of the crash registry of an era |
-| `Fair.lean` | 117 | Tests of the rules at exact counts and the wait on a fairness witness |
-| `Halted.lean` | 88 | Tests of the mirror of a halted hart |
-| `Device.lean` | 123 | Tests of the device's standing promise |
-| `Harts.lean` | 76 | Tests of the two harts with their promises |
-| `Liveness.lean` | 103 | Tests of the liveness items and the toy's theorem |
+| `Ledger.lean` | 177 | Tests of the toy's ledger, state interpretation and initial resources |
+| `Halted.lean` | 87 | Tests of the mirror of a halted hart |
+| `Rules.lean` | 295 | Tests of the toy machine's rules for single instructions |
+| `Out.lean` | 133 | Tests of the bytes an era has emitted |
+| `Sig.lean` | 215 | Tests of the signature of a ToyMach user |
+| `World.lean` | 118 | Tests of the toy's trace properties, adequacy and closed signature |
+| `Bill.lean` | 305 | Tests of the bill and its fuel |
+| `Era.lean` | 212 | Tests of the crash registry of an era |
+| `Fair.lean` | 130 | Tests of the rules at exact counts |
+| `Device.lean` | 118 | Tests of the device's standing promise |
+| `Harts.lean` | 75 | Tests of the two harts with their promises |
+| `Liveness.lean` | 123 | Tests of the liveness items and the toy's theorem |
 | `Safety.lean` | 35 | Tests of the safety half of the toy's theorem |
-| `Budget.lean` | 364 | Tests of ToyMach with units of the budget framework |
+| `Lang.lean` | 244 | Tests of the toy machine's language |
 
-### `LantanaTest/Trace/CrashRegistry/` (3 files, 590 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `Basic.lean` | 153 | Tests of the crash registry's foundation |
-| `Crash.lean` | 180 | Tests of the crash of a crash registry |
-| `Operations.lean` | 257 | Tests of the members' operations of the crash registry |
-
-### `LantanaTest/Trace/` (6 files, 823 lines)
+### `LantanaTest/Extensions/` (2 files, 169 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `CrashRegistry.lean` | 11 | The tests of the crash registry: its foundation, the members' operations and the crash |
-| `Cameras.lean` | 152 | The closed world of the tests |
-| `Guarantee.lean` | 48 | Tests of temporal guarantees |
-| `TemporalFormula.lean` | 110 | Tests of the temporal formulas |
-| `TemporalFormulaRules.lean` | 93 | Tests of the rules of the temporal formulas |
-| `GuaranteeInfer.lean` | 409 | Tests of guarantee inference at an explicit rank |
+| `GuaranteeRec.lean` | 65 | Tests of the guarantees of fixed points |
+| `GuaranteeSaved.lean` | 104 | Tests of the guarantees in ghost state |
 
-### `LantanaTest/ProgramLogic/` (10 files, 3163 lines)
+### `LantanaTest/ProgramLogic/Formula/` (4 files, 942 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Notation.lean` | 139 | Tests of the `lWP` notations |
-| `CallSpec.lean` | 242 | Tests of `lWP` against a call specification |
-| `Coind.lean` | 508 | Tests of `lWP` with coinduction hypotheses |
-| `OblForest.lean` | 303 | Tests of the interface of fairness witnesses |
-| `OblForestRules.lean` | 203 | Tests of the derived rules of the obligation-forest interface |
-| `OwnedActions.lean` | 579 | Tests of fairness assumptions owned by threads |
-| `WeakestPre.lean` | 121 | Tests of the liveness weakest precondition |
-| `Lifting.lean` | 519 | Tests of the lifting lemmas with the bill presented after the step |
-| `WeakestPreRules.lean` | 449 | Tests of the custody of the state interpretation |
-| `TemporalRegistry.lean` | 100 | Tests of the temporal registry |
+| `Temporal.lean` | 119 | Tests of the temporal formulas over codes |
+| `Lang.lean` | 266 | The language and the base of the tests of the formula layer |
+| `TemporalRules.lean` | 293 | Tests of the rules of the temporal formulas over codes |
+| `Callback.lean` | 264 | A callback that stores itself, at the general layer |
 
-### `LantanaTest/HeapLang/` (6 files, 1214 lines)
+### `LantanaTest/Extensions/ProgramLogic/WeakestPre/` (1 file, 123 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Fairness.lean` | 186 | Tests of HeapLang's declared fairness assumptions |
-| `Instances.lean` | 80 | Tests of HeapLang's notation and instances |
-| `Laws.lean` | 339 | Tests of HeapLang's laws and step tactics |
-| `Loops.lean` | 313 | Tests of HeapLang's laws and step tactics at coinduction hypotheses |
-| `SpecRules.lean` | 169 | Tests of HeapLang's laws and tactics at a call specification |
-| `Examples.lean` | 127 | Tests of the examples of HeapLang |
+| `Link.lean` | 123 | Tests of linking |
 
-### `LantanaTest/Trace/Ranks/` (4 files, 372 lines)
+### `LantanaTest/ProgramLogic/Knowledge/` (2 files, 410 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `GuaranteeSaved.lean` | 69 | Tests of saved guarantees |
-| `TemporalFormulaRun.lean` | 64 | Tests of the run of the trace layer |
-| `Adequacy.lean` | 80 | Tests of adequacy |
-| `GuaranteeRules.lean` | 159 | Tests of two statement forms |
+| `Lang.lean` | 129 | The language and the base of the tests of claims |
+| `Claims.lean` | 281 | Tests of claims: a loop stored in the invariant it opens |
 
-### `LantanaTest/BaseLogic/Obligations/` (6 files, 566 lines)
+### `LantanaTest/Budget/ToyMach/` (6 files, 504 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `MUpd.lean` | 28 | Tests of the allocation of the model |
-| `OFair.lean` | 168 | Tests of the ghost state of fairness witnesses |
-| `OForest.lean` | 113 | Tests of the obligation forest |
-| `OPreds.lean` | 139 | Tests of the model behind the obligation-forest interface |
-| `OSat.lean` | 72 | Tests of the ghost state of obligations |
-| `OWit.lean` | 46 | Tests of the ghost state of witnesses |
+| `Rules.lean` | 114 | Tests of the rules of ToyMach with units |
+| `EraRegistry.lean` | 113 | Tests of a thread's promise with a unit |
+| `Wait.lean` | 66 | Tests of the secondary's wait with units |
+| `Device.lean` | 96 | Tests of the device with units |
+| `Harts.lean` | 76 | Tests of the two harts with units |
+| `Liveness.lean` | 39 | Tests of the toy's theorem with units |
 
-### `LantanaTest/BaseLogic/Ranks/` (1 file, 197 lines)
-
-| File | Lines | Contents |
-|---|--:|---|
-| `ClosedWorld.lean` | 197 | Tests of closed worlds |
-
-### `LantanaTest/HeapLang/Examples/` (4 files, 481 lines)
+### `LantanaTest/Extensions/CrashRegistry/` (3 files, 533 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Flag.lean` | 109 | Tests of a client against the specification of `Flag.set` |
-| `TaskQueue.lean` | 99 | Tests of the task queue with a client that is not reentrant |
-| `TicketLock.lean` | 183 | Tests of the ticket locks |
-| `Queue.lean` | 90 | Tests of the queue, the task queue and its clients |
+| `Basic.lean` | 147 | Tests of the crash registry's foundation |
+| `Crash.lean` | 159 | Tests of the crash of a crash registry |
+| `Operations.lean` | 227 | Tests of the members' operations of the crash registry |
 
-## The roots (2 files, 75 lines)
+### `LantanaTest/Examples/` (3 files, 146 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Lantana.lean` | 25 | Lantana: a separation logic for liveness, with its languages, examples and budgets |
-| `LantanaTest.lean` | 50 | The tests of Lantana: one test file for each library file or directory of `Lantana/` |
+| `CrashGroup.lean` | 50 | Tests of the group of workers crashed together |
+| `CrashWorker.lean` | 47 | Tests of the language whose threads crash |
+| `Events.lean` | 49 | Tests of the language whose steps emit events |
+
+### `LantanaTest/Budget/HeapLang/` (1 file, 601 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Tactics.lean` | 601 | Tests of the gas tactics |
+
+### `LantanaTest/Limits/ProgramLogic/` (1 file, 211 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `NonstrictMove.lean` | 211 | A move below an obligation of the same layer is unsound |
+
+### `LantanaTest/HeapLang/Examples/` (13 files, 792 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Callback.lean` | 84 | Tests of the callback that stores itself |
+| `CertDischarge.lean` | 79 | Tests of the discharge before a store |
+| `FlagFork.lean` | 38 | Tests of the flag set by a forked thread |
+| `Nondet.lean` | 81 | Tests of the nested waits |
+| `FlagClient.lean` | 64 | Tests of the client of the flag |
+| `HandoffClient.lean` | 67 | Tests of the client of the hand-off |
+| `TicketLock2Client.lean` | 45 | Tests of the client of the starvation-free ticket lock |
+| `Coin.lean` | 65 | Tests of the thread that waits for a fair coin |
+| `FlagStableClient.lean` | 58 | Tests of the client of the stable flag |
+| `HandoffFlagStableClient.lean` | 49 | Tests of the client of the hand-off over the stable flag |
+| `TicketLock2Contended.lean` | 47 | Tests of the contended client of the starvation-free ticket lock |
+| `TaskQueueClient.lean` | 66 | Tests of the client of the task queue |
+| `TaskQueueFlagStableClient.lean` | 49 | Tests of the client of the task queue over the stable flag |
+
+### `LantanaTest/HeapLang/Lib/` (11 files, 1661 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `ExtendedInt.lean` | 71 | Tests of the extended integers |
+| `Flag.lean` | 144 | Tests of the flag |
+| `Task.lean` | 102 | Tests of stored tasks |
+| `FlagStable.lean` | 121 | Tests of the stable flag |
+| `Handoff.lean` | 110 | Tests of the hand-off cell |
+| `FlagSpec.lean` | 140 | Tests of the specification of a flag |
+| `TicketLock2.lean` | 166 | Tests of the starvation-free ticket lock |
+| `TicketLock.lean` | 180 | Tests of the ticket lock |
+| `TicketLockMono.lean` | 195 | Tests of the ticket lock with a monotone `next` |
+| `Queue.lean` | 192 | Tests of the queue |
+| `TaskQueue.lean` | 240 | Tests of the task queue |
+
+### `LantanaTest/HeapLang/Sig/` (10 files, 3094 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Basic.lean` | 258 | Tests of the signature of a HeapLang user |
+| `Claims.lean` | 238 | Tests of the claims of a signature |
+| `Invariants.lean` | 174 | Tests of the invariants, saved propositions and stored updates of a signature |
+| `Rules.lean` | 122 | Tests of the weakest precondition at a signature |
+| `Temporal.lean` | 233 | Tests of the temporal formulas of a signature |
+| `Adequacy.lean` | 231 | Tests of adequacy at a signature |
+| `Notation.lean` | 321 | Tests of the notation of a signature |
+| `Triple.lean` | 524 | Tests of the triple of a signature |
+| `CallSpec.lean` | 174 | A library as a call specification, above the interface |
+| `Printing.lean` | 819 | Tests of the printing of HeapLang's signature |
+
+### `LantanaTest/Budget/HeapLang/Examples/` (12 files, 544 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `CertDischarge.lean` | 38 | Tests of the discharge before a store, paid by units |
+| `FlagFork.lean` | 38 | Tests of the flag set by a forked thread, paid by units |
+| `Nondet.lean` | 31 | Tests of the nested waits to a nondeterministic depth, paid by units |
+| `FlagClient.lean` | 52 | Tests of the client of the flag, paid by units |
+| `HandoffClient.lean` | 64 | Tests of the client of the hand-off, paid by units |
+| `Coin.lean` | 24 | Tests of the thread that waits for a fair coin, paid by units |
+| `FlagStableClient.lean` | 52 | Tests of the client of the stable flag, paid by units |
+| `HandoffFlagStableClient.lean` | 45 | Tests of the client of the hand-off over the stable flag, paid by units |
+| `TicketLock2Client.lean` | 38 | Tests of the client of the starvation-free ticket lock, paid by units |
+| `TicketLock2Contended.lean` | 38 | Tests of the contended client of the starvation-free ticket lock, paid by units |
+| `TaskQueueClient.lean` | 77 | Tests of the client of the task queue, paid by units |
+| `TaskQueueFlagStableClient.lean` | 47 | Tests of the client of the task queue over the stable flag, paid by units |
+
+### `LantanaTest/Budget/HeapLang/Lib/` (11 files, 1380 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `ExtendedInt.lean` | 53 | Tests of the extended integers paid by units |
+| `Flag.lean` | 175 | Tests of the flag paid by units |
+| `Task.lean` | 133 | Tests of stored tasks paid by units |
+| `FlagStable.lean` | 148 | Tests of the stable flag paid by units |
+| `Handoff.lean` | 85 | Tests of the hand-off cell paid by units |
+| `FlagSpec.lean` | 148 | Tests of the specification of a flag paid by units |
+| `TicketLock.lean` | 178 | Tests of the ticket lock paid by units |
+| `TicketLock2.lean` | 102 | Tests of the starvation-free ticket lock paid by units |
+| `TicketLockMono.lean` | 118 | Tests of the ticket lock with a monotone `next`, paid by units |
+| `Queue.lean` | 114 | Tests of the queue paid by units |
+| `TaskQueue.lean` | 126 | Tests of the task queue paid by units |
+
+## The roots (2 files, 204 lines)
+
+| File | Lines | Contents |
+|---|--:|---|
+| `Lantana.lean` | 28 | Lantana: a separation logic for liveness, with its languages, examples and budgets |
+| `LantanaTest.lean` | 176 | The tests of Lantana: one test file for each library file or directory of `Lantana/` |

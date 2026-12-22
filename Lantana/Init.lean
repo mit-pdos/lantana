@@ -6,9 +6,8 @@ module
 
 public meta import Iris.Init
 
-/-! # `Lantana.Init`
+/-! # The initial module of Lantana
 
-The initial module of Lantana: every module of the library imports it, directly or
-transitively, so that the environment (Iris-Lean's attributes, notations and linters) is the
-same everywhere. Lantana builds on Transfinite Iris-Lean (`Iris`, with `Iris.SI := Ordinal.{3}`).
--/
+Every module of the library imports it, directly or transitively, so that the environment
+(Iris-Lean's attributes, notations and linters) is the same everywhere. Lantana builds on
+Transfinite Iris-Lean (`Iris`, with `Iris.SI := Ordinal.{3}`). -/

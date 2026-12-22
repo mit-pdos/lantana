@@ -27,6 +27,8 @@ public import Lantana.Model.Update
 public import Lantana.Model.Rounds
 public import Lantana.Model.Fits
 
-/-! # The obligation model: obligations, witnesses, the forest and its steps, their ghost state,
-the predicates of obligations and of the forest, the invariants over obligations, the model
-update, the rounds of the forest, and fitting -/
+/-! # The obligation model
+
+Obligations, witnesses, the forest and its steps, their ghost state, the predicates of obligations
+and of the forest, the invariants over obligations, the model update, the rounds of the forest,
+and fitting. -/

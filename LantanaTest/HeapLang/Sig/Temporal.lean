@@ -9,6 +9,13 @@ public import Lantana.HeapLang.TacticsHeap
 public import Lantana.HeapLang.TemporalLaws
 public import Lantana.ProofMode.CodeBinders
 
+/-! # Tests of the temporal formulas of a signature
+
+At a variable signature: a cell in an always, allocated, with its guarantee, and read by `iinv`
+under it; the words always, until and the invariant of an obligation, with their guarantees
+inferred through their codes; and a flag written with them (an always that holds half of an
+until), its guarantee, its allocation and the triple of its setter (`isFlag_init`, `set_spec`). -/
+
 @[expose] public noncomputable section
 
 namespace LantanaTest.HeapLang.Sig.Temporal

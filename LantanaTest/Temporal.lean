@@ -6,7 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Configuration
 
-/-! # Tests of the trace layer
+/-! # Tests of the temporal layer
 
 The connectives and their notations at any configuration type, the thread systems and their
 behaviors, and Lantana's language as an instance.

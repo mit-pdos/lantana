@@ -9,7 +9,7 @@ public import Lantana.ProgramLogic.WeakestPre.PureSteps
 public import Lantana.ProgramLogic.WeakestPre.Fits
 public import Lantana.Lib.Heap.Heap
 
-/-! # The language and the base of the tests of the formula tier
+/-! # The language and the base of the tests of the formula layer
 
 A language of cells and calls, in the shape of the language of workers of
 `LantanaTest/ProgramLogic/WeakestPre/Lang.lean`: no step forks or emits an event, no thread is

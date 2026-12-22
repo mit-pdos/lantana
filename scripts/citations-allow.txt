@@ -1,19 +1,28 @@
 # Backquoted words that scripts/check-citations.py reads as names and that are none. One entry per
 # line, with its reason after `#`: a word; `X.` for every name whose first component is the
-# variable `X`; either one after `docs/file.md: ` for that document only.
+# variable `X`; either one after the path of a file (`docs/file.md: `) for that file only.
 
-# Variables of the interface and of a development, and their projections.
-GF.            # a world `GF : WorldSig`: `GF.I`, `GF.G`, `GF.U` are its fields
-Lv             # the levels of the interface, `{Lv} [Level Lv]`
-Nm             # the names of the registry of invariants
+# Variables, binders and arguments, and their projections.
 tp.            # a thread pool, a list: `tp.length`, `tp.set`
-X_gen          # the general form of a name `X` (docs/naming.md)
+Rf             # the fairness witnesses of a step
+ExtRes₁        # the argument of `heapSig` and `toySig` for the resources over layers or measures
+ExtRes₂        # the argument of `heapSig` and `toySig` for the resources over fuel
 docs/adequacy.md: Sys     # a running system, `Sys : SysT`
-docs/adequacy.md: Rest    # the resource that the running system leaves
-docs/fairness.md: Rf      # the fairness witnesses of a step
-docs/program-logic.md: Rf  # the same
 docs/program-logic.md: op.  # an operator of HeapLang: `op.eval v`
 docs/fairness.md: coin.strongFair  # dot notation for `Fairness.Action.strongFair coin`
+Lantana/Budget/HeapLang/Examples/HandoffClient.lean: FB.  # a flag `FB : FlagSpec.Budgeted F`
+Lantana/Budget/HeapLang/Examples/TaskQueueClient.lean: ℓf.  # the layer `ℓf`: `ℓf.succ`
+LantanaTest/Budget/HeapLang/Examples/TaskQueueClient.lean: ℓf.  # the same
+Lantana/HeapLang/Lib/FlagSpec.lean: flagTr   # a parameter of `FlagSpec`
+Lantana/HeapLang/Lib/FlagSpec.lean: tokenTr  # a parameter of `FlagSpec`
+Lantana/HeapLang/Semantics.lean: Ki          # an item of an evaluation context, a binder
+Lantana/HeapLang/Sig/Printing.lean: Sig.w    # `Sig.w S` for a word `w` of the signature `S`
+Lantana/ProofMode/Cofix.lean: gName          # a parameter of `lwpCofixStep`
+Lantana/ProofMode/Cofix.lean: hgName         # a parameter of `lwpCofixStep`
+Lantana/Upstream/FUpd.lean: Ef               # a mask, a binder of `fupd_mask_frame_right`
+
+# Syntax of Lean that its core declares by parsers, not by syntax commands.
+no_index       # the term `no_index t`
 
 # Schemas of names, and spellings that the naming conventions rule out.
 docs/naming.md: class_subject        # a schema of names
