@@ -713,6 +713,19 @@ logic are used only by the extensions; they are members of families the critical
 237 are used by nothing (218 theorems, 19 definitions); they are kept by the owner's
 generality criterion and listed in the port's notes for review.
 
+**57. Which letter names a trace property, and which a bill?** `T` and `D`, at every layer.
+Before, a trace property was `G`, `G₁`, `G₂` in 272 binders of the trace layer and of the
+inference of guarantees, and a set of obligations was `B` in 19 binders; they are `T`, `T₁`,
+`T₂`, and `D` for a bill or `K` for the obligations of a queue's element (the parent's children
+are then `K'`). Why: the owner's criterion asks one letter per kind of object, `G` is a
+knowledge and `B` the base, and the two readings met on the critical path:
+`GuarOfAt β d s P G` took a property where an instance of it in a library binds
+`G : S.Know`. Only bound variables change: no statement changes and the statement base is the
+same. The naming lint's rule for a theorem named in lowerCamelCase never fired, since it
+compared a name with a set that held it; it fires, and the one name it found is renamed
+(`Model.ModelHistoryWf.of_isPrefix`). The letters that still name two kinds of object are
+kept and listed (§5.2, item 17). Where: `c01f06ac`; `docs/naming.md` §2, "Letters".
+
 ## 4. What is given up or proves less
 
 Each item says what covers it, or that nothing does.
@@ -744,7 +757,7 @@ argument is not checked (§5).
 | `fupd_mask_intro_discard`, `fupd_wand_left`, `fupd_mask_weaken`, `fupd_idem`, `fupd_mask_frame`, `fupd_trans_frame`, `bigSepM_fupd`, `bigSepS_fupd` | not ported | no user, and no kept law needs them |
 | `mupd_sep_homomorphism` | not ported | the big-separation laws of the model update |
 | the guarantee instances of an until's guarantee token and of the persistent until | none | a user states such a guarantee |
-| the setup of the paper's counterexample to a pure step that pays nothing (`Paradox`: the rule as a class, two looping threads, a fair run of them) | nothing | nothing; the old file had no theorem that assumed the rule, so no refutation is lost, and none is written (§5.2, item 16) |
+| the setup of the paper's counterexample to a pure step that pays nothing (`Paradox`: the rule as a class, two looping threads, a fair run of them) | nothing | nothing; the old file had no theorem that assumed the rule, so no refutation is lost, and none is written (§5.2, item 14) |
 | a promise's right formula in the crash registry | dropped | nothing used it |
 | the rank instances pinned by the old tests (`HasRank … (Rank.succ …)`) | the tests check `HasCode` | no rank appears at the signature; the rank of a code is the level's |
 
@@ -811,11 +824,14 @@ The port raised these and left them open.
 | 11 | `ghostMap_update_big` does not unify at a union of maps of naturals. | `Lantana/Lib/GhostMap.lean` |
 | 12 | `Lantana/Budget/Core/` declares in three namespaces. | `Lantana/Budget/Core/` |
 | 13 | `scripts/Axioms.lean` compares a twin with its original only when the twin exists, so a missing twin passes; 13 twins exist, and no file says why `Callback` has none (the old tree had none either). | `scripts/Axioms.lean` |
-| 14 | `Lantana/HeapLang/Lib/Flag.lean` imports `Lantana.HeapLang.TemporalLaws`, reported as not needed; not checked. | |
-| 15 | The module docstring of `Lantana/ToyMach/System/World.lean` says the ghost variables of what was sent are found in the core's named queues; the variable is a cell the system asks of the base. | |
-| 16 | The limits the design planned beside the one that exists were not written: the refutation of an unguarded validity, a plain claim that is not known, the criterion of a task, pinned refusals. | `LantanaTest/Limits/` |
-| 17 | Four tests prove nothing by their update or their opening and were not revisited: `saved_write`, `pointsTo_inv`, `token_inv`, `cell_swap`. | `LantanaTest/HeapLang/Sig/Invariants.lean`, `LantanaTest/HeapLang/Sig/Basic.lean`, `LantanaTest/ProofMode/CodeBinders.lean` |
-| 18 | Ten frictions of writing proofs, recorded by the port, are not confirmed against the tree: `iapply` does not compute `[] ++ l`; `grind` times out; `with %v []`; `Par.kids p (K \ {k₁} \ {k₂})`; `iframe` on a cell's ownership; a handle unfolded through another library's definition; the fuel after `lwp_let; lwp_closure`; the raw goal after `iinv`; `lwp_value` on a pair; `iframe` does not split a code's predicate. | `docs/usage.md` |
+| 14 | The limits the design planned beside the one that exists were not written: the refutation of an unguarded validity, a plain claim that is not known, the criterion of a task, pinned refusals. | `LantanaTest/Limits/` |
+| 15 | Four tests prove nothing by their update or their opening and were not revisited: `saved_write`, `pointsTo_inv`, `token_inv`, `cell_swap`. | `LantanaTest/HeapLang/Sig/Invariants.lean`, `LantanaTest/HeapLang/Sig/Basic.lean`, `LantanaTest/ProofMode/CodeBinders.lean` |
+| 16 | Ten frictions of writing proofs, recorded by the port, are not confirmed against the tree: `iapply` does not compute `[] ++ l`; `grind` times out; `with %v []`; `Par.kids p (K \ {k₁} \ {k₂})`; `iframe` on a cell's ownership; a handle unfolded through another library's definition; the fuel after `lwp_let; lwp_closure`; the raw goal after `iinv`; `lwp_value` on a pair; `iframe` does not split a code's predicate. | `docs/usage.md` |
+| 17 | Some letters still name two kinds of object. `K` is a set of children and an evaluation context (Iris's letter), told apart by the type. `T`, a trace property, is also a set of obligations in 21 binders of the crash-worker example and a theory in 11 binders; `G`, a knowledge, is also a set of obligations in 9 binders; `R` is a set of witnesses beside a resource. | `docs/naming.md` §2; `Lantana/Examples/CrashWorker/`, `Lantana/ProgramLogic/Formula/Calls.lean`, `Lantana/ProgramLogic/Obligations/Witness.lean` |
+| 18 | The suffix `…At` has four meanings: at a component of the base, at a knowledge, at a level, at a rank. | `docs/naming.md` §2 |
+| 19 | The naming lint's rule for a theorem named in lowerCamelCase accepts two theorems of one spelling, each vouching for the other (`InCtx.fillItem` and `PureExecCtx.fillItem`). | `scripts/naming/lint.py` |
+| 20 | Two rows of the paper's table are not settled: that a triple inside a proposition is persistent is taken from `docs/interface.md` §5 and was not checked in the code; the row of Theorem 1 no longer says that the judgments are not stuck, since no successor was found to cite. | `docs/paper-correspondence.md` |
+| 21 | Two examples and two tests import `Lantana.HeapLang.TemporalLaws` beside `Lantana.HeapLang.Sig.Printing`, which brings it; the three libraries that did no longer do. Not tried without. | `Lantana/HeapLang/Examples/CertDischarge.lean`, `Lantana/HeapLang/Examples/Callback.lean`, `LantanaTest/Limits/ProgramLogic/NonstrictMove.lean`, `LantanaTest/HeapLang/Sig/Triple.lean` |
 
 ## 6. Proposals for the package
 
