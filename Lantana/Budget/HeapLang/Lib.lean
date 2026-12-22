@@ -9,6 +9,7 @@ public import Lantana.Budget.HeapLang.Lib.Flag
 public import Lantana.Budget.HeapLang.Lib.FlagSpec
 public import Lantana.Budget.HeapLang.Lib.FlagStable
 public import Lantana.Budget.HeapLang.Lib.Handoff
+public import Lantana.Budget.HeapLang.Lib.Queue
 public import Lantana.Budget.HeapLang.Lib.Task
 public import Lantana.Budget.HeapLang.Lib.TicketLock
 public import Lantana.Budget.HeapLang.Lib.TicketLock2
