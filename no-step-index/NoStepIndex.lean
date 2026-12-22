@@ -50,13 +50,14 @@ public import NoStepIndex.Tests.ProgramLogic.WeakestPre.Nested
 public import NoStepIndex.Tests.ProgramLogic.WeakestPre.OrdinalHeap
 public import NoStepIndex.Tests.ProgramLogic.WeakestPre.BackEdge
 public import NoStepIndex.Tests.ProgramLogic.WeakestPre.HiddenLibrary
--- Knowledge: claims stored in invariants of their own rank, the same by the guarded rules, claims
--- with a result, total claims,
--- a callback that stores itself and a decoder with a floor that knows the same tasks,
--- replacement at one claim, claims against an ambient call specification and its closing, a lower
--- library that runs the programs of the library above it, parts that call each other
+-- Knowledge: claims stored in invariants of their own rank, the same by the guarded rules and at
+-- the retained knowledge, claims with a result, total claims, a callback that stores itself and
+-- a decoder with a floor that knows the same tasks, replacement at one claim, claims against an
+-- ambient call specification and its closing, a lower library that runs the programs of the
+-- library above it, parts that call each other
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.GuardedStored
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.RetainedTask
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.KnotFactorial
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.CallbackDecoder

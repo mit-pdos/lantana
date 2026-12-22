@@ -22,16 +22,16 @@ at HeapLang, libraries, case studies and tests.
 | **the critical path** | `Model/`, `ProgramLogic/`, `IProp.lean` | 59 | 11377 | **the definitions and the statements, in the order of §2** |
 | facts about Iris-Lean | `Prelude/` | 1 | 140 | no: lemmas on Iris-Lean's types |
 | notation and the proof mode | `ProofMode/` | 5 | 1012 | no: how a statement is written and proved, not what holds |
-| extensions of the theory | `Extensions/` | 12 | 1471 | no: results that no file of the path and no rule of the interface uses |
+| extensions of the theory | `Extensions/` | 14 | 1726 | no: results that no file of the path and no rule of the interface uses |
 | libraries on the theory | `Lib/` | 5 | 1065 | no: first-order ghost state and the heap |
 | HeapLang and the interface | `HeapLang/` without `Lib/` | 16 | 4899 | no; the statements of five files show what a user writes (below) |
 | verified libraries | `HeapLang/Lib/` | 19 | 2964 | no; one is an example (below) |
-| the umbrella | `Core.lean` | 1 | 136 | no: a list of imports |
+| the umbrella | `Core.lean` | 1 | 138 | no: a list of imports |
 | case studies | `Examples/` | 19 | 2728 | no; five are examples (below) |
-| tests | `Tests/` | 60 | 10535 | no: nothing imports them |
+| tests | `Tests/` | 61 | 10614 | no: nothing imports them |
 | limits | `Limits/` | 11 | 1086 | no; each is a counterexample to a rule one might expect (below) |
-| off the path | all but the first row | 149 | 26036 | |
-| the package | | 208 | 37413 | |
+| off the path | all but the first row | 152 | 26372 | |
+| the package | | 211 | 37749 | |
 | marked ★ | on the path | 24 | 5651 | first (§2) |
 
 ### Where the boundary lies
@@ -339,9 +339,10 @@ knowledge and knowledge in strata (`docs/consistent-knowledge.md`), the replacem
 inside a proposition along a polarity (`docs/two-foundations.md` §5, "Positions and replacement"),
 the floor of a proposition at a rank (§2), a level above a level and the import of what holds below
 (§5), linking with a hidden library (§3), and the guarded rules for claims, which mention no
-licence. The tests and the limits use them.
+licence. The retained knowledge keeps the evidence that a proof has at hand. The tests and the
+limits use them.
 
-### `Extensions/Model/Knowledge/` (4 files, 411 lines)
+### `Extensions/Model/Knowledge/` (5 files, 504 lines)
 
 *knowledge.* Why what is known is the right definition, and how it reads in two special cases; and
 the predicates of a knowledge that move along a polarity, which use neither foundation.
@@ -350,7 +351,8 @@ the predicates of a knowledge that move along a polarity, which use neither foun
 |---|---|---|
 | `Robust.lean` | 120 | Why what is known is defined so: it is the greatest robust knowledge for the generated class (`Lattice.knownAmong_generated`), and no class of admissible knowledges closed under the validity and meets knows more (`Lattice.knownAmong_le_known`). Of the core only knowledge along a well-founded order rests on it. |
 | `Strata.lean` | 65 | The meaning of a specification given in strata along a well-founded order, a stratum reading those below exactly and itself robustly (`Lattice.knownStrat`), consistent wherever it is admissible (`Lattice.knownStrat_consistent`). It is a result of the theory on which no theorem of the core rests; `Tests/Model/Knowledge/Strata.lean` instantiates it. |
-| `Monotone.lean` | 41 | The comparison with an ordinary coinductive definition: for a monotone validity what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`), and at the least closed cut the least (`Lattice.knownAt_lfp`). No theorem of the core rests on it, and it is set apart because the rest of the theory assumes no monotonicity. |
+| `Retained.lean` | 58 | What is known when validity is asked together with the knowledge at hand (`Lattice.retained`), so that evidence is kept from one stage to the next. It is consistent for the validity itself (`Lattice.retained_consistent`) and has all that is known (`Lattice.known_le_retained`). |
+| `Monotone.lean` | 76 | The comparison with an ordinary coinductive definition: for a monotone validity what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`), and at the least closed cut the least (`Lattice.knownAt_lfp`). It also has the introduction rules of the retained knowledge, which are monotone operators (`Lattice.GeneratedRetained.build`), and is set apart because the rest of the theory assumes no monotonicity. |
 | `Polarity.lean` | 185 | The calculus by which a proof replaces the knowledge inside a proposition, such as the meaning of a code: a predicate of the knowledge moves along a polarity of its claims when a replacement along it, itself a proposition of the logic, preserves it (`Moves`, `Polarity.replaces`), with one rule per connective. Withdraw and deposit are its uses (`Extensions/ProgramLogic/Knowledge/Replacement.lean`, `Extensions/ProgramLogic/Formula/Replacement.lean`). |
 
 ### `Extensions/Model/Tower/` (1 file, 51 lines)
@@ -376,11 +378,12 @@ the predicates of a knowledge that move along a polarity, which use neither foun
 |---|---|---|
 | `Link.lean` | 260 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and the names of its invariants added to the mask of the client, under the same bound. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
 
-### `Extensions/ProgramLogic/Knowledge/` (2 files, 258 lines)
+### `Extensions/ProgramLogic/Knowledge/` (3 files, 420 lines)
 
 | File | Lines | What it is for |
 |---|---|---|
 | `Guarded.lean` | 175 | An introduction rule for claims that mentions no licence: a proof has the triples of the family as the guarded hypothesis of its weakest precondition and runs a claim by the base rule after a step (`Claims.valid_of_guarded`, `Claims.establish`, `Claims.cofix_step`). For claims that do not return, as in a language with no value, the guarded form is validity itself (`Claims.guarded_eq_valid`). |
+| `Retained.lean` | 162 | The retained knowledge of a family of claims (`Claims.retained`), whose claims run as known ones do (`Claims.retained_wp`) and fit at the rank of the family (`Claims.AtRank.fits_retained`). A proof captures evidence and resources in a wand between claims that holds at every stage (`Lattice.retainedWand`), or introduces a group of claims by guarded proofs (`Claims.generatedRetained_introduce`). |
 | `Replacement.lean` | 83 | Replacement at a family of claims, by which a proof exchanges what is known and the plain weakest preconditions inside a proposition: a predicate that moves along a polarity goes from one to the other and back (`Claims.withdraw`, `Claims.deposit`). Each asks a bridge at the claims of one sign only. |
 
 ### `Extensions/ProgramLogic/Formula/` (2 files, 228 lines)
@@ -485,14 +488,14 @@ library whose clients choose the implementation is an interface, a class (`HeapL
 | `Array.lean` | 259 | Iris-Lean's array library, statement by statement, on the array points-to: freeing, copying, cloning and initialising an array (`arrayFree_spec`, `arrayClone_spec`, `arrayInit_spec`). |
 | `Quicksort.lean` | 308 | Iris-Lean's quicksort on lists in the heap, statement by statement, and the closed program that builds, sorts and checks a list, safe from every state (`quicksort_spec`, `sortAndCheck_adequate`). |
 
-### The root, continued (1 file, 136 lines)
+### The root, continued (1 file, 138 lines)
 
 `Core.lean` imports the core, the files above. `NoStepIndex.lean`, beside the directory, imports
 `Core.lean`, the case studies, the tests and the limits.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Core.lean` | 136 | The core as one import, the entry of the library: the modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, grouped by foundation in the order of `docs/two-foundations.md`. `lake build NoStepIndex.Core` builds it without the case studies, the tests and the limits. |
+| `Core.lean` | 138 | The core as one import, the entry of the library: the modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, grouped by foundation in the order of `docs/two-foundations.md`. `lake build NoStepIndex.Core` builds it without the case studies, the tests and the limits. |
 
 ## 7. Off the path: the case studies
 
@@ -634,7 +637,7 @@ programs, and a library linked with a client that does not see it.
 | `BackEdge.lean` | 49 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`loop_pwp`). It shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |
 | `HiddenLibrary.lean` | 185 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone (`client_spec`). Linked under the same bound, the program at the full mask is safe under the top (`main_safe`). |
 
-### `Tests/ProgramLogic/Knowledge/` (9 files, 1192 lines)
+### `Tests/ProgramLogic/Knowledge/` (10 files, 1271 lines)
 
 Claims about stored programs on HeapLang, with no formula language: tasks stored in the
 invariants they open, known under the bound of the rank above their heap cell, a callback that
@@ -644,6 +647,7 @@ stores itself, an ambient call specification, and the ways to link parts verifie
 |---|---|---|
 | `StoredTask.lean` | 145 | Claims at a rank of the tower on HeapLang, with the heap cells as the only labels: a task is a claim known under the bound of the rank above its cell, and it fits there (`fits_isTask`), while the floor of the handle of the cell at its rank is false (`floor_cellInv`). Landin's knot and a task that stores itself are tasks (`knot_isTask`, `storeSelf_isTask`). |
 | `GuardedStored.lean` | 130 | The tasks of `StoredTask.lean` by the guarded rules, with a callback that installs itself, runs the previous occupant and then returns (`swap_task`). Its closed client is safe and returns 42 (`safe`). |
+| `RetainedTask.lean` | 79 | The tasks of `StoredTask.lean` at the retained knowledge: a task that stores itself is introduced at every stage (`storeSelf_introduce`), and a wrapper captures the evidence for the task that it runs (`delay_wand`). Both are run at the retained knowledge (`delay_storeSelf_wp`). |
 | `KnotFactorial.lean` | 191 | Total claims with an argument and a result, on the heap cell of `StoredTask.lean`, ordered by the argument: Landin's knot computes the factorial and terminates (`main_twp`, `main_total`). |
 | `Callback.lean` | 185 | A callback that stores itself in a heap cell and runs the previous occupant is a task by coinduction for one claim, at an arbitrary generated knowledge (`exchange_isTask`). The body of a heap cell at what is known is stored both by its label and natively one rank up, so a client keeps a private proposition next to a task in an invariant of the rank above and runs the task (`outer_run`). |
 | `CallbackDecoder.lean` | 64 | At the least rank, a decoder that reads the knowledge through the floor at the rank above each label is stratified at every knowledge and knows the same tasks as that of the callback, by `same_known_of_fitsAll` (`same_tasks`). Above the least rank the floors need not disappear. |

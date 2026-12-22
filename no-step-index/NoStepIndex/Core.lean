@@ -51,6 +51,7 @@ public import NoStepIndex.Extensions.Model.Knowledge.Robust
 public import NoStepIndex.Extensions.Model.Knowledge.Strata
 public import NoStepIndex.Model.Knowledge.Cut
 public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.Extensions.Model.Knowledge.Retained
 public import NoStepIndex.Extensions.Model.Knowledge.Monotone
 public import NoStepIndex.Model.Knowledge.Measure
 -- The combination: what is known in the tower, the claims about programs
@@ -61,6 +62,7 @@ public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Guarded
+public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Retained
 -- The formula layer, with no language
 public import NoStepIndex.Model.Formula.Syntax
 public import NoStepIndex.Model.Formula.Theory
