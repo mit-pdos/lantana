@@ -11,12 +11,12 @@ public import Iris.Algebra.IsOp
 
 /-! # The bank camera
 
-The camera of obligation fuel over an ordered commutative monoid (after "Module Fuel" of Lilo
-and FOS): `debtOf a q`, a fraction `q` of the debt, bounds by `a` the `cash` in circulation.
-Cash is borrowed with the full fraction of the debt, raising the debt, and paid back with any
-fraction, lowering it. A debt `debt e s q` is a fraction `q` of the debt with bound `e`, with cash
-`s`; debts compose by the minimum of the bounds and the sums of the cash and of the fractions.
-The core is constant (`cash 0`): nothing is persistent.
+The camera of obligation fuel over an ordered commutative monoid: `debtOf a q`, a fraction `q`
+of the debt, bounds by `a` the `cash` in circulation. Cash is borrowed with the full fraction of
+the debt, raising the debt, and paid back with any fraction, lowering it. A debt `debt e s q` is
+a fraction `q` of the debt with bound `e`, with cash `s`; debts compose by the minimum of the
+bounds and the sums of the cash and of the fractions. The core is constant (`cash 0`): nothing is
+persistent.
 -/
 
 @[expose] public noncomputable section

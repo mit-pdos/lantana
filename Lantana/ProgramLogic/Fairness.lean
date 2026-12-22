@@ -14,7 +14,10 @@ grants nothing. Two conditions on the steps of a thread serve the lifting lemmas
 granted attempt (`NeverGranted`), and each keeps the crashed threads (`KeepsCrashed`). The module
 instantiates the theory of `Lantana.Temporal.Fairness`, whose namespace `Lantana.Fairness` it
 shares. See `docs/fairness.md`.
--/
+
+## Main statements
+`Fairness.Assumptions`, `NeverGranted`, `KeepsCrashed`, `Fairness.Assumptions.hold_empty`,
+`NeverGranted.of_empty`, `KeepsCrashed.of_never` -/
 
 @[expose] public section
 

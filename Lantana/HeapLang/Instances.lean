@@ -26,7 +26,9 @@ redex whose step ends in a value. Lantana adds that no thread is crashed (`instC
 `IntoVal` and `AsVal` instances of values, and the fold of a thread's expression
 (`threadExprSat_iff`).
 See `docs/program-logic.md`, §4.
--/
+
+## Main statements
+`instEctxItemLanguageExp`, `instCrash`, `threadExprSat_iff` -/
 
 @[expose] public section
 namespace Lantana.HeapLang

@@ -10,11 +10,11 @@ public import Iris.Algebra.IsOp
 
 /-! # Bounded credits
 
-The camera of bounded credits over an ordered commutative monoid (after "Module CounterRA" of
-Lilo and FOS), used for the credits of witnesses: the persistent `creditBound a` bounds by `a`
-the `credit`s in circulation, and spending credits lowers the bound. An element is a bound
-(`none`, the top, or `some a`) and credits; elements compose by the minimum of the bounds and the
-sum of the credits, and the core keeps the bound and drops the credits.
+The camera of bounded credits over an ordered commutative monoid, used for the credits of
+witnesses: the persistent `creditBound a` bounds by `a` the `credit`s in circulation, and
+spending credits lowers the bound. An element is a bound (`none`, the top, or `some a`) and
+credits; elements compose by the minimum of the bounds and the sum of the credits, and the core
+keeps the bound and drops the credits.
 -/
 
 @[expose] public noncomputable section

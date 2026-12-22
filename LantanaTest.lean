@@ -8,6 +8,7 @@ public import LantanaTest.Algebra
 public import LantanaTest.Algebra.Measure
 public import LantanaTest.Lib.Libraries
 public import LantanaTest.Lib.GhostVarAt
+public import LantanaTest.Lib.GhostMapAt
 public import LantanaTest.Lib.MonoNatAt
 public import LantanaTest.Model.World
 public import LantanaTest.Model.Ghost.OSat
@@ -26,6 +27,7 @@ public import LantanaTest.Prelude
 public import LantanaTest.Temporal
 public import LantanaTest.Temporal.LeadsTo
 public import LantanaTest.Temporal.Trace
+public import LantanaTest.Temporal.TracePropRules
 public import LantanaTest.Temporal.Fairness
 public import LantanaTest.ProgramLogic.WeakestPre.CallSpec
 public import LantanaTest.ProgramLogic.TraceCells
@@ -39,6 +41,7 @@ public import LantanaTest.ProgramLogic.RecordFits
 public import LantanaTest.ProgramLogic.ModelUpdate
 public import LantanaTest.ProgramLogic.Obligations.Forest
 public import LantanaTest.ProgramLogic.Obligations.ForestRules
+public import LantanaTest.ProgramLogic.Obligations.Predicates
 public import LantanaTest.ProgramLogic.WeakestPre.Lang
 public import LantanaTest.ProgramLogic.WeakestPre.WeakestPre
 public import LantanaTest.ProgramLogic.WeakestPre.Rules
@@ -132,6 +135,7 @@ public import LantanaTest.Extensions.CrashRegistry.Basic
 public import LantanaTest.Extensions.CrashRegistry.Operations
 public import LantanaTest.Extensions.CrashRegistry.Crash
 public import LantanaTest.Budget.Core.Layer
+public import LantanaTest.Budget.Core.Depth
 public import LantanaTest.Budget.Core.Fund
 public import LantanaTest.Budget.Core.Gas
 public import LantanaTest.Budget.HeapLang.Tactics

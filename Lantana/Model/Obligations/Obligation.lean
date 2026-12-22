@@ -17,7 +17,10 @@ fuel is `Fuel`, and owners are positional thread ids. Maps are read through Iris
 `PartialMap` interface, and the domain of a map is `(get? m k).isSome`. The model lives in the
 namespace `Lantana.Model`: the names `Lantana.Obl.*` are the predicates of the obligation-forest
 interface. See `docs/model.md`.
--/
+
+## Main statements
+`Obligations.le`, `Obligations.le_refl`, `Obligations.le_trans`, `Obligations.condStep_le`,
+`Obligations.condProgress_le` -/
 
 @[expose] public section
 

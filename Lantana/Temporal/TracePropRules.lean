@@ -13,7 +13,9 @@ atoms, coinduction for `□ₜ` and induction for `Uₜ`, the operators read at 
 run, the classical dualities, the absolute properties (the same at every position of a run), and
 the fixpoint rules.
 See `docs/temporal.md`, §1.
--/
+
+## Main statements
+`TrProp.always_coind`, `TrProp.until_ind`, `TrProp.gfp_coind`, `TrProp.lfp_ind` -/
 
 @[expose] public section
 

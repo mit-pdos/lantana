@@ -13,15 +13,14 @@ public import Lantana.Prelude.Ordinal
 
 /-! # Tests of the rules of the temporal formulas over codes
 
-At a level of Lantana's universes with handles and the standard connectives, given as a
-variable, over any language, with no guarantee and no equation of the decoder written: an always
-over a code with a binder over data allocated and its guarantee read; an always registered with a
-chosen property, allocated and registered with the guarantee of that property, opened by `iinv`,
-its guarantee read and inferred, inside the code of another always, and an always as its instance
-at the canonical property; an until allocated with a new obligation and discharged; a finally
-allocated and stored in an always; the invariant of an obligation allocated and opened; and the
-guarantee of the shape of the flag, an always of an until or a discharge, by the guarantee
-rules. -/
+At a level of Lantana's universes with handles and the standard connectives, given as a variable,
+over any language, with no guarantee and no equation of the decoder written: an always over a code
+with a binder over data allocated and its guarantee read; an always registered with a chosen
+property, allocated and registered with the guarantee of that property, opened by `iinv`, its
+guarantee read and inferred, inside the code of another always, and an always as its instance at the
+canonical property; an until allocated with a new obligation and discharged; a finally allocated and
+stored in an always, and discharged; the invariant of an obligation allocated and opened; and the
+guarantee of the shape of the flag, an always of an until or a discharge, by the guarantee rules. -/
 
 @[expose] public noncomputable section
 
@@ -211,6 +210,18 @@ example : Obl.assigned k 1 ⊢ L.mupdAt G ⊤ ⊤ (L.alwaysI s N (promise (s' :=
   iapply Level.alwaysI_alloc
   ileft
   iexact F
+
+/-- The finally on `k`, discharged with its right meaning: `k` leaves the children of its parent,
+discharged. -/
+example (par : Parent) (K : OblIds) (hk : k ∈ K) (Q : L.PredK) [b.Means Q] :
+    L.finallyI s' N' k 1 b ∗ Par.kids par K ∗ oblKids k ∅ ∗ Q G ⊢
+      L.mupdAt G ⊤ ⊤ iprop(Par.kids par (K.erase k) ∗ Obl.discharged k) := by
+  iintro ⟨U, Kp, Kk, HQ⟩
+  imod Level.finallyI_discharge (G := G) (E := ⊤) $$ U with H
+  imod H $$ %par %K %hk Kp Kk HQ %(⊤ \ ↑N') with H
+  imod H with ⟨-, Kp, D⟩
+  imodintro
+  iframe Kp D
 
 /-- An always over a finally of some obligation guarantees "infinitely often" the canonical
 property of the finally's code; the guarantee is inferred. -/

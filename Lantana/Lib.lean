@@ -19,4 +19,6 @@ public import Lantana.Lib.LockLevel
 
 /-! # The ghost libraries in the base: the package's at Lantana's universes, and Lantana's own
 
-The files `…At` state the laws of a cell that is a component of the base, with no ghost name. -/
+The package's tokens, ghost variables, ghost maps, monotone natural numbers and heap; Lantana's
+append-only lists, monotone integers and lock levels. The files `…At` state the laws of a cell
+that is a component of the base, with no ghost name. -/

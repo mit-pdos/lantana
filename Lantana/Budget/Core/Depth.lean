@@ -11,7 +11,11 @@ public import Lantana.Budget.Core.Measure
 The depth of a function is a measure above the depths of the functions it calls
 (`Depth.above`); the gas of its body is of a depth between them (`Depth.inner`).  The unit of a
 depth, `Depth.unit`, is the measure that a spec asks for each obligation of the bill.
-See `docs/budget.md`, §3. -/
+See `docs/budget.md`, §3.
+
+## Main statements
+`Depth.above`, `Depth.inner`, `Depth.unit`, `Depth.lt_inner`, `Depth.lt_above`,
+`Depth.inner_lt_above`, the tactics `depth_mem`, `depth_lt`, `depth_le` -/
 
 @[expose] public noncomputable section
 

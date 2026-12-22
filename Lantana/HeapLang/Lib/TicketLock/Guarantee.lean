@@ -235,7 +235,8 @@ def nextMonotone (next : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (∀ₜ n : Int, pointsToTr next hl_val(#n) →ₜ
     □ₜ (∃ₜ n' : Int, pointsToTr next hl_val(#n') ∧ₜ ⌜n ≤ n'⌝ₜ))
 
-/-- By induction on `t - c₀`, from any time at which `curr ↦ c₀ < t ≤ next`. -/
+/-- Under release progress and a monotone `next`, a ticket `t` with `curr ↦ c₀ < t ≤ next` at a
+position `m₀` is served at a later position. -/
 theorem releaseProgress_served (next curr : Loc) (k : Nat) (τf : Nat → EventCfg Exp State Empty)
     (t : Int) (hrp : releaseProgress next curr ⟨k, τf⟩) (hmon : nextMonotone next ⟨k, τf⟩) :
     ∀ (d m₀ : Nat) (c₀ : Int), (t - c₀).toNat = d → k ≤ m₀ →

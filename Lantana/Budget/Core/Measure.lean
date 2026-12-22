@@ -10,7 +10,11 @@ public import Lantana.Algebra.Measure
 
 `μ₁ < μ₂` and `μ₁ ≤ μ₂` compare two measures at every layer.  The depths of functions and the
 sizes of code are compared with this order.
-See `docs/budget.md`, §3. -/
+See `docs/budget.md`, §3.
+
+## Main statements
+`Measure.natCast_lt_natCast`, `Measure.natCast_lt_large`, `Measure.le_of_lt`, `Measure.lt_trans`,
+`Measure.le_trans` -/
 
 @[expose] public noncomputable section
 

@@ -13,7 +13,9 @@ defines the steps of a witness, its order `Witness.le` seen by adequacy, the con
 on witness maps, which are the generic `CondRel` of `Lantana.Prelude.NatMap`, and
 `Witnesses.Mono`, the relation "witnesses do not increase" in which the witness invariant is
 monotone. See `docs/model.md`, §8.
--/
+
+## Main statements
+`Witness.le`, `Witnesses.Mono`, `Witnesses.condProgress_mono` -/
 
 @[expose] public section
 
