@@ -151,6 +151,16 @@ example (Φ : Val → iProp Base GF) :
   iapply glwp_value
   iapply H $$ HT
 
+/-- A literal written as a sum with a variable, as the sum prints. -/
+example (n : Int) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(#(n + 1) + #1) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
+      (threadExpr i C hl(#(n + 1 + 1)) -∗ Φ hl_val(#(n + 1 + 1))) ⊢
+      glwp β d J r g i E hl(#(n + 1) + #1) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply glwp_value
+  iapply H $$ HT
+
 /-- With the fuel of the four steps before it only, `lwp_pures` stops before the recursive
 call. -/
 example (Φ : Val → iProp Base GF) :

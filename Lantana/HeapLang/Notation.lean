@@ -20,7 +20,9 @@ The `hl(...)`/`hl_val(...)` notation for HeapLang programs, a fork of Iris-Lean'
 `chooseNat()` and `label("t", e)` and without the prophecy forms. The two are alternatives:
 they declare the same syntax categories, so a module cannot import both. Like Iris-Lean's
 built-in operations (`fork(e)`, `ref(e)`), the new forms end their keyword with a parenthesis,
-so that `label` and `chooseNat` stay identifiers outside the notation.
+so that `label` and `chooseNat` stay identifiers outside the notation. A literal `#e` is `e`
+elaborated at its own type and coerced to a literal, so that `#(n + 1)` with `n : Int` is the
+literal of the sum, as it prints.
 -/
 
 public meta section
@@ -217,7 +219,7 @@ macro_rules
 macro_rules
   | `(hl_val(& $t)) => pure t
   | `(hl_val(# $n:num)) => `(Val.lit (BaseLit.int $n))
-  | `(hl_val(# $e)) => `(Val.lit $e)
+  | `(hl_val(# $e)) => `(Val.lit ↑$e)
   | `(hl_val(rec $f $x := $e)) => do `(Val.rec_ hl_binder($f) hl_binder($x) hl($e))
   | `(hl_val(rec $f $x $xs* := $e)) => do `(hl_val(rec $f $x := λ $xs*, $e))
   | `(hl_val(λ $xs*, $e)) => do `(hl_val(rec _ $xs* := $e))

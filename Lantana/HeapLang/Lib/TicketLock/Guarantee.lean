@@ -31,17 +31,17 @@ open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
 
 /-- The holder will increment `curr`. -/
 abbrev releasedTrSpec (curr : Loc) (c : Int) : TrProp (EventCfg Exp State Empty) :=
-  ◇ₜ (pointsToTr curr (vz (c + 1)) (.own Qp.threeQuarters) ∧ₜ ⌜True⌝ₜ)
+  ◇ₜ (pointsToTr curr hl_val(#(c + 1)) (.own Qp.threeQuarters) ∧ₜ ⌜True⌝ₜ)
 
 /-- The holder part of the alive lock invariant: free, or ticket `c + 1` will be released. -/
 def holderTrSpec (curr : Loc) (c n : Int) : TrProp (EventCfg Exp State Empty) :=
-  (⌜c = n⌝ₜ ∧ₜ pointsToTr curr (vz c) (.own Qp.threeQuarters) ∧ₜ ⌜True⌝ₜ) ∨ₜ
+  (⌜c = n⌝ₜ ∧ₜ pointsToTr curr hl_val(#c) (.own Qp.threeQuarters) ∧ₜ ⌜True⌝ₜ) ∨ₜ
     (⌜c < n⌝ₜ ∧ₜ releasedTrSpec curr c)
 
 /-- The guarantee of the alive branch of the lock invariant. -/
 def lockInvAliveTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  ∃ₜ (n : Int) (c : Int), pointsToTr next (vz n) ∧ₜ pointsToTr curr (vz c) (.own Qp.quarter) ∧ₜ
-    ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ holderTrSpec curr c n
+  ∃ₜ (n : Int) (c : Int), pointsToTr next hl_val(#n) ∧ₜ
+    pointsToTr curr hl_val(#c) (.own Qp.quarter) ∧ₜ ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ holderTrSpec curr c n
 
 /-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
 def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
@@ -50,7 +50,8 @@ def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
 /-- The guarantee of the token's invariant: nobody holds the lock (ghost state), or its holder
 will increment `curr`. -/
 def lockTokenInvTrSpec (curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  ∃ₜ c : Int, ⌜True⌝ₜ ∨ₜ (pointsToTr curr (vz c) (.own Qp.threeQuarters) ∧ₜ releasedTrSpec curr c)
+  ∃ₜ c : Int, ⌜True⌝ₜ ∨ₜ
+    (pointsToTr curr hl_val(#c) (.own Qp.threeQuarters) ∧ₜ releasedTrSpec curr c)
 
 /-- The guarantee of `isFairLock`, vacuous on the runs since the lock can be deleted; see
 `guar_isFairLockAlive`. -/
@@ -248,17 +249,17 @@ end Guarantee
 served out (`curr ↦ c`, `next ↦ n`, `c < n`), `curr` is eventually incremented. So every holder
 of the lock eventually releases it. -/
 def releaseProgress (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  □ₜ (∀ₜ (n : Int) (c : Int), pointsToTr next (vz n) →ₜ pointsToTr curr (vz c) →ₜ ⌜c < n⌝ₜ →ₜ
-    ◇ₜ pointsToTr curr (vz (c + 1)))
+  □ₜ (∀ₜ (n : Int) (c : Int), pointsToTr next hl_val(#n) →ₜ pointsToTr curr hl_val(#c) →ₜ
+    ⌜c < n⌝ₜ →ₜ ◇ₜ pointsToTr curr hl_val(#(c + 1)))
 
 theorem lockInvAliveTrSpec_releaseProgress (next curr : Loc) :
     (□ₜ lockInvAliveTrSpec next curr) ⊆ releaseProgress next curr := by
   intro τ h m hm n c hn hc hlt
   obtain ⟨n', c', hn', hc', -, hcase⟩ := h m hm
   obtain rfl : n = n' := by
-    simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own 1) hn hn'
+    simpa using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own 1) hn hn'
   obtain rfl : c = c' := by
-    simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own Qp.quarter) hc hc'
+    simpa using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own Qp.quarter) hc hc'
   rcases hcase with ⟨h, -⟩ | ⟨-, m', hm', ⟨hpts, -⟩, -⟩
   · exact absurd (show c = n from h) (by have : c < n := hlt; omega)
   · exact ⟨m', hm', hpts, fun _ _ _ => trivial⟩
@@ -273,21 +274,21 @@ theorem aliveFairLock_releaseProgress (tl : Val)
 allocates its obligation), so starvation freedom also needs this: the code ensures it, the
 guarantee does not record it. -/
 def nextMonotone (next : Loc) : TrProp (EventCfg Exp State Empty) :=
-  □ₜ (∀ₜ n : Int, pointsToTr next (vz n) →ₜ
-    □ₜ (∃ₜ n' : Int, pointsToTr next (vz n') ∧ₜ ⌜n ≤ n'⌝ₜ))
+  □ₜ (∀ₜ n : Int, pointsToTr next hl_val(#n) →ₜ
+    □ₜ (∃ₜ n' : Int, pointsToTr next hl_val(#n') ∧ₜ ⌜n ≤ n'⌝ₜ))
 
 /-- Starvation freedom: every pending ticket `t` (`c < t ≤ n`) is eventually served. -/
 def starvationFree (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), pointsToTr next (vz n) →ₜ pointsToTr curr (vz c) →ₜ
-    ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ pointsToTr curr (vz t))
+  □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), pointsToTr next hl_val(#n) →ₜ pointsToTr curr hl_val(#c) →ₜ
+    ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ pointsToTr curr hl_val(#t))
 
 /-- By induction on `t - c₀`, from any time at which `curr ↦ c₀ < t ≤ next`. -/
 theorem releaseProgress_served (next curr : Loc) (k : Nat) (τf : Nat → EventCfg Exp State Empty)
     (t : Int) (hrp : releaseProgress next curr ⟨k, τf⟩) (hmon : nextMonotone next ⟨k, τf⟩) :
     ∀ (d m₀ : Nat) (c₀ : Int), (t - c₀).toNat = d → k ≤ m₀ →
-      (pointsToTr curr (vz c₀)) ⟨m₀, τf⟩ → c₀ < t →
-      (∃ n₀ : Int, (pointsToTr next (vz n₀)) ⟨m₀, τf⟩ ∧ t ≤ n₀) →
-      ∃ m', m₀ ≤ m' ∧ (pointsToTr curr (vz t)) ⟨m', τf⟩ := by
+      (pointsToTr curr hl_val(#c₀)) ⟨m₀, τf⟩ → c₀ < t →
+      (∃ n₀ : Int, (pointsToTr next hl_val(#n₀)) ⟨m₀, τf⟩ ∧ t ≤ n₀) →
+      ∃ m', m₀ ≤ m' ∧ (pointsToTr curr hl_val(#t)) ⟨m', τf⟩ := by
   intro d
   induction d using Nat.strongRecOn with
   | _ d IH =>

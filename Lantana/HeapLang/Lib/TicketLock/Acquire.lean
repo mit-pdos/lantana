@@ -80,7 +80,7 @@ theorem acquire_end (i : ThreadId) (D : OblIds) (γ : TicketLockName) (dq₁ dq�
         (γ.γo ↪◯MAP[my + 1]{.discard} some κu) ∗ (γ.γa ↪VAR{dq₁} ()) ∗
         lockLevel γ.γc dq₂ ℓ ∗ thCarriers i (D.insert gu) ∗ thKids i (D.insert gu) ∗
         oblKids gu {κu} ∗ Obl.assigned gu 1 ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗
-        curr ↦{.own Qp.threeQuarters} vz my ∗ P G ∗
+        curr ↦{.own Qp.threeQuarters} hl_val(#my) ∗ P G ∗
         finallyI 0 eventuallyN κu (Qp.half 1) (released curr my R) }}
       hl(#()) @ G ; i ; ⊤
     l{{ (κu' : OblId), RET hl_val(#()); acqPost i D γ dq₁ dq₂ ℓ m (P G) κu' }} := by
@@ -135,7 +135,7 @@ theorem acquire_mine (i : ThreadId) (D : OblIds) (γ : TicketLockName) (dq₁ dq
         (γ.γo ↪◯MAP[my + 1]{.discard} some κu) ∗ (γ.γa ↪VAR{dq₁} ()) ∗
         lockLevel γ.γc dq₂ ℓ ∗ thCarriers i (D.insert gu) ∗ Obl.fuels (D.insert gu) 4 ∗
         thKids i (D.insert gu) ∗ oblKids gu {κu} ∗ Obl.assigned gu 1 ∗ oblKids κu ∅ ∗
-        Obl.fuel κu ℓ m ∗ curr ↦{.own Qp.threeQuarters} vz my ∗ P G ∗
+        Obl.fuel κu ℓ m ∗ curr ↦{.own Qp.threeQuarters} hl_val(#my) ∗ P G ∗
         finallyI 0 eventuallyN κu (Qp.half 1) (released curr my R) }}
       hl(v(&(loopV curr my)) #()) @ G ; i ; ⊤
     l{{ (κu' : OblId), RET hl_val(#()); acqPost i D γ dq₁ dq₂ ℓ m (P G) κu' }} := by
@@ -206,7 +206,7 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
   icases Obl.fuels_add_nat (D.insert gu) (m₁ := 1) (m₂ := 2) rfl $$ HF with ⟨HF1, HF⟩
   ihave Hpre := stepPre_wit i (D.insert gu) κ ℓ₀ $$ HD HF1 Wl0
   iapply glwp_mupd
-  lwp_apply glwp_load curr (DFrac.own Qp.quarter) (vz c) $$ [$Hpre $PtrCurr] with
+  lwp_apply glwp_load curr (DFrac.own Qp.quarter) hl_val(#c) $$ [$Hpre $PtrCurr] with
     ⟨HT, ⟨HD, HW⟩, PtrCurr⟩
   ihave Wc := Wit.creds_singleton κ $$ HW
   icombine GMAt GMEt0 gives %hlt
@@ -289,7 +289,7 @@ theorem acquire_loop_inner (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : Ti
     · iframe GMAt GMEt
     icases ghostMapElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     have hDomt' := dom_insert_same Domt hmy (some (gu', ℓ, m) : TicketInfo)
-    have hne : (vz c == vz my) = false := by simpa [vz] using hc
+    have hne : (hl_val(#c) == hl_val(#my)) = false := by simpa using hc
     icases Wc with (Wc | #Dκ)
     · -- A credit of `κ`: the next iteration, by witness induction.
       imodintro
