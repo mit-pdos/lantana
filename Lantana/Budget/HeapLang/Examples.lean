@@ -6,6 +6,7 @@ module
 
 public import Lantana.Budget.HeapLang.Examples.FlagFork
 public import Lantana.Budget.HeapLang.Examples.FlagClient
+public import Lantana.Budget.HeapLang.Examples.FlagStableClient
 
 /-! # HeapLang: closed programs paid by units, each the twin of an example of
 `Lantana/HeapLang/Examples` -/
