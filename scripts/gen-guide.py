@@ -6,12 +6,13 @@
 The map lists every Lean file of the library (`Lantana.lean`, `Lantana/`) and of its tests
 (`LantanaTest.lean`, `LantanaTest/`) once, with its number of lines and the title of its module
 docstring: the heading of its `/-! … -/`, or the first sentence of a docstring that has no
-heading. The files are grouped in parts: the layers and the two languages of the library, in the
-order of `scripts/check-imports.sh` and with its assignment of modules to layers, then the tests,
-then the two root modules. In a part, one table holds the files of one directory. A directory
-comes after the directories it imports from; directories that import from each other come in
-the order of their first files. In a table the files come by the length of their longest chain of
-imports, then by name. Each heading gives the number of files and lines below it.
+heading. The files are grouped in parts: the layers of the library, its two languages and the
+trees above them, in the order of `scripts/check-imports.sh` and with its assignment of modules
+to layers, then the tests, then the two root modules. In a part, one table holds the files of one
+directory. A directory comes after the directories it imports from; directories that import from
+each other come in the order of their first files. In a table the files come by the length of
+their longest chain of imports, then by name. Each heading gives the number of files and lines
+below it.
 
 Text between a line `<!-- prose -->` and a line `<!-- end prose -->` is written by hand, and the
 script keeps it under the heading it follows (the title, a part or a directory). When that
@@ -33,9 +34,9 @@ PROSE, END_PROSE = "<!-- prose -->", "<!-- end prose -->"
 TITLE = "# Review guide: the files of Lantana"
 INTRO = """Every Lean file of `Lantana/` and `LantanaTest/` once, with its length in lines and what
 it contains: the heading of its module docstring, or the docstring's first sentence. The files
-are grouped by part (the layers and the languages of the library in the order of
-`scripts/check-imports.sh`, then the tests and the two root modules) and by directory, in the
-order of their imports; a row names a file of the directory of its heading.
+are grouped by part (the layers of the library, its languages and the trees above them in the
+order of `scripts/check-imports.sh`, then the tests and the two root modules) and by directory,
+in the order of their imports; a row names a file of the directory of its heading.
 `scripts/gen-guide.py` writes the tables and `scripts/check-guide.py` checks them. Text between
 `<!-- prose -->` and `<!-- end prose -->` is written by hand, and the generator keeps it."""
 
@@ -125,10 +126,11 @@ def depths(imps):
 
 
 def ordered_dirs(files, imps, depth):
-    """The directories of `files` (a part), each after those it imports from, but that a
-    directory comes before its subdirectories (whose entry module it may hold); directories
-    that import from each other (a strongly connected component), and the directories that are
-    ready together, come by the depth of their first file, then by name."""
+    """The directories of `files` (a part), each after those it imports from, where the imports
+    of a directory from its own subdirectories (by the entry module of a subdirectory that it may
+    hold) do not count; directories that import from each other (a strongly connected
+    component), and the directories that are ready together, come by the depth of their first
+    file, then by name."""
     dir_of = {module(f): f.parent.as_posix() + "/" for f in files}
     dirs = sorted(set(dir_of.values()))
     key = {d: (min(depth[m] for m in dir_of if dir_of[m] == d), d) for d in dirs}
