@@ -313,12 +313,49 @@ example (k : Nat) (Φ : Val → iProp Base GF) :
   lwp_pure
   iapply H $$ HT HF'
 
-/-- error: lwp_pure: no unit of fuel left in HF : Obl.fuels D 0 -/
+/--
+error: lwp_pure: no unit of fuel left in HF : Obl.fuels D 0 for a step of
+  hl(if #true then #1 else #2)
+-/
 #guard_msgs in
 example (Φ : Val → iProp Base GF) :
     threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 0 ⊢
       glwp β d J r g i E hl(if #true then #1 else #2) Φ := by
   iintro ⟨HT, HD, HF⟩
+  lwp_pure
+
+-- `lwp_pures` that takes no step for want of fuel fails with the message of `lwp_pure`.
+/--
+error: lwp_pures: no unit of fuel left in HF : Obl.fuels D 0 for a step of
+  hl(if #true then #1 else #2)
+-/
+#guard_msgs in
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 0 ⊢
+      glwp β d J r g i E hl(if #true then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF⟩
+  lwp_pures
+
+/-- `lwp_pures` that runs out of fuel after a step keeps the step; the fuel left is `0`. -/
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then #1 + #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
+      (threadExpr i C hl(#1 + #1) -∗ Obl.fuels D 0 -∗ glwp β d J g g i E hl(#1 + #1) Φ)
+      ⊢ glwp β d J r g i E hl(if #true then #1 + #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pures
+  iapply H $$ HT HF
+
+-- The step tactic after it names the fuel and the expression where it stopped.
+/--
+error: lwp_pure: no unit of fuel left in HF : Obl.fuels D ↑0 for a step of
+  hl((#1 + #1))
+-/
+#guard_msgs in
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then #1 + #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 1 ⊢
+      glwp β d J r g i E hl(if #true then #1 + #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF⟩
+  lwp_pures
   lwp_pure
 
 /--

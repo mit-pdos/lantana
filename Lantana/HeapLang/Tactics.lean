@@ -19,10 +19,13 @@ and a plain goal stays plain.
 
 * `lwp_pure`: one pure step of the redex, its hypotheses found; `lwp_pure H HG HF` with the
   token, the bill and the fuel named; `lwp_pure (e)` only at a redex that unifies with the
-  pattern `e`. The pure condition is tried with `trivial` and `decide`, else left as a goal.
+  pattern `e`. The pure condition is tried with `trivial` and `decide`, else left as a goal. When
+  no fuel of the bill has a unit left, the message names the fuel and the expression.
 * `lwp_pures`: `lwp_pure` until the expression is a value, has no one-step pure redex, has one
   whose pure condition `trivial` and `decide` do not prove, or has no fuel left for it; it fails
-  if it takes no step.
+  if it takes no step, with the message of `lwp_pure`. The heap tactics, `lwp_apply` and
+  `lwp_value` after it give that message too where a pure step is left for want of fuel
+  (`fuelRunOut?`).
 * `lwp_bind e`, `lwp_bind e H`: focus on the subexpression `e` in evaluation position, the first
   from the outside that unifies with `e` if `e` has holes; the token `H` follows it into the
   context, `threadExpr i (K ++ C) e`. At `r = ⊥` and `e` not a value the continuation is at
@@ -39,8 +42,9 @@ of a step (`find`) and the step itself (`run`) as parameters: here the token, th
 fuel (`findStepHyps`, `runStep`).
 
 ## Main statements
-`lwpGoal?`, `findToken`, `findBill`, `findStepHyps`, `evalPath`, `stepView`, `evalStep`,
-`evalPures`, the tactics `lwp_pure`, `lwp_pures`, `lwp_bind`, `lwp_expr_simp` -/
+`lwpGoal?`, `findToken`, `findBill`, `findFuel`, `findStepHyps`, `evalPath`, `fuelRunOut?`,
+`stepView`, `evalStep`, `evalPures`, the tactics `lwp_pure`, `lwp_pures`, `lwp_bind`,
+`lwp_expr_simp` -/
 
 @[expose] public section
 
@@ -177,21 +181,35 @@ structure StepHyps where
   /-- The fuel `Obl.fuels D (m + 1)`. -/
   fuel : Name
 
+/-- A fuel `Obl.fuels D n` of the bill `D` in the spatial context: the most recent one with a unit
+left (`true`), else the most recent one, which has none (`false`); its name and type. -/
+def findFuel {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (D : Expr) :
+    MetaM (Option (Name × Expr × Bool)) := do
+  let fuelOf (ty : Expr) : MetaM (Option Expr) := do
+    let some #[D', n] := lastArgs? ty ``Obl.fuels 2 | return none
+    return if ← eqReducible D' D then some n else none
+  if let some (fuel, ty) ← findSpatialHyp hyps fun ty => do
+      let some n ← fuelOf ty | return false
+      hasUnit n then
+    return some (fuel, ty, true)
+  let some (fuel, ty) ← findSpatialHyp hyps fun ty => return (← fuelOf ty).isSome
+    | return none
+  return some (fuel, ty, false)
+
+/-- The message of the tactic `tac` that cannot take a step of the expression `e` because the
+fuel `fuel : ty` of the bill has no unit left. -/
+def noFuelMsg (tac : String) (fuel : Name) (ty e : Expr) : MessageData :=
+  m!"{tac}: no unit of fuel left in {fuel} : {ty} for a step of{indentExpr e}"
+
 /-- The token of the thread `i` with the expression `e` in the goal `ig`, its bill
 `thCarriers i D` and a fuel `Obl.fuels D n` of the bill with a unit left. -/
 def findStepHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM StepHyps := do
   let (token, _) ← findToken tac ig.hyps i e
   let (bill, D) ← findBill tac ig.hyps i
-  let fuelOf (ty : Expr) : MetaM (Option Expr) := do
-    let some #[D', n] := lastArgs? ty ``Obl.fuels 2 | return none
-    return if ← eqReducible D' D then some n else none
-  if let some (fuel, _) ← findSpatialHyp ig.hyps fun ty => do
-      let some n ← fuelOf ty | return false
-      hasUnit n then
-    return { token, bill, fuel }
-  let some (fuel, ty) ← findSpatialHyp ig.hyps fun ty => return (← fuelOf ty).isSome
-    | throwError "{tac}: no hypothesis Obl.fuels {D} _ (the fuel of the bill of the thread)"
-  throwError "{tac}: no unit of fuel left in {fuel} : {ty}"
+  match ← findFuel ig.hyps D with
+  | some (fuel, _, true) => return { token, bill, fuel }
+  | some (fuel, ty, false) => throwError noFuelMsg tac fuel ty e
+  | none => throwError "{tac}: no hypothesis Obl.fuels {D} _ (the fuel of the bill of the thread)"
 
 /-! ## The redex -/
 
@@ -248,6 +266,22 @@ def findPureRedex? (e : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
   unless (← whnfD (← instantiateMVars n)).rawNatLit? == some 1 do return none
   let inst ← instantiateMVars inst
   return some (← instantiateMVars φ, ← instantiateMVars e', (redexOf inst).getD e)
+
+/-- At the main goal whose expression has a one-step pure redex, with the token and the bill of
+the thread in the context, the message of the tactic `tac` that cannot take the step because no
+fuel of the bill has a unit left (`noFuelMsg`); `none` otherwise. A tactic that fails where the
+pure steps before it have stopped for want of fuel gives this message. -/
+def fuelRunOut? (tac : String) : TacticM (Option MessageData) := withMainContext do
+  let some g ← lwpGoal? (← getMainTarget) | return none
+  if ← isValExp g.e then return none
+  let some _ ← findPureRedex? g.e | return none
+  let D? ← try
+      discard <| findToken tac g.ig.hyps g.i g.e
+      pure (some (← findBill tac g.ig.hyps g.i).2)
+    catch _ => pure none
+  let some D := D? | return none
+  let some (fuel, ty, false) ← findFuel g.ig.hyps D | return none
+  return some (noFuelMsg tac fuel ty g.e)
 
 /-- The pattern `p` elaborated as an expression, its holes as metavariables. -/
 def elabPattern (p : TSyntax `hl_exp) : TacticM Expr := withMainContext do
@@ -399,7 +433,8 @@ fuel with `m` units and the token at the reduct `e'`, and the goal becomes
 `glwp β d J g g i E e' Φ`. An expression without redex is computed with `lwp_expr_simp` first.
 `lwp_pure H HG HF` names the token, the bill and the fuel; `lwp_pure (e)` steps only a redex that
 unifies with the pattern `e`. The pure condition is tried with `trivial` and `decide`, else left
-as a goal. -/
+as a goal. When no fuel of the bill has a unit left, the message names the fuel and the
+expression (`noFuelMsg`). -/
 syntax (name := lwpPure) "lwp_pure" (ppSpace colGt "(" hl_exp ")")?
   (ppSpace colGt ident ppSpace colGt ident ppSpace colGt ident)? : tactic
 
@@ -415,9 +450,10 @@ elab_rules : tactic
 /-- `lwp_pures`: `lwp_pure` repeated, with `lwp_expr_simp` between steps, until the expression
 is a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do
 not prove, or, after the first step, has one that `lwp_pure` cannot take, as when no fuel is
-left; it fails if no step is taken. A call of a `rec` value is a pure redex, a recursive call
-included: to stop before a recursive call, leave the bill only the fuel of the steps before
-it. -/
+left; it fails if no step is taken, with the message of `lwp_pure`. The steps taken before the
+fuel runs out stay, and the fuel left is in the context. A call of a `rec` value is a pure redex,
+a recursive call included: to stop before a recursive call, leave the bill only the fuel of the
+steps before it. -/
 syntax (name := lwpPures) "lwp_pures" : tactic
 
 elab_rules : tactic

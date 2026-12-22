@@ -117,7 +117,8 @@ structure HeapRedex (α : Type) where
 
 /-- The redex at which `pat` gives its data, for the tactic `tac`: at once if it is in evaluation
 position, else after the expression is computed and, if `pures`, the pure steps before it are
-taken. -/
+taken. If there is none where a pure step is left for want of fuel, the message says so
+(`fuelRunOut?`). -/
 def findHeapRedex {α : Type} (tac : String) (what : MessageData)
     (pat : Expr → MetaM (Option α)) (pures : Bool := true) : TacticM (HeapRedex α) := do
   let find : TacticM (LwpGoal × Option (Expr × α)) := withMainContext do
@@ -131,7 +132,9 @@ def findHeapRedex {α : Type} (tac : String) (what : MessageData)
       if pures then try evalTactic (← `(tactic| lwp_pures)) catch _ => pure ()
       find
     | r => pure r
-  let some (e', a) := found | throwError "{tac}: no {what} in{indentExpr g.e}"
+  let some (e', a) := found | do
+    if let some m ← fuelRunOut? tac then throwError m
+    throwError "{tac}: no {what} in{indentExpr g.e}"
   withMainContext do
     let some (K, inst) ← inCtx? e' g.e
       | throwError "{tac}: the redex{indentExpr e'}\nis not in evaluation position in\
@@ -563,7 +566,8 @@ def valueHead : TacticM Bool := do
 
 /-- `lwp_value`: at a value `v`, after the expression is computed, the postcondition: `Φ v` if it
 eliminates the model update `mupd β d E E` (a `glwp` at `E`, or a model update from `E`), else
-`mupd β d E E (Φ v)`. It fails if the expression is not a value. -/
+`mupd β d E E (Φ v)`. It fails if the expression is not a value, with the message of the step
+tactics first if a pure step is left for want of fuel (`fuelRunOut?`). -/
 elab "lwp_value" : tactic => do
   let tac := "lwp_value"
   let some g ← withMainContext do lwpGoal? (← getMainTarget)
@@ -573,7 +577,10 @@ elab "lwp_value" : tactic => do
   unless ← valueHead do
     let some g ← withMainContext do lwpGoal? (← getMainTarget)
       | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
-    throwError "{tac}: the expression is not a value:{indentExpr g.e}"
+    let msg := m!"{tac}: the expression is not a value:{indentExpr g.e}"
+    match ← fuelRunOut? tac with
+    | some m => throwError "{m}\n{msg}"
+    | none => throwError msg
 
 /-- `lwp_finish`: the expression computed and, at a value, the postcondition as `lwp_value`
 leaves it; elsewhere the goal stays a `glwp`. -/
@@ -940,10 +947,14 @@ def pureStepClosed : TacticM Bool := do
     return false
 
 /-- `pmt` applied as `lwp_apply` does, after the pure steps that the goal takes until it applies,
-if `smart`. -/
+if `smart`. If it applies nowhere where a pure step is left for want of fuel, the message of the
+step tactics comes first (`fuelRunOut?`). -/
 partial def applyLoop (tac : Name) (pmt : PMTerm) (smart : Bool) : TacticM Unit := do
   let some err ← applyOnPath tac pmt | return
-  unless smart && (← pureStepClosed) do throwError err
+  unless smart && (← pureStepClosed) do
+    match ← fuelRunOut? tac.toString with
+    | some m => throwError "{m}\n{err}"
+    | none => throwError err
   applyLoop tac pmt smart
 
 /-- `lwp_apply` (or `lwp_smart_apply`, if `smart`): `applyLoop`, the expressions of the goals of

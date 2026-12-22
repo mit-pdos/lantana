@@ -568,6 +568,58 @@ example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
   iintro ⟨HT, HD, Hl⟩
   lwp_free
 
+-- A heap step whose redex has no unit of fuel left names the fuel.
+/--
+error: lwp_load: no unit of fuel left in HF : Obl.fuels D ↑0 for a step of
+  hl(!#l)
+-/
+#guard_msgs in
+example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then !#l else #2) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v
+      ⊢ glwp β d J r g i E hl(if #true then !#l else #2) Φ := by
+  iintro ⟨HT, HD, HF, Hl⟩
+  lwp_pures
+  lwp_load
+
+-- A heap step behind pure steps for which no fuel is left names the fuel.
+/--
+error: lwp_load: no unit of fuel left in HF : Obl.fuels D 0 for a step of
+  hl((v(λ x, !x)) #l)
+-/
+#guard_msgs in
+example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(v(λ x, !x) #l) ∗ thCarriers i D ∗ Obl.fuels D 0 ∗ l ↦ v
+      ⊢ glwp β d J r g i E hl(v(λ x, !x) #l) Φ := by
+  iintro ⟨HT, HD, HF, Hl⟩
+  lwp_load
+
+-- A specification that applies nowhere where a pure step is left for want of fuel: the message of
+-- the step tactics comes first.
+/--
+error: lwp_apply: no unit of fuel left in HF : Obl.fuels D 0 for a step of
+  hl(let x := #l; (!x + #1))
+-/
+#guard_msgs (substring := true) in
+example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(let x := #l; !x + #1) ∗ thCarriers i D ∗ Obl.fuels D 0 ∗ l ↦ v
+      ⊢ glwp β d J r g i E hl(let x := #l; !x + #1) Φ := by
+  iintro ⟨HT, HD, HF, Hl⟩
+  lwp_apply load_spec l v
+
+-- `lwp_value` at an expression with a pure step left for want of fuel.
+/--
+error: lwp_value: no unit of fuel left in HF : Obl.fuels D 0 for a step of
+  hl((#1 + #2))
+lwp_value: the expression is not a value:
+  hl((#1 + #2))
+-/
+#guard_msgs in
+example (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(#1 + #2) ∗ thCarriers i D ∗ Obl.fuels D 0
+      ⊢ glwp β d J r g i E hl(#1 + #2) Φ := by
+  iintro ⟨HT, HD, HF⟩
+  lwp_value
+
 /-- error: lwp_cmpxchg_suc: no compare-and-exchange at a location in
   hl(!#l)
 -/
