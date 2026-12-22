@@ -10,7 +10,8 @@ public import Lantana.HeapLang.Sig.Printing
 /-! # Tests of the gas tactics
 
 At the general binders of HeapLang's laws: `size_lt_open`; `gas_step` and `gas_pures`, which end
-at `g g` and keep a plain goal plain; `gas_fuel` before a heap step, and with a part of the code
+at `g g` and keep a plain goal plain; `gas_pures` with facts, and in a loop by `lwp_cofix`, where
+it stops at the coinduction hypothesis; `gas_fuel` before a heap step, and with a part of the code
 that is not known; each form of `gas_unit`; bills paid by several gases (an insertion, an
 erasure, a union, a difference, a pair); each refusal, pinned by its message. At a variable
 signature, after `lwp_start`: a function paid by a unit of its depth and a client that pays its
@@ -102,6 +103,47 @@ example (L : Layer) (Φ : Val → iProp B GF) :
   unfold spin
   gas_pures
   iapply H $$ HT HGas
+
+/-- `gas_pures [hn]` decides `n ≤ 0` by the fact `hn` and goes on with the branch. -/
+example (L : Layer) (δ : Depth) (n : Int) (hn : n ≤ 0) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(if #n ≤ #0 then #1 else #2) ∗ thCarriers i D ∗ Budget.gas D L δ ℵ ∗
+      (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) ⊢
+      glwp β d J r g i E hl(if #n ≤ #0 then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HGas, H⟩
+  gas_pures [hn]
+  iapply glwp_value
+  iapply H $$ HT
+
+/-- Without facts, `gas_pures` stops at the comparison of open values. -/
+example (L : Layer) (δ : Depth) (n : Int) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(v(λ x, if x ≤ #0 then #1 else #2) #n) ∗ thCarriers i D ∗
+      Budget.gas D L δ ℵ ∗
+      (threadExpr i C hl(if #(decide (n ≤ 0)) then #1 else #2) -∗
+        glwp β d J g g i E hl(if #(decide (n ≤ 0)) then #1 else #2) Φ) ⊢
+      glwp β d J r g i E hl(v(λ x, if x ≤ #0 then #1 else #2) #n) Φ := by
+  iintro ⟨HT, HD, HGas, H⟩
+  gas_pures
+  iapply H $$ HT
+
+/-- A counter that counts for ever, with an empty bill; the loop is stated before the increment.
+A new gas pays the call of each round, and `gas_pures` stops after it, where the coinduction
+hypothesis applies, although its gas would pay the increment. -/
+def counter : Val := hl_val(rec loop x := loop (x + #1))
+
+example (L : Layer) (n : Int) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(v(&counter) (#n + #1)) ∗ thCarriers i ∅ ⊢
+      plwp β d J ⊥ i E hl(v(&counter) (#n + #1)) Φ := by
+  iintro ⟨HT, HD⟩
+  lwp_cofix as IH generalizing %n
+  unfold counter
+  ihave ∗HB := Budget.unit_empty L (Depth.above [])
+  imod Budget.enter $$ HB with HGas
+  gas_step
+  iclear HGas
+  ihave ∗HB := Budget.unit_empty L (Depth.above [])
+  imod Budget.enter $$ HB with HGas
+  gas_pures
+  iapply IH $$ %(n + 1) HT HD
 
 /-! ## `gas_fuel` -/
 

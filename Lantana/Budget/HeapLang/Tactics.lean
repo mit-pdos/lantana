@@ -20,7 +20,8 @@ and `S.erase k` or `S \ K` by the gases of `S`.
 
 * `size_lt_open`: the comparison of two sizes with a part that is not known.
 * `gas_step`: one pure step of the redex, paid by the gas; the goal ends at the hypotheses `g g`.
-* `gas_pures`: `gas_step` until no step is left that it takes.
+* `gas_pures [h₁, …]`: `gas_step` until no step is left that it takes, deciding comparisons by
+  the facts `h₁, …` if given, and stopping where the coinduction hypothesis applies.
 * `gas_fuel HF`: `HF : Obl.fuels D 1`, the fuel of a step rule applied by hand.
 * `gas_unit HB [: d'] [at L']`: `HB : Budget.unit D L d`, the unit of a call, at a lower depth
   `d'` or layer `L'` if given.
@@ -387,11 +388,16 @@ is a value, has no one-step pure redex, has one whose pure condition `trivial` a
 not prove, or, after the first step, has one that `gas_step` fails to take, as when the code
 after it is not smaller than the size of the gas; it fails if no step is taken. A call of a
 `rec` value is a pure redex, a recursive call included, which the gas pays for only if the body
-of the function is smaller than the size left. -/
-syntax (name := gasPures) "gas_pures" : tactic
+of the function is smaller than the size left; under `lwp_cofix` the steps stop after one that
+reaches the goal of the coinduction hypothesis (`atCofixHyp`). `gas_pures [h₁, …, hₙ]` decides
+the comparisons that it meets where no redex is left by the facts `h₁, …, hₙ`, as
+`lwp_pures [h₁, …, hₙ]` does. -/
+syntax (name := gasPures) "gas_pures" (ppSpace colGt "[" term,* "]")? : tactic
 
 elab_rules : tactic
-  | `(tactic| gas_pures) => evalPures findGasHyps runGasStep "gas_pures"
+  | `(tactic| gas_pures $[[$facts,*]]?) => do
+    evalPures findGasHyps runGasStep "gas_pures"
+      (← elabFacts ((facts.map (·.getElems)).getD #[])) atCofixHyp
 
 /-- `gas_fuel HF`: the gases of the thread of the goal give `HF : Obl.fuels D 1`, the fuel of one
 step, for a step rule that is applied by hand. The size of the thread's code has to be below

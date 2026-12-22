@@ -273,8 +273,7 @@ theorem worker_spec (G : S.Know) (i : ThreadId) (D : OblIds) (ql : Val) (γ : Qu
     ihave HD := Th.carriers_congr hng' $$ HD
     iclear HGas
     imod Budget.enter_keep (d := workerDepth) (by depth_lt) $$ HB with ⟨HB, HGas⟩
-    gas_step
-    gas_step
+    gas_pures
     iapply IH $$ %ng HT HD HKi HΦ HB Wk
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte]
@@ -289,8 +288,7 @@ theorem worker_spec (G : S.Know) (i : ThreadId) (D : OblIds) (ql : Val) (γ : Qu
     lwp_apply runTask_spec 1 Ordinal.zero_lt_one G i ∅ ql γ ℓ 0 false 0 $$
       [$HD $HB $HS $HKi $IQ] with %v ⟨HT, HKi, HD⟩
     · iempintro
-    gas_step
-    gas_step
+    gas_pures
     iapply IH $$ HT HD HKi HΦ
 
 /-- Making a task queue at the layer `ℓ ≥ 1` at the knowledge `G`: the queue, whose invariant is

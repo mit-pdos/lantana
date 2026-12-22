@@ -84,9 +84,7 @@ theorem waitZero_spec (L : Layer) (i : ThreadId) (D : OblIds) (f : S.Idx) (e : N
       iframe HT HD Hc
     · imod IH $$ Hcr with HP
       have hn0 : n ≠ 0 := mt (hg n).2 hn
-      gas_step
-      rw [show (hl_val(#(n : Int)) == hl_val(#0)) = false by simp [hn0]]
-      gas_step
+      gas_pures [hn0]
       iapply HP $$ Hc HT HD HΦ
   iapply HP $$ Hc HT HD HΦ
 

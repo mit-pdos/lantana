@@ -155,9 +155,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId) (γ : GNam
       simp
     ihave HK := Par.kids_congr hg' $$ HK
     ihave HD := Th.carriers_congr hg' $$ HD
-    gas_step
-    gas_step
-    gas_step
+    gas_pures
     gas_unit HB
     iapply IH $$ %g' HT HK HD Ag' Gv HΦ HB
   · lwp_load

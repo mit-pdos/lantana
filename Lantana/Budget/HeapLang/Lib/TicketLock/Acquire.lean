@@ -254,7 +254,6 @@ theorem acquire_loop_inner (X : NextCell S) (L : Layer) (i : ThreadId) (D : OblI
     · iframe GMAt GMEt
     icases ghostMapElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     have hDomt' := dom_insert_same Domt hmy (some (gu', ℓ, d.unit) : TicketInfo)
-    have hne : (hl_val(#c) == hl_val(#my)) = false := by simpa using hc
     icases Wc with (Wc | #Dκ)
     · -- A credit of `κ`: the next pass, by the wait.
       imodintro
@@ -269,9 +268,7 @@ theorem acquire_loop_inner (X : NextCell S) (L : Layer) (i : ThreadId) (D : OblI
         iframe HMt
         iapply ticketSt_queued γ.γt γ.γo γ.γc gu' ℓ d.unit h $$ GMEt GMEo1 CFl Kgu' Wgu'
       imodintro
-      gas_pures
-      rw [hne]
-      gas_step
+      gas_pures [hc]
       imod IHw $$ Wc with HQ
       iapply HQ $$ %gu' %hgu' Wgu' AL CF Clk Agu' GMEt0 HD HK HP HPu HT HΦ
     · -- `κ` is discharged: the holder has changed, by the clock.
@@ -316,9 +313,7 @@ theorem acquire_loop_inner (X : NextCell S) (L : Layer) (i : ThreadId) (D : OblI
           iexists ℓ₁, κ₁
           iframe CFl1 Wl1 GMEo1' HE1 Hn1
       imodintro
-      gas_pures
-      rw [hne]
-      gas_step
+      gas_pures [hc]
       have hν' : (my - c).toNat < ν := by omega
       imod Budget.clock_tick _ Nat.lt_wfRel.wf hν' $$ Clk with ⟨Clk, HW⟩
       icases lockLevel_lockLevelLb_valid $$ [CF CFl1] with ⟨CF, %hℓ₁⟩
@@ -430,9 +425,7 @@ theorem acquire_spec_with (L : Layer) (X : NextCell S) (d : Depth) (i : ThreadId
         iright
         iexact GMEt
     imodintro
-    gas_step
-    gas_step
-    gas_step
+    gas_pures
     iapply acquire_mine L i D γ dq₁ dq₂ ℓ d curr R G c gu κu hgu C $$
       [HT AL CF HD HP HPu HK Kgu Agu Kk Of PtrCurr0 HR HU2] HΦ
     iframe ITK GMEt GMEo HT AL CF HD HP HPu HK Agu Kk Of PtrCurr0 HR HU2
@@ -465,9 +458,7 @@ theorem acquire_spec_with (L : Layer) (X : NextCell S) (d : Depth) (i : ThreadId
           exact hcn'
         iexact Hc
     imodintro
-    gas_step
-    gas_step
-    gas_step
+    gas_pures
     -- My turn, or wait: the first check, in the lock invariant.
     iapply Sig.fupd_glwp
     iinv INV with (Hdel | ⟨%n', %c', %tickets', %obls', Next, PtrCurr, GMAt, GMAo,

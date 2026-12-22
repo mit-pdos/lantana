@@ -75,9 +75,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (D : OblIds) (x : Loc) (n : Int) (k
     iintro ⟨HD, HB, HK, %hk, Hkk, Htk, #Hflag⟩ HΦ
     imod Budget.enter $$ HB with HGas
     unfold nest
-    gas_pures
-    rw [decide_eq_true (by omega : n ≤ 0)]
-    gas_pures
+    gas_pures [(by omega : n ≤ 0)]
     gas_unit HB : setDepth
     iapply Sig.glwp_mupd
     lwp_apply Flag.Budgeted.set_spec L i D x k _ (.thread i) D $$ [$HD $HB $HK $Hkk $Htk $Hflag]
@@ -95,10 +93,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (D : OblIds) (x : Loc) (n : Int) (k
     iintro ⟨HD, HB, HK, %hk, Hkk, Htk, #Hflag⟩ HΦ
     imod Budget.enter $$ HB with HGas
     unfold nest
-    gas_pures
-    -- The recursive call of the body is `nest` again, which `IH` names.
-    rw [← nest.eq_1, decide_eq_false (by omega : ¬ n ≤ 0)]
-    gas_pures
+    gas_pures [(by omega : ¬ n ≤ 0)]
     gas_unit HB : initDepth
     lwp_apply Flag.Budgeted.init_thread_spec L i D (m : Layer) nestFlagDepth D $$ [$HD $HB $HK]
       with %y %k₀ ⟨HT, HD, %hk₀, HK, Hkk₀, HBk, Htk₀, #Hflag₀⟩
