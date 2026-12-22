@@ -5,7 +5,7 @@
 # The checks of the code of the repository, in order; stops at the first one that fails. The
 # port of Lantana to the interface of the package NoStepIndex is complete: there is no tree old/.
 #   1. the build of the three libraries, with warnings as errors;
-#   2. no sorry, admit, axiom, native_decide, disabled kernel check or unlimited heartbeats
+#   2. no sorry, admit, axiom or native_decide, and no option outside the list of the audit
 #      (scripts/audit.sh);
 #   3. the layering of the library and of the tests, with the two rules that bind Lantana to
 #      the package, and the root modules that list every file (scripts/check-imports.sh);
