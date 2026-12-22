@@ -20,4 +20,9 @@ public import Lantana.ToyMach
 public import Lantana.Budget
 public import Lantana.Examples
 
-/-! # Lantana: a separation logic for liveness, with its languages, examples and budgets -/
+/-! # Lantana: a separation logic for liveness, with its languages, examples and budgets
+
+The layers, each importing only the earlier ones: `Init`, `Prelude`, `Temporal`, `Algebra`,
+`Upstream`, `IProp`, `Lib`, `Model`, `ProgramLogic`, `ProofMode`, `Extensions`; above them the
+languages `HeapLang` and `ToyMach`, the examples of small languages (`Examples`) and the budget
+framework (`Budget`). -/

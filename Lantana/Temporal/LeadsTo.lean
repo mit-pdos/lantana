@@ -15,7 +15,10 @@ is leads-to at a disjunction and has no definition of its own.  Where the except
 stops (`◇ₜ □ₜ ¬ₜ X`), the plain form holds from some position on
 (`eventually_leadsTo_of_leadsTo_or`).
 See `docs/temporal.md`, §1.
--/
+
+## Main statements
+`TrProp.leadsTo_iff`, `TrProp.leadsTo_trans`, `TrProp.leadsTo_mono`,
+`TrProp.eventually_leadsTo_of_leadsTo_or` -/
 
 @[expose] public section
 

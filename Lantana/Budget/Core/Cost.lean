@@ -11,7 +11,10 @@ public import Lantana.Budget.Core.Depth
 A `Budget.Cost` describes what a piece of code needs: steps, calls, loops and waits.
 `Cost.measure` is the measure that pays it, and `Cost.measure_le_unit` shows that the unit of a
 depth pays every cost whose calls are of lower depths.
-See `docs/budget.md`, §4. -/
+See `docs/budget.md`, §4.
+
+## Main statements
+`Budget.Cost`, `Cost.measure`, `Cost.measure_le_unit`, `Cost.gas_below` -/
 
 @[expose] public noncomputable section
 

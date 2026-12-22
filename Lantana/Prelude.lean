@@ -15,5 +15,5 @@ public import Lantana.Prelude.Nat
 public import Lantana.Prelude.Ordinal
 public import Lantana.Prelude.Qp
 
-/-! # The prelude: identifiers, finite maps, ordinals, facts on standard types, and big separating
-conjunctions over any BI -/
+/-! # The prelude: identifiers, finite maps, lists of finite sets, ordinals, facts on standard
+types, and big separating conjunctions over any BI -/

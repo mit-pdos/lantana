@@ -17,7 +17,10 @@ dominates every measure at a lower layer.
 is lifted once to `Fuel`. `Ordinal.sup` takes its index type in `Type 1`, where both index types
 of `▽` (the measures and the layers below `ℓ`) are without lifting: this is why layers sit
 exactly one universe below fuel. `rep` is irreducible: use the reduction lemmas.
--/
+
+## Main statements
+`Measure.rep`, `Measure.rep_add`, `Measure.rep_mul`, `Measure.rep_ofNat`,
+`Measure.rep_embed_lt_rep_large`, `Measure.layer_dominates` -/
 
 @[expose] public section
 

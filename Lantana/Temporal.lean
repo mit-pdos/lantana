@@ -10,4 +10,5 @@ public import Lantana.Temporal.LeadsTo
 public import Lantana.Temporal.ThreadSystem
 public import Lantana.Temporal.Fairness
 
-/-! # The temporal layer: traces, trace properties, thread systems and fairness -/
+/-! # The temporal layer: traces, trace properties and their rules, leads-to, thread systems and
+fairness -/

@@ -13,7 +13,10 @@ A fairness witness waits with a natural bound above the counter of its assumptio
 granted. `FairWitnesses.Move` is a step, where every witness follows the move of its
 assumption, `FairWitnesses.Extends` a user round that adds waiting witnesses, and `FairInvLb` the
 lower bound kept by adequacy: a step and a user round keep it. See `docs/fairness.md`, §3.
--/
+
+## Main statements
+`FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb`, `FairInvLb.exists_move`,
+`FairInvLb.exists_extends` -/
 
 @[expose] public section
 

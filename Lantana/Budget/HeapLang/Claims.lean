@@ -18,7 +18,10 @@ is known at the cost, then at the unit by consequence.
 
 A family of claims paid by units is known together by coinduction with
 `Sig.known_cofix_map_bupd_pure_step_triple`, the update being `Budget.pay`
-(`Task.Budgeted.knownRuns_cofix`). -/
+(`Task.Budgeted.knownRuns_cofix`).
+
+## Main statements
+`Budget.known_intro_pure_step_triple` -/
 
 @[expose] public noncomputable section
 

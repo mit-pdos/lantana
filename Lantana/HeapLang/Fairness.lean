@@ -14,7 +14,10 @@ The fair choices that a program of HeapLang declares (`FairChoices`): a fair cho
 of the choices. A step grants only fair choices of its own thread, and only at a `chooseNat`: a
 base step of another redex, or a pure step, is never a granted attempt.
 See `docs/fairness.md`, §6.
--/
+
+## Main statements
+`FairChoices`, `FairChoices.toAssumptions`, `FairChoices.hold_iff_strongFair`,
+`neverGranted_of_purePrimStep` -/
 
 @[expose] public section
 

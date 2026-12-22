@@ -15,7 +15,10 @@ adequacy. The witness invariant `OWitInv η Ω W` relates every obligation to it
 after any round witnesses that keep the invariants exist (`owitInv_exists_witnesses`). The
 inflationary function `η` is a parameter that no lemma of the file constrains; the model takes
 `η := fairMeasureUb`. See `docs/model.md`, §5.
--/
+
+## Main statements
+`Obligations.StayOrStep`, `Obligations.NoDischarge`, `Obligations.StayOrStep.le`, `OWitInv`,
+`owitInv_exists_witnesses` -/
 
 @[expose] public section
 

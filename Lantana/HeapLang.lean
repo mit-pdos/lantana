@@ -30,4 +30,5 @@ public import Lantana.HeapLang.Lib
 public import Lantana.HeapLang.Examples
 
 /-! # HeapLang: Iris-Lean's HeapLang with labels and `chooseNat`, its fair choices, its state in
-the program logic, its laws and tactics, and the signature of its users -/
+the program logic, its laws and tactics, the signature of its users, its libraries and its closed
+examples -/
