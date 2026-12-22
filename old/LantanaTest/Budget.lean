@@ -6,7 +6,6 @@ module
 
 public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.HandoffFlagStableClient
-public import Lantana.Budget.HeapLang.Examples.TicketLockMono
 public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 public import Lantana.Budget.HeapLang.Examples.TaskQueueFlagStableClient
 

@@ -10,5 +10,6 @@ public import Lantana.Budget.HeapLang.Lib.FlagSpec
 public import Lantana.Budget.HeapLang.Lib.FlagStable
 public import Lantana.Budget.HeapLang.Lib.TicketLock
 public import Lantana.Budget.HeapLang.Lib.TicketLock2
+public import Lantana.Budget.HeapLang.Lib.TicketLockMono
 
 /-! # HeapLang: the libraries paid by units, each the twin of a library of `Lantana/HeapLang/Lib` -/
