@@ -282,6 +282,8 @@ Gathered from what the old documents described and the new tree does not have.
 | the floor (`floor`, `floor_intro`, `floorInterp`, `FloorsAt`, `validAt`, `knownAt`), `isKnownTask` at a rank, `WorldClaims` | D4: the judgment fits at the rank of its bound |
 | stuckness: `MaybeReducible`, `PureSafe`, `lwp_lift_stuck`, `lwp_lift_pure_stuck`, the `?{{ }}` forms | decision 11 |
 | the classes `LantanaGS_gen`, `TemporalInterp_gen`, `TemporalInterpDec`, `TemporalRegister_gen`, `HeapGS_gen`, `ModelGS_gen`, `CrashRegistryG_gen` | the parameters of a program are one class `LProgramG`; the temporal interpretation is a definition; the cells have no names |
+| the ghost-state classes of each library (`…G`, `…GS`, `…GpreS`) | the memberships `…In` of a cell in the base (decision 3) |
+| the rank of a stored task (`rt`) and the rank instances of handles | D4: a stored program is a claim, and a handle has a code, not a rank |
 | the ghost names of the fixed cells and their allocation: `ModelNames`, `TemporalNames`, `ofNames`, `adequacy_alloc_names`, `temporalG`, `boundG`, `bankG`, `ElemG` | decision 6 |
 | the general adequacy premise `AdequacyPremise` with `ofDec`, `ofEarlySI`, `mono`, `run`; the forms `_si_late`, `_dec_late`, `AdequacyPremiseAt` | one premise, inlined (decision 20); the basic update chooses the decoder and the masked update gives the state interpretation |
 | the tower's levels and short forms (`Level`, `alwaysIGuar`, `guar`, `guar_canon`, `P ⊨ₜ G`); "the level is the rank of the content" | decision 15 |
@@ -542,9 +544,9 @@ cell's property is the abbreviation `PointsToSat`. Where: `Lantana/ProofMode/Gua
 ### 3.8 Tactics
 
 **31. How do HeapLang's tactics take facts and patterns?** Only `lwp_pures [h₁, …]` takes
-facts; every closed comparison is decided by `simp +contextual`; a pattern after `%n` is
-required exactly when the law returns more than a value; the choice step drops its witness
-credits. The goal parser and `lwp_cofix` find their arguments by unification with the law's
+facts; every closed comparison is decided by `simp +contextual`; the choice step
+(`lwp_choose law $$ … with %n pat`) takes a pattern after `%n` exactly when the law gives
+something beside the token and the bill, and drops its witness credits. The goal parser and `lwp_cofix` find their arguments by unification with the law's
 statement, not by building terms. Why: building terms at the judgment's arity did not
 elaborate in time. Where: `Lantana/HeapLang/Tactics.lean`, `Lantana/ProofMode/Cofix.lean`.
 
@@ -742,6 +744,7 @@ argument is not checked (§5).
 | `fupd_mask_intro_discard`, `fupd_wand_left`, `fupd_mask_weaken`, `fupd_idem`, `fupd_mask_frame`, `fupd_trans_frame`, `bigSepM_fupd`, `bigSepS_fupd` | not ported | no user, and no kept law needs them |
 | `mupd_sep_homomorphism` | not ported | the big-separation laws of the model update |
 | the guarantee instances of an until's guarantee token and of the persistent until | none | a user states such a guarantee |
+| the setup of the paper's counterexample to a pure step that pays nothing (`Paradox`: the rule as a class, two looping threads, a fair run of them) | nothing | nothing; the old file had no theorem that assumed the rule, so no refutation is lost, and none is written (§5.2, item 16) |
 | a promise's right formula in the crash registry | dropped | nothing used it |
 | the rank instances pinned by the old tests (`HasRank … (Rank.succ …)`) | the tests check `HasCode` | no rank appears at the signature; the rank of a code is the level's |
 
