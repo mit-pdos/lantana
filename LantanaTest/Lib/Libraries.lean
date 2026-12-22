@@ -157,6 +157,16 @@ example (γ : GName) (m₁ m₂ : NatMap Layer) (q₁ q₂ : Qp) :
   iintro ⟨H₁, H₂⟩
   iapply ghostMapAuth_agree $$ [$H₁ $H₂]
 
+/-- Owned elements, given back to the authority, join it. -/
+example (γ : GName) (m m₀ : NatMap Layer) :
+    (γ ↪●MAP m) ∗ ([∗map] k ↦ v ∈ m₀, γ ↪◯MAP[k] v) ⊢
+      (|==> ∃ m' : NatMap Layer, γ ↪●MAP m' : iProp Base GF) := by
+  iintro H
+  imod ghostMap_update_big m₀ m₀ rfl $$ H with ⟨H, -⟩
+  imodintro
+  iexists _
+  iexact H
+
 /-! ## A monotone counter -/
 
 /-- The counter `γ`: the whole authority over a monotone natural number. -/
