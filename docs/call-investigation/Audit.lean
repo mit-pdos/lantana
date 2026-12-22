@@ -14,6 +14,7 @@ import CallStudy.Active
 import CallStudy.Nesting
 import CallStudy.Revival
 import CallStudy.Selected
+import CallStudy.Demand
 
 /-! Walk all declarations of the experiments, including private helpers.
 The traversal follows no-step-index/scripts/Axioms.lean. -/
@@ -32,7 +33,7 @@ run_cmd do
     if ci matches .axiomInfo _ then throwError "Declared axiom {n}"
     todo := todo.push n
   let count := todo.size
-  unless modules.toList.length == 43 do throwError "Unexpected module set {modules.toList}"
+  unless modules.toList.length == 44 do throwError "Unexpected module set {modules.toList}"
   let mut seen : NameSet := {}
   let mut used : NameSet := {}
   while !todo.isEmpty do
