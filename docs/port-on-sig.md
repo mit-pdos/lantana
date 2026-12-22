@@ -105,18 +105,7 @@ What changed, line by line:
   old second specification, for a flag whose obligation is a child of the calling thread, has
   no successor: `set_spec` takes any parent `p`, the thread included.
 
-### 1.3 Sizes
-
-Counted on the two trees (`.lean` files, lines with comments):
-
-| | Files before | Lines before | Files now | Lines now |
-|---|--:|--:|--:|--:|
-| `Lantana/` | 316 | 79,216 | 304 | 77,151 |
-| `LantanaTest/` | 69 | 11,323 | 167 | 24,682 |
-
-`old/`, where the files waited during the port, is gone.
-
-### 1.4 The checks at the end
+### 1.3 The checks at the end
 
 `scripts/check-all.sh` (its steps: `README.md`, "Build and check") exited 0 at every step at
 `5f5b602f`, as the port's log records; it ran without `--package`, so without the package's own
@@ -129,6 +118,15 @@ budgeted twins depend on `propext`, `Classical.choice` and `Quot.sound` only); t
 script differs between `5f5b602f` and `19c93b75`.
 
 ## 2. Old to new
+
+Counted on the two trees (`.lean` files, lines with comments):
+
+| | Files before | Lines before | Files now | Lines now |
+|---|--:|--:|--:|--:|
+| `Lantana/` | 316 | 79,216 | 304 | 77,151 |
+| `LantanaTest/` | 69 | 11,323 | 167 | 24,682 |
+
+`old/`, where the files waited during the port, is gone.
 
 ### 2.1 By layer
 
