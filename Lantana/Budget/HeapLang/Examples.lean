@@ -9,6 +9,7 @@ public import Lantana.Budget.HeapLang.Examples.FlagClient
 public import Lantana.Budget.HeapLang.Examples.FlagStableClient
 public import Lantana.Budget.HeapLang.Examples.CertDischarge
 public import Lantana.Budget.HeapLang.Examples.Nondet
+public import Lantana.Budget.HeapLang.Examples.Coin
 
 /-! # HeapLang: closed programs paid by units, each the twin of an example of
 `Lantana/HeapLang/Examples` -/
