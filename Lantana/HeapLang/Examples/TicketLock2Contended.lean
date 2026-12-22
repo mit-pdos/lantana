@@ -26,8 +26,8 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLang Lantana.HeapLangNotation
 open Lantana.HeapLang.TicketLock2 (TicketLockName isFairLock aleph)
 open Lantana.HeapLang.TicketLock (IntMap)
-open Lantana.HeapLang.Examples.TicketLock2Client (v42 lockN someFairLock clientSpec σ0 clientSig
-  pre_of_spec)
+open Lantana.HeapLang.Examples.TicketLock2Client (v42 lockN someFairLock MainSpec clientSpec σ0
+  clientSig pre_of_spec)
 open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
@@ -86,13 +86,10 @@ theorem worker_spec : ∀ (j : ThreadId) (tl : Val) (γ : TicketLockName) (ℓ :
   ihave HK := Par.kids_congr hD $$ HK
   iframe HT HD HK
 
-/-- `main` returns `42` and keeps the commitment `kc` to make a fair lock, as in
-`TicketLock2Client.main_spec`; the forked worker terminates. -/
-theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
-    l{{ thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
-        thKids i {kr, kc} ∗ ⌜kr ≠ kc⌝ ∗ oblKids kc ∅ ∗ finallyI 2 lockN kc 1 someFairLock }}
-      hl(v(&main) #()) @ i
-    l{{ RET v42; thCarriers i {kr} ∗ thKids i {kr} }} := by
+/-- `main` has the specification of the client's main thread: it returns `42` and keeps the
+commitment to make a fair lock; the forked worker terminates. -/
+theorem main_spec : MainSpec S hl(v(&main) #()) := by
+  unfold MainSpec
   obtain ⟨μi, hinit⟩ := TicketLock2.init_spec (S := S)
   obtain ⟨μa, hacq⟩ := TicketLock2.acquire_spec (S := S)
   obtain ⟨μr, hrel⟩ := TicketLock2.release_spec (S := S)

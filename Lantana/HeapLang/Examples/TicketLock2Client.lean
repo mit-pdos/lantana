@@ -17,7 +17,7 @@ keeps right after `init`. Its obligations are at the layer `aleph`, above the lo
 `ω`.
 
 ## Main statements
-`main_spec`, `pre_of_spec`, `main_pre`, `clientSig`, `ticketLockClient_adequacy`,
+`MainSpec`, `main_spec`, `pre_of_spec`, `main_pre`, `clientSig`, `ticketLockClient_adequacy`,
 `ticketLockClient_safety_adequacy`, `ticketLockClient_liveness_safety` -/
 
 @[expose] public noncomputable section
@@ -29,7 +29,6 @@ open Lantana.HeapLang.TicketLock2 (TicketLockName isFairLock aleph fairLockTrSpe
   fairLock_starvationFree)
 open Lantana.HeapLang.TicketLock (IntMap starvationFree)
 open Ordinals (Ordinal)
-open Iris.ProgramLogic.ToVal (ofVal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
@@ -60,14 +59,21 @@ variable {S : Sig} [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool Int
 /-- What the main thread commits to: a fair lock exists. -/
 abbrev someFairLock : S.Code := code(∃ (tl : Val) (γ : TicketLockName), isFairLock tl γ code(True))
 
-/-- `main` returns `42` and keeps the commitment `kc` to make a fair lock. Its steps are paid by
-the bill `{kr, kc}` of the thread, whose children they are, with the fuel `μ` of each at the layer
-`aleph`; `kr` stays a child of the thread. -/
-theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
+variable (S) in
+/-- The specification of a main thread `e` of the client: it returns `42` and keeps the
+commitment `kc` to make a fair lock. Its steps are paid by the bill `{kr, kc}` of the thread,
+whose children they are, with the fuel `μ` of each at the layer `aleph`; `kr` stays a child of the
+thread. -/
+def MainSpec (e : Exp) : Prop :=
+  ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     l{{ thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
         thKids i {kr, kc} ∗ ⌜kr ≠ kc⌝ ∗ oblKids kc ∅ ∗ finallyI 2 lockN kc 1 someFairLock }}
-      hl(v(&main) #()) @ i
-    l{{ RET v42; thCarriers i {kr} ∗ thKids i {kr} }} := by
+      e @ i
+    l{{ RET v42; thCarriers i {kr} ∗ thKids i {kr} }}
+
+/-- `main` makes a lock, takes it, releases it and returns `42`. -/
+theorem main_spec : MainSpec S hl(v(&main) #()) := by
+  unfold MainSpec
   obtain ⟨μi, hinit⟩ := TicketLock2.init_spec (S := S)
   obtain ⟨μa, hacq⟩ := TicketLock2.acquire_spec (S := S)
   obtain ⟨μr, hrel⟩ := TicketLock2.release_spec (S := S)
@@ -183,15 +189,10 @@ section Main
 variable {S : Sig} [GhostMapIn Int OblId IntMap S.Base] [GhostMapIn Int Bool IntMap S.Base]
   [Component (GenMap LockLevelR) S.Base]
 
-/-- The premise of the main thread at the initial state, for a program `e` with the
-specification of `main`: the commitments are allocated as finallys, their resource guarantees the
-property of the runs, and from it the main thread runs `e`, keeps both commitments and terminates
-with `42`. -/
-theorem pre_of_spec {e : Exp} (h : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
-    l{{ thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
-        thKids i {kr, kc} ∗ ⌜kr ≠ kc⌝ ∗ oblKids kc ∅ ∗ finallyI 2 lockN kc 1 someFairLock }}
-      e @ i
-    l{{ RET v42; thCarriers i {kr} ∗ thKids i {kr} }}) :
+/-- The premise of a main thread `e` of the client at the initial state: the commitments are
+allocated as finallys, their resource guarantees the property of the runs, and from it the main
+thread runs `e`, keeps both commitments and terminates with `42`. -/
+theorem pre_of_spec {e : Exp} (h : MainSpec S e) :
     threadExpr 0 [] e ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
       Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ0 -∗
       |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp), (P ⊨ₜ[s] clientSpec 0) ∗ P ∗
