@@ -8,8 +8,6 @@ public import Lantana.Budget.HeapLang.Examples.Handoff
 public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.Budget.HeapLang.Examples.Queue
-public import Lantana.Budget.HeapLang.Examples.Task
-public import Lantana.Budget.HeapLang.Examples.TaskClaims
 public import Lantana.Budget.HeapLang.Examples.TaskQueue
 public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 public import Lantana.Budget.HeapLang.Examples.TaskQueueFlagStableClient
