@@ -4,8 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.Lib.TicketLock.Invariant
+public import Lantana.HeapLang.Lib.TicketLock.Common
+public import Lantana.HeapLang.Sig.Printing
+public import Lantana.Lib.GhostMap
+public import Lantana.Lib.LockLevel
 public import Lantana.Upstream.CodeBigSep
+public import NoStepIndex.ProofMode.Invariants
+public import NoStepIndex.ProofMode.Codes
 
 /-! # The starvation-free ticket lock: program, ghost state and invariant
 
