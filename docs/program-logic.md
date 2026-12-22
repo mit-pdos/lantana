@@ -1,38 +1,35 @@
 # The program logic
 
-The program logic of Lantana is a weakest precondition `lWP` for one thread of a language with a
-thread pool, in which every step pays for the obligations of the thread.  This note describes
-the configurations, their steps and the runs with their events, one step of `lWP`, its call
-specification, its coinduction hypotheses and its evaluation contexts, the propositions and
-invariants it is stated over and their ranks in the tower, code stored in invariants,
-libraries given by call specifications and their closing, claims for code that holds the
-handle of its store, the lifting lemmas, HeapLang's laws, and the tactics that take HeapLang's
-steps.  What a step does to the
-obligation model (the rounds, the nodes of crashed threads) is described in `docs/model.md`,
-§4–§5.
+The program logic of Lantana is a weakest precondition for one thread of a language with a
+thread pool, in which every step pays for the obligations of the thread.  This document describes
+the configurations, their steps and the runs with their events (§1), the judgment `glwp` and one
+of its steps, its call specification, its coinduction hypotheses and its rules (§2), its
+evaluation contexts (§2.1), the propositions it is stated over and the rank at which it fits
+(§2.2), stored code (§2.3), libraries given by call specifications and their closing (§2.4),
+claims and knowledge (§2.5), the lifting lemmas (§3), HeapLang's laws (§4) and the tactics that
+take HeapLang's steps (§5).  What a step does to the obligation model (the rounds, the nodes of
+crashed threads) is in `docs/model.md`, §4 and §5; the words in which a library of HeapLang states
+the judgment at a signature (`S.lwp`, the triple, the claims) are in `docs/interface.md`.
 
-The judgment is defined in three files of `Lantana/ProgramLogic/`: `WeakestPreStep.lean` (its
-ghost state, the update of a thread and one step of the program), `WeakestPre.lean` (the judgment,
-its coinduction and its calls) and `WeakestPreRules.lean` (its rules and the proof-mode
-instances).  A step pays through the sealed interface of the obligation model,
-`Lantana/ProgramLogic/OblForest.lean`, whose derived rules are in `ModelUpdate.lean` (the model
-updates), `OblPredicates.lean` (fuel, credits and the predicates that need no update),
-`OblWitness.lean` (witness induction and fairness witnesses) and `OblForestRules.lean` (the model
-updates in the shapes a proof uses) of the same directory; the model itself is
-`Lantana/BaseLogic/Obligations/` (`docs/model.md`).  `docs/review-guide.md` lists every file.
+The judgment is defined in `Lantana/ProgramLogic/WeakestPre/`: `Program.lean` (what it takes from
+the program), `Core.lean` (an update of a thread and one step of the program), `Step.lean` (one
+step against a call specification and the up-to closure), `WeakestPre.lean` (the judgment, its
+coinduction and its rules), `Fits.lean` (the rank at which it fits), `CallSpec.lean`, `Call.lean`
+and `Simulation.lean` (call specifications), and the lifting lemmas (§3).  A step pays through
+the interface of the obligation model, `Lantana/ProgramLogic/Obligations/Defs.lean`
+(`docs/model.md`, §7).  Claims are in `Lantana/ProgramLogic/Knowledge/` and their form at the
+formula layer in `Lantana/ProgramLogic/Formula/`.
 
 ## 1. Configurations, thread steps, runs and activity
 
 Languages are Iris-Lean's (`Language`, `EctxLanguage`, `EctxItemLanguage`), used as they are.
 The program logic needs a `Language` and the evaluation contexts that it declares, an Iris-Lean
-`EvContext` (§2.1); it does not need an `EctxLanguage`.
-`Lantana/ProgramLogic/Language.lean` adds four things to Iris-Lean's classes.  A
-language declares its crashed threads by the class `Crash`: whether the thread running an
-expression is crashed in a state, which is never the case for a value.
-`Stuckness.MaybeReducible s (e, σ)` is the reducibility that the stuckness `s` requires: a step for
-`NotStuck`, nothing for `MaybeStuck`.  Iris-Lean has only the identity as a `Language.Context`;
-Lantana adds the composition of two contexts (`Language.Context.comp`) and, for an `EvContext`,
-the empty and the composed contexts (`fillEmpty`, `fillComp`), which `lwp_bind` needs.  Last,
+`EvContext` (§2.1); it does not need an `EctxLanguage`.  `Lantana/ProgramLogic/Language.lean`
+adds three things to Iris-Lean's classes.  A language declares its crashed threads by the class
+`Crash`: whether the thread running an expression is crashed in a state, which is never the case
+for a value.  Iris-Lean has only the identity as a `Language.Context`; Lantana adds the
+composition of two contexts (`Language.Context.comp`) and, for an `EvContext`, the empty and the
+composed contexts (`fillEmpty`, `fillComp`), which the bind rule and the calls need.  Last,
 `EctxItemLanguage.fill_ctx_step_inj`: an expression that can step determines the context around
 it, which HeapLang uses to recover the context of a thread (§4).
 
@@ -46,8 +43,8 @@ A step of thread `i` that emits the events `es` (`ThreadStep i ρ₁ es ρ₂`) 
 so get fresh ids.  Entries are never removed (`Cfg.isSome_mono`) and a value is never rewritten
 (`TraceStep.get?_of_val`).  A trace step `TraceStep i ρ₁ es ρ₂` is a step, or a stutter when
 the thread is a value (`ThreadDone`) or stuck (`ThreadStuck`); a stutter emits no event.  Stuck
-executions are behaviors too, and adequacy shows that a verified program never takes a stuck
-step.
+executions are behaviors too, and safety adequacy shows that no thread of a verified program is
+ever stuck (`Cfg.NotStuck`, `docs/adequacy.md`).
 
 Runs.  A run is a trace of positions `EventCfg Expr State Event`, each a configuration
 (`c.cfg`) with the events of the step that led to it (`c.events`).  Position `0` holds the
@@ -86,40 +83,42 @@ missing entry.  On behaviors this is `Cfg.convex_of_isBehavior`, and there fair 
 (`fairScheduling`, the strong fairness of each thread's scheduling action) is weak fairness
 (`Cfg.sched_strongFair_iff_weakFair`).
 
-## 2. `lWP` and the phases of a step
+## 2. The judgment and the phases of a step
 
-The ghost state of the program logic, `LantanaGS_gen Expr State Event Val Lv PROP`, is the temporal
-layer (`TemporalGS_gen Expr State Event Lv G`: the history and the registry, whose entries are
-indexed by the levels `Lv`), a state interpretation `stateInterp σ es tp` of the state, the events
-so far and the pool (`StateInterp_gen`), and the postcondition `forkPost` of forked threads (`True`
-for HeapLang).  These are the general classes, over the interface (§2.2); at a world `GF` the same
-names without the suffix are their forms (`LantanaGS Expr State Event Val GF`, `TemporalGS Expr
-State Event GF`, `lwp.Hyp Expr Val GF`, …, `Lantana/ProgramLogic/Ranks.lean`; `docs/interface.md`,
-§2), whose levels are the ranks of the world and whose propositions are `IProp GF`.  The
-interpretation of the temporal layer is a parameter, `TemporalInterp_gen`, that the program logic
-threads without reading it; the trace layer fixes it to the registry state (`docs/adequacy.md`, §1),
-which depends on the decoder.  The claims take it at every decoder (`TemporalInterpDec`, §2.5), so
-that a claim is checked at the interpretation of the decoder of its knowledge.  The program logic
-keeps a ghost history with one entry per position, the state, the pool and the events of the step
-into it; the state interpretation receives the events of the history (`histEvents`), so a proof
-learns the events so far from it and never keeps a list of its own.  `lWP e @ s; i; E {{ Φ }}` is the
-weakest precondition of the expression `e` run by thread `i`. It is the greatest fixed point of
-`lwp.pre` (over the uncurried arguments of `lwp.Internal.pre'`), and it is not sealed: `lwp_unfold`
-unfolds it.  `lwp.pre` gives the postcondition of a value under a model update, `|={E}=>m Φ v`;
-otherwise one step `lwp.step`, after which the thread continues with `lWP` and each forked thread
-`len + j` runs with the postcondition `lwp.liftTerm (len + j) forkPost`, that is `Th.done (len + j)
-∗ forkPost (len + j) v`: a forked thread closes its node before it ends.  A greatest fixed point
-lets a thread run for ever, as a server loop does; liveness comes from the obligations, whose fuel
-every step pays (§3; `docs/adequacy.md`, §5.4).
+What the judgment takes from the program besides its code is `LProgramG B GF Expr State Event
+Val` (`Lantana/ProgramLogic/WeakestPre/Program.lean`): the interpretation `stateInterp σ es tp`
+of the state `σ` after the events `es` of the run so far with the pool `tp`, and the
+postcondition `forkPost i v` of a forked thread (`True` for HeapLang).  The program logic keeps
+a ghost history with one entry per position, the state, the pool and the events of the step into
+it: a cell of the trace layer (`TraceIn`, `Lantana/ProgramLogic/TraceCells.lean`), with no ghost
+name.  The history interpretation `historyInterp h n σ tp` (`Lantana/ProgramLogic/History.lean`)
+holds the authority over the history `h` of `n + 1` entries, the last at `(σ, tp)`, and the state
+interpretation after the events of the history, so a proof learns the events so far from it and
+never keeps a list of its own.  With the registry state of the temporal layer, `regStateFull β d`,
+it is what the judgment threads between steps, `historyTInterp β d h n σ tp`
+(`Lantana/ProgramLogic/Temporal.lean`; the registry is in `docs/adequacy.md`, §1).
 
-`lwp.step s i E e₁ ν` quantifies over every evaluation context `K` (with
+The judgment `glwp β d J r g i E e Φ` (`Lantana/ProgramLogic/WeakestPre/WeakestPre.lean`) is the
+weakest precondition of the expression `e` run by thread `i` at the mask `E` with the
+postcondition `Φ`, under the bound `β` and at the decoder `d` of its masked updates (§2.2),
+against the call specification `J` (§2.4), with two coinduction hypotheses `r` and `g` (below).
+`plwp β d J g` is `glwp` at `r = ⊥`.  It has no step index and no later.  Its step functional is
+`lwpPre β d W` (`Core.lean`): at a value `v`, the model update into the postcondition,
+`mupd β d E E (Φ v)`; otherwise one step `lwp.step`, after which the thread continues in `W` at the
+same mask and each forked thread `len + j` in `W` at the full mask with the postcondition
+`lwp.liftTerm (len + j) forkPost`, that is `Th.done (len + j) ∗ forkPost (len + j) v`: a forked
+thread closes its node before it ends.  A greatest fixed point lets a thread run for ever, as a
+server loop does; liveness comes from the obligations, whose fuel every step pays (§3;
+`docs/adequacy.md`).
+
+`lwp.step β d i E e₁ ν` quantifies over every evaluation context `K` (with
 `Language.Context (fill K)`, §2.1) and every pool `tp` in which thread `i` runs `fill K e₁`,
 which lets HeapLang recover the context from the thread's token (§4).  For a history `h`, a
-position `n` and a state `σ₁`, the step runs in phases:
+position `n` and a state `σ₁`, it is handed `historyTInterp β d h n σ₁ tp` and runs in phases:
 
-1. the invariants are opened, `historyTInterp h n σ₁ tp ={E,∅}=∗`;
-2. a model update at position `n`, `|=[n]=>m`, which may discharge an until and which proves
-   `s.MaybeReducible (e₁, σ₁)`;
+1. the masked update to the empty mask, `fupd β d E ∅`;
+2. the model's update at position `n`, `mupdBase β d n`, which may discharge an until and which
+   proves `Reducible (e₁, σ₁)`;
 3. for every step of `e₁` to `e₂` that forks the threads `efs` and emits the events `es`, the
    progress round `mprog` at the view of the old configuration (its thread count and its crashed
    threads `Cfg.Crashed (tp, σ₁)`), where the thread pays its bill, or nothing if it is crashed,
@@ -128,115 +127,104 @@ position `n` and a state `σ₁`, the step runs in phases:
 4. the physical round `mphys` from that view to the view of the new configuration: the model
    moves to position `n + 1`, the forked threads' pieces come out, a model update runs, and the
    crashed threads change;
-5. a model update at position `n + 1`;
-6. the invariants are closed with the history extended by the new configuration and the events
-   `es`, so that the state interpretation is given back at the events so far with `es`
-   appended, and `ν e₂ tp.length efs` holds: the forked threads have the ids `tp.length`,
+5. the model's update at position `n + 1`;
+6. the masked update back to `E`, giving back the history interpretation extended by the new
+   configuration and the events `es`, so that the state interpretation is at the events so far
+   with `es` appended, and `ν e₂ tp.length efs`: the forked threads have the ids `tp.length`,
    `tp.length + 1`, ….
 
-What the rounds do to the model is in `docs/model.md`, §5.  Compared with Iris-Lean's
-weakest preconditions, `lWP` thus has a thread id, sees the history, quantifies over the context
-of the thread, runs the rounds of the obligation model between model updates, and records the
-events of each step where Iris-Lean's weakest precondition is given the events to come.
+What the rounds do to the model is in `docs/model.md`, §5.  Compared with Iris-Lean's weakest
+precondition, this one has a thread id, sees the history, quantifies over the context of the
+thread, runs the rounds of the obligation model between model updates, and records the events of
+each step where Iris-Lean's weakest precondition is given the events to come.
 
-The call specification and the coinduction hypotheses.  `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`
-is `lWP` against a *call specification* `J : lwp.CallSpec_gen Expr Val PROP`, the operations
-that the thread may call without running them (§2.4), with two *coinduction hypotheses*
-`r g : lwp.Hyp_gen Expr Val PROP`, families of propositions on the arguments `(i, E, e, Φ)` of
-`lWP` (`lwp.gen`).  It is generalized parameterized coinduction (`gpaco`,
-`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over the step `lwp.stepAt s J`, up to the
-closure `lwp.clo` under which `lWP` is closed: bind, weakening of the mask and the
-postcondition, model updates, and custody of the state interpretation (`lwp.bindClo`,
-`lwp.weakenClo`, `lwp.mupdClo`, `lwp.stateInterpClo`).  In custody, the state interpretation at
-the current state, events and pool is handed over to a base model update in front of the
-thread's next step, with the fact that the thread runs its expression in that pool, and is
-returned at a mask `E'`, with the judgment under a model update from `E'` back to `E`
-(`lwp_stateInterp_mupd_mask`, §3).  At a value the step is that of
-`lwp.pre`; otherwise it is an update of the thread, `lwp.mupdAt i E e`, a model update that is
-handed the history and temporal interpretation of a pool in which thread `i` runs `e` and returns
-it, in front of a step of the program (`lwp.pre`) or a call of `J` (`lwp.CallSpec_gen.call`).
-The update is in front of the choice so that the closure is weakly compatible with the step at
-every `J` (`lwp.clo_wcompatible`), and every rule below holds at every `J`.  At `J = ∅` the
-step is one of `lwp.pre` (`lwp.stepAt_empty`).  The notation leaves out what is empty:
-`lWP[J] e …` is the judgment at the hypotheses `⊥` (`Lwp.noHyp`), `lWP⟨r, g⟩ e …` the one at
-the specification `∅` (`Lwp.noSpec`), and `lWP e …` both.
-`r` may be used at once (`lwp_base : r (i, E, e, Φ) ⊢ lWP[J]⟨r, g⟩ e …`), `g` only after a step
-(`lwp_step_intro`: one `lwp.pre` whose continuations are at `⟨g, g⟩` proves `lWP[J]⟨r, g⟩`;
-`lwp_call`: so does a call of `J` whose continuation is at `⟨g, g⟩`).  The plain judgment holds
-at any hypotheses (`lwp_plain`), `lwp_hyp_mono` raises them, a judgment against `J` is one
-against every larger specification (`lwp_spec_mono`), and one at `∅` is one against every `J`
-(`lwp_of_empty`).
+The call specification and the coinduction hypotheses.  One step against `J`, `lwpStep β d J W`
+(`Step.lean`), is at a value the model update into the postcondition and otherwise an update of
+the thread, `lwp.mupdAt β d i E e` (a model update that is handed the history interpretation of a
+pool in which thread `i` runs `e`, and gives it back), in front of a step of the program
+(`lwpPre β d W`) or a call of `J` whose continuation is in `W` (`LCallSpec.call`, §2.4).  At
+`J = ∅` it is a step of the program (`lwpStep_empty`).  `glwp` is the generalized parameterized
+coinduction (`Lattice.gpaco`) of `lwpStep β d J` up to the closure `lwpClo β d`: bind under an
+evaluation context at a smaller mask, weakening by a masked model update, a masked model update,
+and custody of the state interpretation (`lwp.bindClo`, `lwp.weakenClo`, `lwp.mupdClo`,
+`lwp.stateInterpClo`).  In custody, the state interpretation at the current state, events and
+pool is handed to a model update in front of the thread's next step, with the fact that the
+thread runs its expression in that pool, and is given back at a mask `E'`, with the judgment under
+a model update from `E'` back to `E` (`glwp_stateInterp_mupd_mask`, §3).  The closure does not
+depend on `J` and is weakly compatible with the step (`lwpClo_wcompatible`), so every rule of the
+closure holds at every `J`.
 
-A loop is proved by coinduction on a family of judgments, the instances `x` of a resource
-`I x`, along which the thread, the mask, the expression and the postcondition may vary:
+The coinduction hypotheses `r g : LConf B GF Expr Val → iProp B GF` are families of propositions
+on the configurations `(i, E, e, Φ)` of the judgment (`LConf`).  `r` is usable at once
+(`glwp_base : r (i, E, e, Φ) ⊢ glwp β d J r g i E e Φ`), `g` only after a step (`glwp_step`: one
+`lwpStep` whose continuations are at `g g` proves the judgment at `r g`; `lwpPre_glwp` and
+`call_glwp` are its two cases).  The plain judgment holds at any hypotheses (`glwp_of_plwp`),
+`glwp_hyp_mono` raises them, a judgment against `J` is one against every larger specification
+(`glwp_mono_callSpec`), and one at `∅` is one against every `J` (`glwp_of_empty`).  `⊥` is the
+empty hypothesis (`noHyp`), an abbreviation, so that the proof mode sees `False`.
 
-    theorem lwp_coind {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
-        {e : A → Expr} {Φ : A → Val → PROP} :
-        □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
-            □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
-            ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
-          ∀ x, I x -∗ lWP[J]⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }}
+Coinduction.  A loop is proved by coinduction on a family of configurations along which the
+thread, the mask, the expression and the postcondition may vary:
 
-The body proves the family at `⟨r, g'⟩` for a fresh `g'` above `g` that holds of the family
-itself, so the family may be used only after a step, when the goal has come to `⟨g', g'⟩`: a
-loop cannot prove itself without running.  The fact `g ≤ g'` is pure, so that `lwp_hyp_mono`
-restates the judgments of the context at `g'` in a nested loop.
-`lwp_coind_plain` is the coinduction of the greatest fixed point for the plain `lWP[J]`: a family
-that steps into itself or into `lWP[J]` is below `lWP[J]`.  These rules are proved from two at
-the Lean level, whose hypothesis on `g'` is an entailment: `lwp_cofix`, for a family `l` of
-arguments, and `lwp_cofix_indexed`, for the configurations `(i x, E x, e x, Φ x)` under `I x`:
+```lean
+theorem glwp_cofix {l : LConf B GF Expr Val → iProp B GF}
+    (h : ∀ g' : LConf B GF Expr Val → iProp B GF, (∀ a, g a ⊢ g' a) → (∀ a, l a ⊢ g' a) →
+      ∀ a, l a ⊢ glwpConf β d J r g' a) :
+    l (i, E, e, Φ) ⊢ glwp β d J r g i E e Φ
+```
 
-    theorem lwp_cofix_indexed {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
-        {e : A → Expr} {Φ : A → Val → PROP}
-        (h : ∀ g' : lwp.Hyp_gen Expr Val PROP, g ≤ g' → (∀ x, I x ⊢ g' (i x, E x, e x, Φ x)) →
-          ∀ x, I x ⊢ lWP[J]⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }})
-        (x : A) : I x ⊢ lWP[J]⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }}
-
-The tactic `lwp_coind as IH generalizing %x` (`Lantana/ProgramLogic/Coind.lean`) applies
-`lwp_coind` to a goal `lWP[J]⟨r, g₀⟩ e …`, at any `J`: the spatial context and the generalized
-variables are reverted and form the family, at the goal's thread and mask; afterwards the goal
-is `lWP[J]⟨r, g⟩ e …` for a fresh `g` and `IH : ∀ x, H₁ -∗ … -∗ lWP[J]⟨g, g⟩ e …` is
-intuitionistic.  After a step the goal is at `⟨g, g⟩`, and `iapply IH $$ %x' H₁ …` closes it.
-`with g hg` names the hypothesis and keeps `hg : g₀ ≤ g`.  Every rule that a loop uses is
-therefore stated at any `J` and any `⟨r, g⟩`, and a rule that takes a step asks for what follows
-the step at `⟨g, g⟩`: the
-lifting lemmas (§3), HeapLang's pure steps, its fork and the step tactics (§4, §5);
-`LantanaTest/HeapLang/Loops.lean` checks that a step takes a goal at `⟨r, g⟩` to `⟨g, g⟩` and a
+The body proves the family at `r g'` for a fresh `g'` above `g` that holds of the family itself,
+so the family may be used only after a step, when the goal has come to `g' g'`: a loop cannot
+prove itself without running.  This step takes the place of Iris's later.  `glwp_cofix_map` is the
+form for a family indexed by data, `glwp_acc` the accumulating one, and `plwp_pcoind` the
+coinduction of the greatest fixed point at the empty hypothesis: at `r = ⊥` the judgment is the
+greatest fixed point of its step (`plwp_eq_gfp`), and `plwp_unfold` unfolds it.  The tactic
+`lwp_cofix as IH generalizing H₁ …` (`Lantana/ProofMode/Cofix.lean`) applies `glwp_cofix` to a
+goal that is a telescope of universal quantifiers and wands ending in the judgment, at any `J`:
+the spatial context and the generalized hypotheses are reverted and form the family; afterwards
+`IH` is intuitionistic and applies after a step, as Iris's `▷ Q` does in Löb induction; `with g
+hg` names the new hypothesis and the fact that it contains the old one.  Every rule that a loop
+uses is therefore stated at any `J` and any `r g`, and a rule that takes a step asks for what
+follows the step at `g g`: the lifting lemmas (§3), HeapLang's laws and the step tactics (§4,
+§5).  `LantanaTest/HeapLang/Loops.lean` checks that a step takes a goal at `r g` to `g g` and a
 plain goal to a plain one, and `LantanaTest/HeapLang/SpecRules.lean` that it keeps `J`.
 
-The rules are those of a weakest precondition, at any call specification and any coinduction
-hypotheses: the updates around `lWP` (`fupd_lwp`, `mupd_lwp`, `lwp_fupd`, `lwp_mupd`),
-monotonicity (`lwp_strong_mono_mupd`, from which the other forms follow), `lwp_bind` (§2.1), the
-atomic rule `lwp_atomic_mupd`, whose premise is plain, custody of the state interpretation
-(`lwp_stateInterp_mupd`, §3), framing and the wands.  The proof-mode instances, after Iris-Lean's
-`WeakestPre`, frame into the postcondition, eliminate fancy, basic and model updates in front of
-`lWP` (mask-changing ones in front of an atomic expression, with error messages for a wrong
-mask), open accessors (`ElimAcc`), and apply a plain judgment or a plain specification to a
-goal at hypotheses: one at `∅` to a goal against any `J` (`fromAssumptionLwpPlain`,
-`intoWandLwpPlain`), one against `J` to a goal against `J` (`fromAssumptionLwpSpec`,
-`intoWandLwpSpec`).
+The rules are those of a weakest precondition, at any call specification and any hypotheses: the
+updates around the judgment (`fupd_glwp`, `mupd_glwp`, `glwp_fupd`, `glwp_mupd`), monotonicity
+(`glwp_mono`, `glwp_wand`, `glwp_weaken`), bind (`glwp_bind`, §2.1, and `glwp_bind_guarded`,
+whose continuation is at `g g` after the step of an expression that is not a value), the atomic
+rules `glwp_atomic` and `glwp_atomic_mupd`, whose inner judgment is plain against `∅` (a
+configuration of `g` at the inner mask is not one at the outer mask), custody of the state
+interpretation (`glwp_stateInterp_mupd`, §3), and framing.  The proof-mode instances, after
+Iris-Lean's weakest precondition, frame into the postcondition, eliminate masked, basic and model
+updates in front of the judgment (mask-changing ones in front of an atomic expression, with an
+error for a wrong mask), open accessors (`elimAcc_glwp_atomic`), and apply a plain judgment or a
+judgment against `J` to a goal at hypotheses (`fromAssumption_glwp_plain`,
+`fromAssumption_glwp_spec`, `intoWand_glwp_plain`, `intoWand_glwp_spec`).
 
 ### 2.1 Evaluation contexts
 
-The evaluation contexts of `lWP` are those that the language declares, by an instance of
+The evaluation contexts of the judgment are those that the language declares, by an instance of
 Iris-Lean's `EvContext Expr Ectx`: a type `Ectx` of contexts with `fill : Ectx → Expr → Expr`, the
 empty context and composition.  `lwp.step` quantifies over the contexts `K : Ectx` for which
 `fill K` is a context of the language, Iris-Lean's `Language.Context (fill K)`: `fill K e` is not
 a value when `e` is not, a step of `e` is a step of `fill K e`, and every step of `fill K e`, for
-`e` not a value, is a step of `e`.  `lwp_bind` binds at such a context:
+`e` not a value, is a step of `e`.  `glwp_bind` binds at such a context:
 
-    theorem lwp_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
-        lWP[J]⟨r, g⟩ e @ s; i; E {{ v, lWP[J]⟨r, g⟩ (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }} }} ⊢
-          lWP[J]⟨r, g⟩ (fill K e) @ s; i; E {{ Φ }}
+```lean
+theorem glwp_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
+    glwp β d J r g i E e (fun v => glwp β d J r g i E (fill K (ofVal v)) Φ) ⊢
+      glwp β d J r g i E (fill K e) Φ
+```
 
 Iris-Lean's weakest preconditions do not mention contexts in their definition, because their
 state interpretation does not see the expressions of the threads.  Lantana's does: the history
 holds the pools, and a language may hold the pool in its state interpretation.  So a step says
-where the expression is in the pool: `lwp.step` takes a pool with
-`tp[i]? = some (fill K e₁)`, and the pool after the step holds `fill K e₂`.  `lwp_bind K`
-composes the context of the step with `K` (`Language.Context.fillComp`), and adequacy takes the
-step at the empty context (`threadRun_step`, `Language.Context.fillEmpty`).  The type of
-contexts is declared beside the `Language`, with Iris-Lean's class.
+where the expression is in the pool: `lwp.step` takes a pool with `tp[i]? = some (fill K e₁)`,
+and the pool after the step holds `fill K e₂`.  Bind composes the context of the step with `K`
+(`Language.Context.fillComp`), and adequacy takes the step at the empty context
+(`threadRun_step`, `Language.Context.fillEmpty`).  The type of contexts is declared beside the
+`Language`, with Iris-Lean's class.
 
 Every language has contexts to declare.  The program logic needs a `Language` and an
 `EvContext`, not an `EctxLanguage`.
@@ -244,15 +232,14 @@ Every language has contexts to declare.  The program logic needs a `Language` an
 - An `EctxLanguage` declares its own evaluation contexts, and each of them is a context
   (`EctxLanguage.instContextFill`).  HeapLang's are the lists of context items (§4).
 - A language without evaluation contexts declares the trivial ones: `Ectx := Unit` with
-  `fill _ e := e`, six lines (the language of the crashing worker,
-  `Lantana.CrashWorker.instEvContext`).
-  A step then sees the expression of the thread itself, `tp[i]? = some e₁`.  This is also the
-  choice for a language that sequences inside its expressions and has no values, such as a
-  machine whose threads run a monadic program: its bind rule is a rule of that program, not
-  `lwp_bind`.
+  `fill _ e := e`, a few lines (the language of the crashing worker,
+  `Lantana.CrashWorker.instEvContext`).  A step then sees the expression of the thread itself,
+  `tp[i]? = some e₁`.  This is also the choice for a language that sequences inside its
+  expressions and has no values, such as a machine whose threads run a monadic program: its bind
+  rule is a rule of that program, not `glwp_bind`.
 - Between the two, a language may declare any type of injective functions that has the identity
   and is closed under composition.  Injectivity (`fill_inj`) is the one law of `EvContext` that
-  `lWP` does not use.
+  the judgment does not use.
 
 What a law knows about the context.  A law that follows the expression of a thread in the
 pool (HeapLang's token of the thread's expression, §4; the crashed threads of a language whose
@@ -277,626 +264,435 @@ a law is about its own step, and a language chooses the contexts it binds at.
 
 ### 2.2 Propositions, invariants and ranks
 
-The program logic is stated over the interface of the logic (`Lantana/BaseLogic/Logic.lean`;
-`docs/interface.md`, §1): a type `PROP` of propositions with `[LogicG PROP G Nm K]`, an affine
-separation logic with a basic update, ownership of the ghost state of the cameras `G`, and a
-registry of invariants whose names are `Nm` and whose contents are labels `K`.  A development
-fixes a decoder `[DecGS PROP K]`, which reads a label as a proposition, and the fancy update
-`|={E₁,E₂}=> P` opens the invariants whose names are in its mask at that decoder
-(`Lantana/BaseLogic/FUpd.lean`).  There are no step-indices, and the later is not used.
+The judgment is stated over Lantana's propositions `iProp B GF` (`Lantana/IProp.lean`): the
+package's propositions with the base `B : Type 2` and the ghost state `GF`, at the ranks
+`Ordinal.{2}` (`docs/interface.md`, §1, on the universes).  They form an affine separation logic
+with a basic update and Iris-Lean's proof mode.  There are no step indices, and there is no later.
 
-An invariant `inv N P` holds a proposition stored under a label (`[Stored P c]`: the decoder
-reads `c` as `P`).  Opening it gives its body: for `↑N ⊆ E`, `inv_acc` proves
+The masked update `fupd β d E₁ E₂ P` is the package's (`NoStepIndex/Model/Inv/FUpd.lean`): it
+opens the invariants whose names are in its mask among the cells that the bound `β` admits,
+reading the label of each by the decoder `d`.  A bound is `.rank b`, the cells of rank below `b`,
+or `⊤`, every cell.  The model update `mupd β d E₁ E₂ P`
+(`Lantana/ProgramLogic/ModelUpdate/Defs.lean`) is a masked update that may also change the model
+(`docs/model.md`, §5), and the judgment takes both at its `β` and `d`.  At a signature both are
+fixed: the bound is `S.bound`, `.rank (Rank.succ S.rank)`, and the decoder at the knowledge `G`
+reads the formulas at `G` (`docs/interface.md`, §2).
 
-    ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True)
+A proposition *fits* at a rank `b` when it observes only the part of the ghost state below `b`
+(`Fits b P`), and `HasRank P r` gives a rank at which `P` fits, found by instance search.  The
+judgment under `.rank b`, at a decoder that reads a label of a rank below `b` as a proposition
+that fits at `b` (`DecBelow d b`), fits at `b` where its program parameters
+(`LProgramRank`), its call specification (`LCallSpec.PreservesFits`) and its postcondition
+(`PostFits`) do (`Lantana/ProgramLogic/WeakestPre/Fits.lean`):
 
-(`Lantana/BaseLogic/Invariants.lean`).  A statement takes `[DecGS PROP K]` where it states a
-fancy update, `lWP` or a triple, or where its propositions contain invariants, records or
-temporal formulas (`docs/adequacy.md`), and nothing for forest predicates and points-to.
+```lean
+theorem fits_plwp [DecBelow d b] (hb : Rank.zero < b)
+    (hP : LProgramRank B GF Expr State Event Val b) (hJ : J.PreservesFits b)
+    {Φ : Val → iProp B GF} (hΦ : PostFits b (i, E, e, Φ)) :
+    Fits b (plwp (Ectx := Ectx) (.rank b) d J ⊥ i E e Φ)
+```
 
-The tower.  The examples are proved in the tower of the package (`no-step-index/README.md`):
-the propositions `IProp GF` at a world signature `GF : WorldSig`
-(`Lantana/BaseLogic/Ranks/World.lean`), with the cameras of the ghost state `GF.G`, the ghost
-state at each rank `GF.F` and the labels `GF.U`.  A proposition is a predicate on a
-tower of resource worlds indexed by ranks.  The ranks of every world are the ordinals: `GF.I`
-abbreviates `Ordinals.Ordinal`, so numerals, `+`, `max` and the tactic `rank_decide` work at a
-world given as a variable.
+At the empty hypothesis the judgment is the greatest fixed point of a step that preserves
+fitting; at another hypothesis its closure quantifies over intermediate postconditions, which
+need not fit.  Each part of the step fits: the masked model update, the update of a thread, a step
+of the thread with its rounds, the postcondition of a forked thread and a call.  Rank inference
+finds the rank of a judgment (`plwp_hasRank`).  HeapLang's program parameters live in the base and
+have the rank zero (`heapLangLProgramRank`), and adequacy asks the postconditions of the threads
+to fit at the rank of the bound (§2.5).
 
-A proposition *fits* at a rank `r` when it observes only the part of the world below `r`
-(`Fits r P`).  `HasRank P r` gives a rank at which `P` fits, found by instance search: for the
-connectives and modalities, for binders whose body has a rank that does not depend on the bound
-variable, for ghost ownership (rank zero), for invariants, and for the definitions that have an
-instance of their own (search does not unfold a `def`).  `RankLe a b` and `RankEq a b` compare
-two ranks by instance search (`NoStepIndex/Model/Tower/HasRank.lean`).  `IPropAt GF r` is the
-type of the propositions that fit at `r`, `{P : IProp GF // Fits r P}`: a ranked statement
-quantifies over these, not over `IProp GF`.
+No rule relates two bounds (`Lantana/ProgramLogic/WeakestPre/Simulation.lean`): every judgment
+of a signature is under the one bound of the signature, and its updates with it.
 
-The labels of the tower are those of the family `GF.U`, which has a native label for the
-representative of every proposition of each rank.  `InvGS GF`
-(`Lantana/BaseLogic/Ranks/Logic.lean`) interprets the labels, a native label as its lift, and
-gives the decoder (`InvGS.toDecGS`).  A proposition of rank `r` is stored under the native label
-of its own representative (`Stored.native`, `Lantana/BaseLogic/Ranks/Invariants.lean`),
-so in the tower `inv N P` asks for `[HasRank P r]`, and its handle is one rank above, at
-`Rank.succ r` (`inv_hasRank`).  No invariant can hold itself: the handle does not fit at `r`
-(`not_fits_inv`).  The registry of invariants is a field of the world signature
-(`WorldSig.invIn`), so the handle depends on no interpretation, and `inv N P` is the same
-proposition at every decoder.  A statement in the tower takes `[InvGS GF]` where a statement over
-the interface takes `[DecGS PROP K]`.
+### 2.3 Stored code
 
-A guarantee asks nothing of the rank of the state interpretation: it is stored neither in an
-invariant nor in a handle, and the records it gives are read by level (`docs/adequacy.md`).
-
-### 2.3 Stored code in the tower
-
-In the tower, code stored in an invariant, such as a task that one thread leaves for another,
-must fit at the rank of the invariant's body.  The judgment `lWP` fits at no rank: its fancy
-updates run over every name (`DecGS.fupd` is the package's `fupd` at all names), and its step
-holds the interpretation of the temporal layer, which the trace layer fixes to the registry
-(`regStateFull`, `docs/adequacy.md`, §1), whose entries range over every rank.  So a proposition
-that mentions `lWP` is never the body of an invariant as it stands.  The
-package's judgment over the names below a rank does fit (`fits_pwp_of`); Lantana's judgment has
-no such domain.
-
-The floor of the package bridges the gap.  `floor s P` (`NoStepIndex/Model/Tower/Floor.lean`) is
-the greatest proposition below `P` that fits at `s`; it has rank `s` (`floor_hasRank`,
-`Lantana/BaseLogic/Ranks/Floor.lean`), `floor_elim : floor s P ⊢ P`, and a context that fits at
-`s` and entails `P` entails its floor:
-
-    theorem floor_intro (hΓ : Fits s Γ) (h : Γ ⊢ P) : Γ ⊢ floor s P
-
-The floor of an invariant's handle at the rank of its body is `False` (`floor_inv`).  Stored code
-takes one of two forms.
-
-A claim known at the world's decoder (the normal form).  The runs of a task are claims
-(§2.5): `Task.claims` (`Lantana/HeapLang/Examples/TaskClaims.lean`) is the family of the runs of
-`f a` with the precondition and the postcondition of the task's judgment `taskAt lwpFamily ℓt μ f
-a K` (`Lantana/HeapLang/Examples/Task.lean`), at the world's own decoder (`dec _ :=
-inferInstance`) and at the mask `⊤`.  A task is stored as its runs known at the task rank `r`:
-
-    def isKnownTask (r : GF.I) (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
-      iprop(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∗ ∃ μ : Measure, knownRuns r ℓt μ f a K)
-
-where `knownRuns r ℓt μ f a K` says that every run of the task is a claim of `Task.claims`
-known at `r` (`lwp.Claims.knownAt`, §2.5).  It fits at `r` because the floor is inside the
-claims at a rank.  The sender makes it known from a capture `P` that fits at `r` and
-entails the task (`Task.knownRuns_intro`, `Task.isKnownTask_intro`); the receiver gets the task's
-judgment back by the consistency of what is known (`Task.knownRuns_taskAt`).  The handoff cell
-(`Lantana/HeapLang/Examples/Handoff.lean`) stores `Task.isKnownTask rt ℓ f a K`, and the
-client's sender proves it from the flag's token, the obligation's node and the flag
-(`HandoffClient.isKnownTask_set`, at the rank `taskRank F` above the flag's token).  A
-specification needs no special form to be captured: the task of `HandoffClient` is proved from
-`Flag.set_spec`, and that of `HandoffFlagStableClient` from `FlagStable.set_spec`, which
-registers a temporal formula.  A task cannot hold the handle of the invariant that stores it:
-the handle has rank `Rank.succ rt` and does not fit at `rt` (`not_fits_inv`).  A judgment that
-holds the handle of its store is a claim whose decoder reads its knowledge (§2.5).
-
-Why the world's decoder.  A claim whose decoder reads the knowledge
-(`Formula.worldClaims`, `Formula.known_liveClaim_of_lwp`) has its body proved at the decoder of
-every global knowledge.  A temporal invariant is tied to the decoder in scope: `alwaysI N P` and
-`untilI …` name the canonical trace property `TrProp.canon P`, the meet of the properties that
-`P` guarantees (`TrProp.canonAt`), whose definition goes through `guarAt` to `record`, which
-ends in a fancy update, and a fancy update reads the decoder.  So a
-flag's token `Flag.flagTk` or the flag `Flag.isFlag`, built at the world's decoder from such
-invariants, is not the proposition of the same name at the decoder of a knowledge, and a capture
-held by the sender does not prove the body there; unlike `inv N P` (§2.2), the two are not equal
-by `rfl` (that they differ is not proved).  Claims at a decoder that reads the knowledge
-therefore serve stored code whose captures do not read the decoder: ghost state, points-to,
-plain invariants, obligations and fuel (`Lantana/Examples/Foundations/FormulaCallback.lean`).
-The stored tasks of the HeapLang examples capture a flag or a lock, and their claims, where they
-have claims (the hand-off, `Lantana/HeapLang/Examples/QueueClaims.lean`), are at the world's
-decoder.
-
-A floored task in a family (the task queue).  The task queue stores a task as the floor at
-`r` of its judgment in a family `X` (`Task.isTask r X ℓ f a K`,
-`Lantana/HeapLang/Examples/Task.lean`), and its tasks are client code against the call
-specification of its own `putTask` (§2.4).  A task that puts its successor into the queue it is
-taken from cannot hold the queue's handle, and the family `X` replaces it.  In the proof mode
-`floor s` is a modality (`modalityFloor`, `Lantana/BaseLogic/Ranks/Floor.lean`): `imodintro` on
-a goal `floor s P` leaves `P` when every hypothesis fits below `s` (`FitsBelow s P`, from
-`HasRank P r` and `RankLe r s`), and `imod H` turns a hypothesis `floor s P` into `P`.
+Code stored in an invariant, such as a task that one thread leaves for another, is stored as a
+code (`docs/interface.md`, §3), whose native leaves have a rank in the bound.  The judgment of a
+signature fits at the rank of the bound, `Rank.succ S.rank` (§2.2), and at no smaller rank in
+general, since it opens the invariants of rank `S.rank`: so it is not a native leaf of a code.
+Stored code is therefore a claim (§2.5): a datum that a code holds, whose meaning at a knowledge
+is the triple of the code's runs.  The stored tasks of HeapLang
+(`Lantana/HeapLang/Lib/Task.lean`) are the triple claims of their runs at a knowledge, known from
+the first step of the task or, for a task that stores itself or another task of its family, by
+coinduction (`Task.knownRuns_intro`, `Task.knownRuns_cofix`); the hand-off and the task queue
+store them (`Lantana/HeapLang/Lib/Handoff.lean`, `Lantana/HeapLang/Lib/TaskQueue.lean`).
 
 ### 2.4 A library as a call specification
 
-A call specification `J : lwp.CallSpec_gen Expr Val PROP` (`Lantana/ProgramLogic/CallSpec.lean`;
-at a world `lwp.CallSpec Expr Val GF`) gives the operations that a thread calls without running
-them.  `J.spec W i E e Q` says that thread `i` calls `e` at the mask `E`, that the precondition
-of the call holds, and that the thread continues at the returned values with `Q`; the family `W`
-gives the weakest preconditions that the call mentions, its callbacks.  Four laws make the step
-of `lWP` compatible with its closure at every `J` (§2): `mono` in `W`, `wand` on the
-continuation, `not_value` (a call is not a value) and `mask_mono`.  `C ≤ J` says that every call
-of `C` is one of `J`, with the specification of no call `∅` and the union `∪`; the class
-`lwp.CallSpec_gen.Sub C J` gives `C ≤ J` by instance search in a tree of unions.  Two
-constructions build them:
+A call specification `J : LCallSpec B GF Expr Val` (`Lantana/ProgramLogic/WeakestPre/CallSpec.lean`)
+gives the operations that a thread calls without running them.  `J.spec W i E e Q` says that
+thread `i` calls `e` at the mask `E`, that the precondition of the call holds, and that the thread
+continues at the returned values with `Q`; the family `W` gives the weakest preconditions that the
+call mentions, its callbacks.  Four laws make the step compatible with its closure at every `J`
+(§2): `mono` in `W`, `wand` on the continuation, `not_value` (a call is not a value) and
+`mask_mono`.  `J' ≤ J` says that every call of `J'` is one of `J`, with the specification of no
+call `∅` and the union `∪`.  Two constructions build them:
 
-- `triples pre call M post` has one triple for each index `a`: thread `i` calls `call a` at a
-  mask that contains `M a`, from the precondition `pre W a i`, which may read the family `W`, and
-  continues at the values that satisfy `post a i`;
-- `family tok C` is a call of `C h` for an instance `h` whose token `tok h` is given.
+- `triples P e E Φ` has one triple for each index `a`: thread `i` calls `e a` at a mask that
+  contains `E a`, from the precondition `P a i`, and continues at the values that satisfy
+  `Φ a i`;
+- `family tok J` is a call of `J a` for an instance `a` whose token `tok a` is given: the form of
+  the licence of a knowledge (§2.5).
 
-A call of `J` is one step of `lWP[J]` (`lwp_call`): the configuration is a call in an evaluation
-context (`lwp.CallSpec_gen.call`, `call_bind`), and the thread continues at the guarded
-hypothesis.  The rules that callers use are in `Lantana/ProgramLogic/Call.lean`, for a
+A call of `J` is one step of the judgment against `J`: the configuration is a call in an
+evaluation context (`LCallSpec.call`, `call_bind`), and the thread continues at the guarded
+hypothesis.  The rules that callers use are in `Lantana/ProgramLogic/WeakestPre/Call.lean`, for a
 specification given by triples
 
-    theorem lwp_call_triples … (h : triples pre call M post hpre ≤ J) (a : A) (hE : M a ⊆ E)
-        (hv : toVal (call a) = none) :
-        pre (lwp.judgment s J g g) a i ∗ (∀ v, post a i v -∗ Φ v) ⊢
-          lWP[J]⟨r, g⟩ (call a) @ s; i; E {{ Φ }}
+```lean
+theorem glwp_call_triples {α : Type _} {P : α → ThreadId → iProp B GF} {op : α → Expr}
+    {M : α → NSet Name} {Q : α → ThreadId → Val → iProp B GF} (h : triples P op M Q ≤ J)
+    (a : α) (hE : M a ⊆ E) (hv : toVal (op a) = none) :
+    P a i ∗ (∀ v, Q a i v -∗ Φ v) ⊢ glwp β d J r g i E (op a) Φ
+```
 
-and for any `C ≤ J`, `lwp_call_le`, or `lwp_call_of_sub` with `C ≤ J` by instance search.  The
-precondition reads the weakest preconditions at the guarded hypothesis, `lwp.judgment s J g g`
-(`lWP[J]⟨g, g⟩` as a family): a callback is proved after the step, so a loop may call an
-operation with itself as the callback.  `lwp.client s J`, the plain `lWP[J]` as a family, is
-*client code* against `J`.  A client is proved with the rules and tactics of `lWP` at `lWP[J]`,
-and its loops by `lwp_coind` and `lwp_cofix_indexed`.  At every `J`, `lwp_unfold_stepAt` unfolds one
-step `lwp.stepAt`; the unfolding to `lwp.pre` (`lwp_unfold`) and adequacy are at `∅`.
+and for any `J' ≤ J`, `LCallSpec.glwp_call_le`, whose call reads the judgment at the guarded
+hypothesis, `glwpConf β d J g g`: a callback is proved after the step, so a loop may call an
+operation with itself as the callback.  A client is proved with the rules and tactics of the
+judgment against `J`, and its loops by `glwp_cofix`.
 
-Closing (`Lantana/ProgramLogic/Closing.lean`).  Client code against `C ∪ J` is client code
-against `J` when each call of `C` takes one step against `J` into client code against `C ∪ J`
-(`lwp.CallSpec_gen.lwp_close`); that step may be a call of `J`.  A library states that it
-implements its specification `C` by `C.Implemented s`:
+Closing.  The judgment against `J' ∪ J` is one against `J` when each call of `J'` takes one step
+against `J` into the judgment against `J' ∪ J` (`LCallSpec.plwp_close`); that step, a step of the
+program or a call of `J`, is the guard, so a specification derived from another specification of
+the same operation closes over it.  Parts that call each other are closed together
+(`LCallSpec.plwp_close_union`, `LCallSpec.plwp_close_family`).  Linking
+(`Lantana/Extensions/ProgramLogic/WeakestPre/Link.lean`) is closing under a frame: a client
+verified against `J' ∪ J`, which sees neither the persistent handles `R` of the library that
+implements `J'` nor the names `T` of its invariants, is a judgment against `J` at its mask
+enlarged by `T` (`LCallSpec.plwp_link`), where the calls of `J` keep `R` above `T`
+(`LCallSpec.Frames`).  A specification given by triples is closed by implementations that are
+judgments against `J` (`LCallSpec.plwp_close_triples`, `LCallSpec.plwp_close_triples_frame`);
+`LantanaTest/HeapLang/SpecRules.lean` closes a client of a load given by triples.  The proofs are
+simulations of the judgment along an adjunction that maps its closure into a closure
+(`glwp_sim`, `Lantana/ProgramLogic/WeakestPre/Simulation.lean`); under a persistent proposition
+the call specification may change (`glwp_mono_callSpec_persistent`).
 
-    def Implemented (s : Stuckness) (C : CallSpec_gen Expr Val PROP) : Prop :=
-      ∀ (J : CallSpec_gen Expr Val PROP) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → PROP),
-        lWP[C ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }}
+The libraries of HeapLang at a signature are not stated as call specifications: a library states
+triples at every knowledge (`docs/interface.md`, §5), and a stored function is a claim (§2.5),
+whose runs are calls of the licence of a knowledge.
 
-It is built from specifications given by triples, each implemented by a plain triple at every
-family of weakest preconditions (`Implemented.triples`), and from unions (`Implemented.union`,
-`Implemented.empty`); it is used through a `Sub` instance: `Implemented.close` makes client code
-against any `J'` contained in `C ∪ J` client code against `J`, and `Implemented.close_empty`
-makes client code against a part of `C` a plain `lWP`.  An implementation that holds a persistent
-handle `R X` of its state, at a family `X` that contains the client code (the code that it
-stores), states `C.ImplementedBy s R`: with the handle, client code against `C ∪ J` is client
-code against `J` for every `J` whose calls keep the handle (`lwp.CallSpec_gen.Frames`), and
-`ImplementedBy.triples`, `ImplementedBy.union`, `ImplementedBy.close` and
-`ImplementedBy.close_empty` are its rules.  Beneath them are the closing theorems for an
-implementation that runs client code against `C ∪ J` itself, a callback or a call of `C`:
-`lwp_close_guarded`, whose implementation of a call is a judgment against `J` with client code
-against `C ∪ J` as its guarded hypothesis; `lwp_close_frame`, with a persistent `R` that the calls
-of `J` keep; `lwp_close_union`, for two specifications that call each other; `lwp_close_family`,
-for a family over tokens; and, for triples implemented by plain triples, `lwp_close_triples` and
-`lwp_close_triples_frame`.
+### 2.5 Claims and knowledge
 
-The ticket lock is a library of three operations
-(`Lantana/HeapLang/Examples/TicketLock2Iface.lean`): `initSpec`, `acquireSpec` and `releaseSpec`
-are specifications by triples with the pre- and postconditions of the lock's specifications, and
-`lockSpec μi μa μr` is their union.  A client calls them by their triples at any `J` that
-contains them (`initSpec_call`, `acquireSpec_call`, `releaseSpec_call`), and `lockSpec_implemented` states
-that the lock implements `lockSpec μi μa μr` at some measures of the three calls.  The client
-and the contended client (`Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean`,
-`Lantana/HeapLang/Examples/TicketLock2IfaceContended.lean`) are proved against
-`lockSpec μi μa μr ∪ J` and closed at `J = ∅`.
+A judgment kept in an invariant that it opens mentions the decoder on both sides of every masked
+update, an equation of mixed variance.  Consistent knowledge answers it
+(`Lantana/ProgramLogic/Knowledge/Claims.lean`, after the claims of the package).  A family of
+claims `A : LClaims B GF U Expr Val C` gives, for each claim `c : C`, its mask `A.mask c` and its
+expression `A.expr c`, and, at a *knowledge* `G : C → iProp B GF`, the decoder `A.dec G`, the
+precondition `A.pre G c i` and the postcondition `A.post G c i v` of the claim run by thread `i`.
+Running a claim is a call of the *licence* of `G`, `A.licence G`, the family over the tokens `G c`
+of the runs of single claims (§2.4); `A.relative J G` is the licence of `G` joined with the
+ambient call specification `J`.
 
-The task queue (`Lantana/HeapLang/Examples/TaskQueue.lean`) has specifications for every family
-`X` of tasks (`isTaskQueueOf r X ql γ ℓ`).  `putSpec r ql ℓ` is `putTask` as a specification by
-triples, whose precondition holds the task in the family of the caller and not the queue's
-handle.  The queue's tasks are client code against it, `taskQ r ql ℓ`, and `putSpec_implementedBy`
-states that the queue implements `putSpec` with its handle at the family of its tasks, so that
-client code against `putSpec` with the handle `isTaskQueue r ql γ ℓ` is a plain `lWP`
-(`putSpec_close`).  A task that puts its successor calls `putTask` by its triple
-(`putSpec_call`), and the reentrant task of `TaskQueueClient` is client code at every argument
-against every `J` that contains `putSpec`, by `lwp_cofix_indexed` (`decrReentrant_putSpec`).
+```lean
+def valid (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) (G : C → iProp B GF) (c : C) :
+    iProp B GF :=
+  iprop(∀ i, A.pre G c i -∗ lwpStep β (A.dec G) J (plwpConf β (A.dec G) (A.relative J G) ⊥)
+    (i, A.mask c, A.expr c, A.post G c i))
+```
 
-### 2.5 Claims: code that holds the handle of its store
+A claim is valid at `G` when, at every thread, its precondition gives the guard: the
+postcondition at a value, otherwise a step of the program or an ambient call, into the judgment
+relative to `G`.  Only the continuation may run the claims of `G`; without the guard every
+knowledge would be consistent.  A knowledge is consistent when each of its claims is valid at it
+(`A.Consistent β J G`), a post-fixed point of validity, and a consistent knowledge closes its
+licence
+(`LClaims.Consistent.plwp_close`, by `LCallSpec.plwp_close`), so a claim of it, under its
+precondition, is a judgment against `J` alone (`LClaims.Consistent.plain`).
 
-A judgment kept in an invariant that it may open mentions the decoder on both sides of every
-masked update, and no floor holds it (§2.3).  Such code is a *claim*
-(`Lantana/ProgramLogic/Knowledge/Claims.lean`, after the claims of the package,
-`docs/consistent-knowledge.md`).  A family of claims `A : lwp.Claims Expr Val PROP K C` gives, for
-each claim `c : C`, its expression `A.expr c` (not a value) and its mask `A.mask c`, and, at a
-*knowledge* `G : C → PROP`, the family of what the holders of the claims hold, the decoder
-`A.dec G : DecGS PROP K`, the precondition `A.pre G c i` that the runner gives and the
-postcondition `A.post G c i`.
+What is known, `A.known β J`, is the greatest knowledge whose claims are valid at every
+*generated* knowledge above it (`A.Generated β J G`, a knowledge that validity generates).  A
+claim is made known by its validity at every
+generated knowledge (`LClaims.known_intro`), by coinduction, where validity may assume the claim
+or a family of claims (`LClaims.known_cofix`, `LClaims.known_cofix_map`), and from a first step
+that is a pure step, paid as every step is with the thread's token of the pure step, one unit of
+fuel of its bill and its witness layers (`LClaims.known_intro_pure_step`,
+`LClaims.known_cofix_pure_step`).  `LClaims.known_consequence` weakens a known claim to another
+about the same expression, and a known claim is its plain judgment at what is known
+(`LClaims.known_plain`).  `Lantana/ProgramLogic/Knowledge/Positions.lean` states the rules of a
+known claim by where it occurs (alone, on the left of a wand, on both sides); they go through the
+plain judgment, and the converse, from the plain judgment to the claim, fails in general.
 
-    def valid (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) (c : C) : PROP :=
-      letI := A.dec G
-      iprop(∀ i, A.pre G c i -∗
-        lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
+Claims at a rank (`Lantana/ProgramLogic/Knowledge/AtRank.lean`).  A family is at the rank `b`
+(`LClaims.AtRank`) when the program parameters fit at `b` and, at every knowledge that fits at `b`,
+its decoder fits below `b` and its pre- and postconditions fit at `b`.  Then validity under
+`.rank b`, against a call specification that preserves fitting at `b`, fits at `b`
+(`LClaims.AtRank.fits_valid`), and so does what is known (`LClaims.AtRank.fits_known`).  A judgment
+under `.rank (Rank.succ r)` opens the invariants of rank `r`, so a claim is stored at the rank that
+it opens.
 
-A claim is valid at `G` when, from its precondition, its expression takes a step against the
-ambient call specification `J` (the hypothesis `⊥` before the step is the guard) into client
-code against `A.spec J G`: `J` joined with the runs of the claims held at `G`, `A.runSpec G`, a
-family over the tokens `G c` of the specifications `A.runOne G c` (§2.4), each of which runs the
-expression of `c` from its precondition.  A run is a call (`lwp_run`), so code that holds a
-claim runs it without proving it again; without the guard every knowledge would be consistent
-(`lwp_of_claim`).  A knowledge is consistent when each of its claims is valid at it
-(`A.Consistent s J G := ∀ c, G c ⊢ A.valid s J G c`).  A consistent knowledge closes its runs
-by `lwp_close_guarded` (`Consistent.lwp_close : lWP[A.spec J G] e … ⊢ lWP[J] e …`), so a claim
-runs as client code against `J` alone (`Consistent.client`, `Consistent.lwp_run`).
+The formula layer (`Lantana/ProgramLogic/Formula/`).  At a level `L` of the package's formula
+layer, the judgment at a knowledge `G` is `L.glwpAt G J X Y` (`Formula/WeakestPre.lean`), under the
+bound of the level at its decoder at `G`, and a family of claims frozen at `G`, whose pre- and
+postconditions are formulas read at `G`, is `L.lclaimsAt G mask expr pre post`, at the rank
+`Rank.succ r` at a knowledge that fits there (`Level.lclaimsAt_atRank`).  The claims about
+programs are one fragment of the asks, `liveCalls Expr Val` (`Formula/Calls.lean`), so that a
+stored contract may mention them: a live call claim `tripleClaim E e P Q` is a mask, an expression
+and, at each thread that runs it, a precondition and a postcondition (of codes,
+`Code.tripleClaim`).  Their validity against an ambient `J` (`callsValidity J`) freezes them at
+`G` (`callsClaims L G`) and asks validity there; a theory that installs it (`LiveCalls T J`) has
+the judgments `Theory.lwpAt T G` and `Theory.lwp T`, against `J` alone.  What is known is
+consistent for the family frozen at it (`Theory.callsClaims_consistent`), so the judgment relative
+to what is known closes (`Theory.plwp_close`), a known claim runs as a plain judgment
+(`Theory.known_plain`, `Theory.known_lwp_triple`), and no second knowledge is constructed.  The
+introduction rules are those of the family (`Theory.known_intro_pure_step_triple`,
+`Theory.known_cofix_pure_step_triple`, `Theory.known_consequence_triple`), and a claim whose
+calls are runs of the claims known in the theory, from its first step on, is known
+(`Theory.known_of_knownRuns_triple`): the libraries of one theory are linked.  A library written
+over a family of claims runs on the live calls alone (`callsTheory`, `callsView_known`,
+`Formula/CallsAlone.lean`).
 
-What is known, `A.known s J := Lattice.known (A.valid s J)`, is consistent
-(`known_consistent`), and a claim that is known runs at the decoder at what is known:
+At a signature (`Lantana/HeapLang/Sig/Basic.lean`), HeapLang's live calls are installed against
+`∅` (`Sig.theoryOf_liveCalls`), and the judgment at `G` is against the licence of `G`,
+`S.callsAt G := callsRelative S.level ∅ G`: the claims of `G` run, and the judgment is relative to
+`G`.  At a knowledge that is only generated it does not close; at `S.known` it does, through
+`Theory.plwp_close`.  The words and rules a library uses (`S.knownTriple`,
+`Sig.known_intro_pure_step_triple`, `S.Generated`) are in `docs/interface.md`, §6.
 
-    theorem known_lwp (c : C) (i : ThreadId) :
-        letI := A.dec (A.known s J)
-        A.known s J c ∗ A.pre (A.known s J) c i ⊢
-          lwp.client s J (i, A.mask c, A.expr c, A.post (A.known s J) c i)
-
-A claim is made known by `known_intro`, `known_coind`, `known_coind_map` or `known_fix`: its
-validity is proved at every global knowledge (`A.Global s J G`, a knowledge that validity
-generates), each of which contains what is known; `known_consequence` weakens a known claim to
-another about the same expression.  A family over `C'` read along a key `C' → C`
-(`lwp.Claims.Along`, `Lantana/ProgramLogic/Knowledge/Along.lean`) has its runs and its valid
-claims in the family over `C` (`Along.runSpec_le`, `Along.valid`), and a knowledge consistent
-for the larger family is consistent for it (`Along.consistent`).
-
-The interpretation of the temporal layer reads the decoder (§2).  The claims modules take it at
-every decoder, `[TemporalInterpDec Expr State Event PROP K]`
-(`Lantana/ProgramLogic/TemporalClass.lean`), whose instance at the decoder in scope is
-`TemporalInterpDec.toTemporalInterp`; so the validity at `G` runs the judgment at `A.dec G` with
-the interpretation there.  The registry's is `regTemporalInterpDec`
-(`Lantana/Trace/TemporalFormula.lean`).
-
-This part uses no rank.  The decoder of a program that uses claims is defined from what is
-known, which mentions the program's ghost names, so adequacy chooses it after their allocation
-(the forms `_dec_late`, `docs/adequacy.md`, §5.1).  At the flat model this gives closed
-theorems with no rank (`Lantana/Examples/Foundations/CallbackFlat.lean`): the main thread of a
-reentrant callback returns (`liveness`), and the program is safe (`safety`).
-
-On the tower (`Lantana/ProgramLogic/Combined/Claims.lean`).  The validity of a claim fits at
-no rank, since `lWP` may open the invariants of every rank.  The claims at a rank `b` are kept
-as a floor:
-
-    def validAt (b : GF.I) (s : Stuckness) (J : lwp.CallSpec_gen Expr Val (IProp GF))
-        (G : C → IProp GF) (c : C) : IProp GF :=
-      floor b (A.valid s J G c)
-    def knownAt (b : GF.I) (s : Stuckness) (J : lwp.CallSpec_gen Expr Val (IProp GF)) :
-        C → IProp GF :=
-      Lattice.known (A.validAt b s J)
-
-Validation at `b` preserves the support of the claims (`fits_validAt`), so what is known at `b`
-fits at `b` (`fits_knownAt`), and it is consistent for the validity itself
-(`knownAt_consistent`), so the rules above run it.  A claim is made known at `b` by
-`knownAt_intro`, `knownAt_coind` or `knownAt_coind_map`, from a proposition or a family that fits
-at `b`.  The
-decoder that reads a name of rank `r` as the floor at `Rank.succ r` of its body (`floorInterp`,
-the invariant state `floorInvGS body G`) is stratified at every knowledge, and the body of a
-name of rank `r` may hold the handle of an invariant of rank `r`.  A family whose decoder is
-this one and whose bodies fit at `b` at a knowledge that fits at `b` (`A.FloorsAt b`) reads a
-name of rank `r` with `b ≤ Rank.succ r` by its body: the floors disappear at what is known at
-`b` (`FloorsAt.dec_knownAt`) and at every knowledge that fits at `b` (`FloorsAt.dec_of_fits`).
-
-The claims of a world (`Lantana/ProgramLogic/Combined/WorldClaims.lean`).  A development on
-the tower declares once the claims that its world `GF` stores, at a rank `b`:
-
-    structure lwp.WorldClaims (Expr Val : Type) [ToVal Expr Val] (GF : WorldSig.{u}) (C : Type _)
-        (b : GF.I) where
-      body : (C → IProp GF) → (r : GF.I) → GF.LabelAt r → IProp GF
-      [readsNative : ∀ G, ReadsNative (body G)]
-      claims : ((C → IProp GF) → DecGS (IProp GF) GF.Labels) →
-        lwp.Claims Expr Val (IProp GF) GF.Labels C
-      fits_body : ∀ G, FitsAll b G → ∀ r u, b ≤ Rank.succ r → Fits (Rank.succ r) (body G r u)
-
-The fields are the body of a label of rank `r` at a knowledge, which reads a native label as its
-lift, the claims at every decoder of a knowledge, and the fit of the bodies at a knowledge that
-fits at `b`: the body of a label of rank `r` with `b ≤ Rank.succ r` fits at `Rank.succ r` (a
-native label of a rank above `b` does not fit at `b`).  `GF.LabelAt r`, `GF.Labels` and
-`GF.label r u` are the labels of rank `r`, the labels and the label `u` of rank `r` of the world
-(`Lantana/BaseLogic/Ranks/World.lean`).  From them the library derives, each by the claims at a
-rank above:
-
-- the decoder at a knowledge, `dec G` (the bodies floored at `Rank.succ r`, by `floorInvGS`),
-  which reads a label by definition (`dec_label`);
-- the family `family` and the proof `floorsAt` that its decoder floors the bodies above `b`;
-- what is known at `b`, `known s J`, which fits at `b` (`fits_known`) and is consistent
-  (`known_consistent`);
-- the invariant state at what is known, `invGS s J : InvGS GF`;
-- the global knowledges `Global s J G`, which fit at `b` (`Global.fits`);
-- the content of a label of rank `r` with `b ≤ Rank.succ r`, its body, at a global knowledge
-  (`Global.dec_label`) and at what is known (`dec_label_known`), and the instance `body_stored`
-  that the body is stored under the label there (given `RankLe b (Rank.succ r)`);
-- the run rules (`known_lwp`, `known_lwp_run`).
-
-A claim of the world is made known by the rules of the family at `b` (`lwp.Claims.knownAt_intro`,
-`lwp.Claims.knownAt_coind_map`), since `known s J` is what is known of `family` at `b`
-(`lwp.Claims.knownAt`).
-
-Its binders are the classes at a world (`[LantanaGS Expr State Event Val GF]`), so the levels
-are the ranks of the world.  Claims at a rank are a floor of the validity, which runs over every
-name of the world: the decoder of the world is the one at what is known, and a development takes
-it as the invariant state of its world, at a closed world by one instance and for a world given
-as a variable by `letI := W.invGS s ∅`.  `Lantana/Examples/Foundations/ClaimsTower.lean` states
-the claims of the loop as the claims of a world (`loopWorld`).
-`Lantana/Examples/Foundations/CallbackTower.lean` closes the same program, with the same
-theorems, as the flat example on the tower, at the closed world whose names are the cells
-(`WorldSig.closedWith (exG Empty) Loc`), with the cells under the least rank and the calls at its
-successor (`cbClaims`); `docs/interface.md`, §4, on a development at one world, quotes it.
-
-Formulas (`Lantana/ProgramLogic/Combined/Formula.lean`).  The labels of a world may be the
-formulas of the package's syntax (`no-step-index/NoStepIndex/ProgramLogic/Formula/`):
-`WorldSig.formulas GS Expr Val S` is the world of the cameras `GS` whose labels are the formulas
-of the signature `S`, with Lantana's masks, the expressions that are not values and a thread
-with an optional value as the arguments of the formulas.  A level `L` of the rank `r`
-(`Formula.ground`, `Formula.logicLevel` for the connectives alone) gives the claims of the world
-at `Rank.succ r` (`Formula.worldClaims`), whose body of a label is its reading by `L`; a claim
-with codes for its pre- and postcondition is `Formula.liveClaim`.  At a knowledge that fits, the
-decoder reads the label of a code as the code's meaning (`Formula.dec_code_of_fits`), and at what
-is known the meaning is stored there (`Formula.stored_code`).  What is known
-(`Formula.known`) is made by the rules of the claims at a rank, also by coinduction along a key
-(`lwp.Claims.knownAt_coind_map`), or, for live claims, from a plain judgment proved at every
-global knowledge (`Formula.known_liveClaim_of_lwp`), and it runs (`Formula.known_lwp_run`,
-`Formula.known_lwp`).
-`Lantana/Examples/Foundations/FormulaCallback.lean` closes the callback, with the theorems of the
-flat example, at a world whose labels are the formulas of the connectives.
-
-### 2.6 Stored code that submits its successor: three routes
-
-The reentrant task of the task queue puts its successor into the queue that stores it.  It is
-verified three times, each time up to the joint theorem of liveness and safety, and the three
-theorems have the same statement (`LantanaTest/HeapLang/Examples/Queue.lean` checks it by `rfl`
-against `TaskQueueClient.liveness_safety`).
-
-*By a call specification* (§2.4; the library, `Lantana/HeapLang/Examples/TaskQueueClient.lean`).
-The tasks of the queue are client code against `putSpec`.  The task is client code by
-coinduction on the judgment (`decrReentrant_putSpec`), and `putSpec_implementedBy` closes it.
-Any client of `putSpec` may put tasks after the queue is created; a task that calls another
-library's specification is not in the family.
-
-*By its capture* (`Lantana/HeapLang/Examples/QueueEnvelope.lean`,
-`Lantana/HeapLang/Examples/QueueClient.lean`, `Lantana/HeapLang/Examples/QueueProviders.lean`).  The
-family of the queue is the plain judgment or the envelope of the claims held at a predicate `Γ` of
-keys (`taskFamily Γ q ℓ`), a key naming the task, the run of the worker and the result.  A task that
-only submits its successor does not need that the successor runs: its body is a plain `lWP` at every
-`Γ` that holds its capture (`decrReentrant_lwp`, `decrClaim_lwp`), the successor is submitted as the
-floor of the capture (`isTask_taskFamily`, `isTask_decrReentrant`), and the family runs because
-every body does (`runs_of_lwp`).  There is no coinduction, no knowledge and no call specification,
-and these files use the ranks alone (so `scripts/check-foundations.py` classifies them).  `Γ` is
-chosen when the queue is created: the client takes `Γ` to be its capture `decrClaim`, and two
-providers that know each other only by an entailment take the sum of their captures (`runs_or`,
-`runs_linkedClaim`; the second provider, `submitDecr`, puts a task of the first).  After that, only
-tasks of `Γ` and ordinary floored tasks (`isTask_lwpFamily`) are put.
-
-*By known claims* (§2.5; `Lantana/HeapLang/Examples/QueueClaims.lean`,
-`Lantana/HeapLang/Examples/QueueClaimsClient.lean`).  `Γ` is what is known of the claims of tasks
-(`QueueClaims.known r`).  The claim of the task is valid at every knowledge that holds it, from
-the plain body (`lwp.Claims.valid_of_lwp`, `decrClaim_valid`), so it is known by one coinduction
-(`decrClaim_known`), and what is known runs by consistency (`known_lwp`, `runs_known`).  A
-provider may make its claims known after the queue is created, and a task may run a claim of
-another; the price is the claims of both foundations.
-
-`QueueClient.lean` proves the client once, from the body to the trace theorems, for every `Γ`
-that holds `decrClaim` and whose claims run; the second and third routes are its instances at
-`decrClaim` (`QueueProviders.lean`) and at `known` (`QueueClaimsClient.lean`).  For this client
-the three proofs have about the same length, so the library keeps the first route, whose
-generic part is the library's own; the second is the one to take when
-tasks should need no coinduction, the third when tasks run each other's claims or join late.
+Adequacy.  The adequacy theorems take the judgments of the threads against `∅` at the empty
+hypothesis, under `.rank b` at a decoder that fits below `b`, with postconditions that fit at `b`
+(`plwp_adequacy_temporal`, `Lantana/ProgramLogic/Adequacy/Temporal.lean`; `docs/adequacy.md`,
+§5.1).  At a theory the decoder is that of what is known
+(`Theory.plwp_adequacy_temporal`, `Lantana/ProgramLogic/Formula/Adequacy.lean`), and at a
+signature the judgment of a thread, `S.lwp`, is closed by `Theory.plwp_close`
+(`docs/interface.md`, §9).
 
 ## 3. The lifting lemmas
 
-The lifting lemmas turn the steps of the language into rules of `lWP`, after Iris-Lean's
+The lifting lemmas turn the steps of the language into rules of the judgment, after Iris-Lean's
 `Lifting` and `EctxLifting`, and each step carries the obligation interface.  Each concludes
-`lWP[J]⟨r, g⟩` and asks for the weakest preconditions of the thread and of the forked threads
-after the step at `lWP[J]⟨g, g⟩`, so that a loop's coinduction hypothesis is usable there (§2).
-A step of thread `i` takes its bill `thCarriers i G` with one unit of fuel of each obligation of
-the bill, `Obl.fuels G 1`, and the layers `Wit.layers R` of a set `R` of witnesses.  It gives
-back the bill, a credit to each witness (`Wit.creds R`), and to each forked thread `j` its
-running handle `thActive j`, no children `thKids j ∅` and an empty bill `thCarriers j ∅`.
+`glwp β d J r g` and asks for the judgments of the thread and of the forked threads after the
+step at `g g`, so that a loop's coinduction hypothesis is usable there (§2).  A step of thread `i`
+takes its bill `thCarriers i D` with one unit of fuel of each obligation of the bill,
+`Obl.fuels D 1`, and the layers `Wit.layers R` of a set `R` of witnesses.  It gives back the bill,
+a credit to each witness (`Wit.creds R`), and to each forked thread `j` its running handle
+`thActive j`, no children `thKids j ∅` and an empty bill `thCarriers j ∅`.
 
 A step also answers for the declared fairness assumptions.  The lemmas named `_nodes` or
 `_or_crashed` take the counts `Fair.counts c` of some assumptions and fairness witnesses `Rf`; for
 each step, after its update, the prover shows that every assumption the step grants has its count
 in `c`, and gets back the counts, the granted ones incremented, with the outcome of each witness.
-The other lemmas of a step (`lwp_lift_step`, `lwp_lift_step_si`, `lwp_lift_step_fupd`,
-`lwp_lift_atomic_step` and the base-step forms) ask there that the step grant nothing
+The other lemmas of a step (`glwp_lift_step`, `glwp_lift_step_si`, `glwp_lift_step_fupd`,
+`glwp_lift_atomic_step` and the base-step forms) ask there that the step grant nothing
 (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted` up front
-(`docs/fairness.md`, §4).
+(`docs/fairness.md`, §4).  Under a declaration of actions owned by threads, the lemmas of
+`Lantana/ProgramLogic/WeakestPre/OwnedActions.lean` take the thread's counts and ask no fact about
+the grants of a step: `glwp_lift_step_nodes_si_owned`, `glwp_lift_step_or_crashed_si_owned`,
+`glwp_lift_step_nodes_si_late_owned` and `glwp_lift_step_or_crashed_fupd_mupd_owned`.  The last is
+the one a thread of a machine applies at every step: the step keeps the crash statuses, a model
+update runs in front of it, the thread learns at the step whether it is crashed and pays its bill
+or steps for free, and the update after the step has the shape of Iris-Lean's.
 
-Under a declaration of actions owned by threads, the lemmas of
-`Lantana/ProgramLogic/OwnedActions.lean` take the thread's counts and ask no fact about the
-grants of a step (`docs/fairness.md`, §4): `lwp_lift_step_nodes_si_owned`,
-`lwp_lift_step_or_crashed_si_owned`, `lwp_lift_step_nodes_si_late_owned` and
-`lwp_lift_step_or_crashed_fupd_mupd_owned`, each with the suffix `_owned`.  The last is
-the one a thread of a machine applies at every step: the step keeps the crash statuses, a base
-model update runs in front of it, the thread learns at the step whether it is crashed and pays
-its bill or steps for free, and the update after the step has the shape of Iris-Lean's
-(`lwp_lift_step_or_crashed_fupd_mupd` with the counts of a part of the assumptions).
-
-The lemmas come at two levels (`Lantana/ProgramLogic/Lifting.lean`).  `lwp_lift_step_nodes`,
-`lwp_lift_step_or_crashed` and `lwp_lift_step` see the history and the position,
-`historyTInterp h n σ₁ tp`, and take a model update before and after the step.  The others see
-only the state interpretation: they give it at the state and any events so far,
-`stateInterp σ₁ es tp`, and ask it back with the events `es'` of the step appended,
-`stateInterp σ₂ (es ++ es') tp'`.  They take no model update in front of the step, except the
-forms with the suffix `_mupd` (below).  The lemmas of a step whose names have no `_nodes`, other
-than the stuck and the pure forms, take the hypothesis `KeepsCrashed i e₁`: every step of `i`
-from `e₁`, in any context and any pool, keeps the statuses.  It holds in a language that never
+The lemmas come at two levels (`Lantana/ProgramLogic/WeakestPre/Lifting.lean`), all from one root
+over the history interpretation that runs the rounds of the step for any family of configurations
+(`lwpPre_lift_step_nodes`).  `glwp_lift_step_nodes`, `glwp_lift_step_or_crashed` and
+`glwp_lift_step` see the history and the position, `historyTInterp β d h n σ₁ tp`, and take a
+model update before and after the step.  The others see only the state interpretation: they give
+it at the state and any events so far, `stateInterp σ₁ es tp`, and ask it back with the events
+`es'` of the step appended, `stateInterp σ₂ (es ++ es') tp'`.  They take no model update in front
+of the step, except the forms with the suffix `_mupd` (below).  The lemmas of a step whose names
+have no `_nodes`, the pure forms included, take the hypothesis `KeepsCrashed i e₁`: every step of
+`i` from `e₁`, in any context and any pool, keeps the statuses.  It holds in a language that never
 crashes (`KeepsCrashed.of_never`; `HeapLang.keepsCrashed`).
 
 Which lemma to use:
 
-- A step of a running thread that keeps the statuses and grants nothing: `lwp_lift_step_si`, or
-  `lwp_lift_step` for a proof that needs the history or a model update around the step;
-  `lwp_lift_atomic_step` for a step to a value.
+- A step of a running thread that keeps the statuses and grants nothing: `glwp_lift_step_si`, or
+  `glwp_lift_step` for a proof that needs the history or a model update around the step;
+  `glwp_lift_atomic_step` for a step to a value.
 - A step of a thread that may be crashed, in the current configuration or because another thread
-  may crash it: `lwp_lift_step_or_crashed`.  Having seen the configuration, the thread pays its
-  bill (`Obl.fuels G 1`) or, crashed (`Cfg.Crashed (tp, σ₁) i`), pays nothing and gets the bill
+  may crash it: `glwp_lift_step_or_crashed`.  Having seen the configuration, the thread pays its
+  bill (`Obl.fuels D 1`) or, crashed (`Cfg.Crashed (tp, σ₁) i`), pays nothing and gets the bill
   back empty.
-- A step that crashes or recovers threads: `lwp_lift_step_nodes_si`, or `lwp_lift_step_nodes`.
+- A step that crashes or recovers threads: `glwp_lift_step_nodes_si`, or `glwp_lift_step_nodes`.
   After the step, the thread hands in the nodes (`Th.nodes`) of the threads the step crashes and
-  receives those of the threads it recovers.  In `lwp_lift_step_nodes_si` this happens in a model
-  update at the empty mask inside the physical round, run against the history of the new
-  configuration, where a thread can discharge obligations whose formulas hold only after the
-  step, with their invariants opened before it (`docs/activity.md`, §3).
+  receives those of the threads it recovers, in a model update at the empty mask inside the
+  physical round, run against the history of the new configuration, where a thread can discharge
+  obligations whose formulas hold only after the step, with their invariants opened before it
+  (`docs/activity.md`, §3).
 - A step whose bill depends on its result, or a state interpretation that holds the bill:
-  `lwp_lift_step_nodes_si_late`.  The bill, its fuel, the witnesses and the counts are chosen per
-  step, after the step and its update, and the state interpretation is asked back once they
-  and the forked threads' pieces have come back, before the model update inside the physical
-  round.  So a state interpretation may hold a ledger with every thread's bill and counts: the
-  caller takes the stepping thread's entry out and puts it back, with the entries of the forked
-  threads.  The weakest preconditions of the thread and of the forked threads then come under
-  a model update that restores the mask, `|={∅,E}=>m`.  So an invariant that was opened before
-  the step can stay open across a model update after it: a proof allocates a temporal formula
-  from what the step produced (`alwaysIGuar_alloc`), stores its record in that invariant and
-  closes it (`mupd_fupd_acc`).  `lwp_lift_step_nodes_si`, whose weakest preconditions come under
-  a fancy update to `E` and then a model update at `E`, is a corollary (`mupd_fupd_left`).
-- A proof written for Iris-Lean's `wp_lift_step`: `lwp_lift_step_nodes_fupd`,
-  `lwp_lift_step_or_crashed_fupd` for a step that keeps the statuses, and `lwp_lift_step_fupd`
+  `glwp_lift_step_nodes_si_late`.  The bill, its fuel, the witnesses and the counts are chosen per
+  step, after the step and its update, and the state interpretation is asked back once they and
+  the forked threads' pieces have come back, before the model update inside the physical round.
+  So a state interpretation may hold a ledger with every thread's bill and counts: the caller
+  takes the stepping thread's entry out and puts it back, with the entries of the forked threads.
+  The judgments of the thread and of the forked threads then come under a model update that
+  restores the mask, so an invariant that was opened before the step can stay open across a model
+  update after it (`mupd_fupd_acc`).  `glwp_lift_step_nodes_si`, whose judgments come under a
+  masked update to `E` and then a model update at `E`, is a corollary (`mupd_fupd_left`).
+- A proof written for Iris-Lean's `wp_lift_step`: `glwp_lift_step_nodes_fupd`,
+  `glwp_lift_step_or_crashed_fupd` for a step that keeps the statuses, and `glwp_lift_step_fupd`
   for a step that keeps the statuses and grants nothing.  After the bill has come back, they ask
-  a fancy update from the empty mask back to `E` that returns the state interpretation and the
-  weakest preconditions (in `lwp_lift_step_nodes_fupd`, also the nodes of the threads the step
-  crashes, against those of the threads it recovers).  The bill is presented per step, after
-  the step's update: the progress round of that step uses it.
+  a masked update from the empty mask back to `E` that returns the state interpretation and the
+  judgments (in `glwp_lift_step_nodes_fupd`, also the nodes of the threads the step crashes,
+  against those of the threads it recovers).
 - A step with a model update in front of it, at the same opening of the state interpretation,
   such as the allocation of a fairness witness that the step then pays from: the forms with the
-  suffix `_mupd`, whose callbacks take the step's position `n` and have a base model update
-  `|=[n]=>m` after the opening.  The form without the suffix follows, with the update introduced.
-  - `lwp_lift_step_nodes_si_late_mupd`, for `lwp_lift_step_nodes_si_late`.
-  - `lwp_lift_step_nodes_fupd_mupd`, for `lwp_lift_step_nodes_fupd`.
-  - `lwp_lift_step_or_crashed_fupd_mupd`, for `lwp_lift_step_or_crashed_fupd`.
+  suffix `_mupd`, whose premises take the step's position `n` and have the model's update
+  `mupdBase β d n` after the opening (`glwp_lift_step_nodes_si_late_mupd`,
+  `glwp_lift_step_nodes_fupd_mupd`, `glwp_lift_step_or_crashed_fupd_mupd`).  The form without the
+  suffix follows, with the update introduced.
 - Between steps, a proof that needs what the state interpretation holds, such as its bill in a
-  ledger: `lwp_stateInterp_mupd` (`Lantana/ProgramLogic/WeakestPreRules.lean`).  In front of the
-  `lWP` of an expression that is not a value, it hands the state interpretation at the current
-  state, events and pool, with the fact that the thread runs the expression in that pool, to a
-  base model update `|=[n]=>m` between two fancy updates, and takes it back at the same state,
-  events and pool; `lwp_stateInterp_mupd_mask` takes it back at another mask `E'` and returns to
-  `E` by a model update.  The forest operations have base forms to run there, named `…_mupdBase`
-  (`Obl.new_mupdBase`, `Th.carriers_resync_mupdBase`, …; `Lantana/ProgramLogic/OblForest.lean`).
-  `mupd_of_stateInterp` is the same for a model update alone, without the thread's fact.  An
-  operation that reads the history or the temporal registry, such as the discharge of an until,
-  does not run there: it runs in a model update in front of the `lWP`.
-- A stuck thread, for `MaybeStuck`: `lwp_lift_stuck`, `lwp_lift_pure_stuck`.
-- Pure steps: `lwp_lift_pure_step_no_fork`, `lwp_lift_pure_det_step_no_fork`, `lwp_pure_step`,
-  `lwp_pure_step_simple` (below; `Lantana/ProgramLogic/PureSteps.lean`).
+  ledger: `glwp_stateInterp_mupd`.  In front of the judgment of an expression that is not a
+  value, it hands the state interpretation at the current state, events and pool, with the fact
+  that the thread runs the expression in that pool, to the model's update `mupdBase β d n`
+  between two masked updates, and takes it back at the same state, events and pool;
+  `glwp_stateInterp_mupd_mask` takes it back at another mask `E'` and returns to `E` by a model
+  update.  The operations of the forest have forms to run there, named `…_mupdBase`
+  (`Obl.new_mupdBase`, `Th.carriers_resync_mupdBase`, …,
+  `Lantana/ProgramLogic/Obligations/Forest.lean`).  `mupd_of_stateInterp` is the same for a model
+  update alone, without the thread's fact.  An operation that reads the history or the temporal
+  registry, such as the discharge of an until, does not run there: it runs in a model update in
+  front of the judgment.
+- Pure steps: `glwp_lift_pure_step_no_fork`, `glwp_lift_pure_det_step_no_fork`, `glwp_pure_step`,
+  `glwp_pure_step_simple` (below; `Lantana/ProgramLogic/WeakestPre/PureSteps.lean`).
 
-For a language with evaluation contexts, `Lantana/ProgramLogic/EctxLifting.lean` states these lemmas
-with base steps and base reducibility (`lwp_lift_base_step`, `lwp_lift_atomic_base_step`,
-`lwp_lift_atomic_base_step_no_fork`, `lwp_lift_pure_det_base_step_no_fork`, the stuck forms), and
-`lwp_bind_fill` binds at an evaluation context.  Every evaluation context is a context of an
-`EctxLanguage` (`EctxLanguage.instContextFill`), so these lemmas quantify over `K` without the
-hypothesis `Language.Context (fill K)`.
+There is no rule for a stuck thread: a step proves the reducibility of the thread.  For a language
+with evaluation contexts, `Lantana/ProgramLogic/WeakestPre/EctxLifting.lean` states these lemmas
+with base steps and base reducibility (`glwp_lift_base_step`, `glwp_lift_atomic_base_step`,
+`glwp_lift_atomic_base_step_no_fork`, `glwp_lift_pure_det_base_step_no_fork`), and `glwp_bind`
+binds at an evaluation context, whose context instance the language gives.
 
 A pure step changes the expression of the thread, which the state interpretation may know:
 HeapLang's holds the pool, and the thread holds a token of its own expression.  The class
 `PureExecSI ς i` says that a pure step of thread `i` updates the token `ς i e` and the state
-interpretation together.  The pure lemmas take the safety condition `Stuckness.PureSafe`:
-reducible for `NotStuck`, not a value for `MaybeStuck`.
-`lwp_lift_pure_step_no_fork` and `lwp_lift_pure_det_step_no_fork` take one step, `lwp_pure_step`
-takes `n` steps paid one by one, and `lwp_pure_step_simple` pays for `n > 0` steps at once with
-`n` units of fuel of each obligation of the bill, and gives back to each witness `n` credits or
-the discharge of its obligation (`Wit.cred r n ∨ Obl.discharged r`): the paper's STEP-PURE and
-STEP-PURE-WIT in one rule.  Its proof splits off the fuel of one step (`Obl.fuels_add`) and adds
-up the credits (`Wit.creds_succ`).
+interpretation together.  `glwp_lift_pure_step_no_fork` and `glwp_lift_pure_det_step_no_fork`
+take one step, `glwp_pure_step` takes `n` steps paid one by one, and `glwp_pure_step_simple` pays
+for `n > 0` steps at once with `n` units of fuel of each obligation of the bill, and gives back to
+each witness `n` credits or the discharge of its obligation (`Wit.cred r n ∨ Obl.discharged r`):
+the paper's STEP-PURE and STEP-PURE-WIT in one rule.  Its proof splits off the fuel of one step
+(`Obl.fuels_add`) and adds up the credits (`Wit.creds_succ`).
 
 ## 4. HeapLang's laws
 
-HeapLang is an Iris-Lean `EctxItemLanguage` (`instEctxItemLanguageExp`), from which Iris-Lean
-derives its evaluation contexts `EvContext Exp (List ECtxItem)` (lists of items, innermost
-first), the `EctxLanguage` and the `Language`.  HeapLang emits no events (`Event := Empty`):
-its base step ignores the argument, which can only be `[]` (`events_eq_nil`), and its state
-interpretation ignores the events so far.  No
-thread of HeapLang is ever crashed (`instCrash`, `HeapLang.not_crashed`), so its steps keep the
-statuses (`HeapLang.keepsCrashed`) and crashing is permanent (`HeapLang.staysCrashed`).
+HeapLang is an Iris-Lean `EctxItemLanguage` (`instEctxItemLanguageExp`,
+`Lantana/HeapLang/Instances.lean`), from which Iris-Lean derives its evaluation contexts
+`EvContext Exp (List ECtxItem)` (lists of items, innermost first), the `EctxLanguage` and the
+`Language`.  Its semantics (`Lantana/HeapLang/Semantics.lean`) is Iris-Lean's with the context
+item `label t` and the base steps of `label` and `chooseNat`, without prophecies.  HeapLang emits
+no events (`Event := Empty`): its base step has no argument for them, a step's list of events can
+only be `[]` (`events_eq_nil`), and its state interpretation ignores the events so far.  No thread
+of HeapLang is ever crashed (`instCrash`, `HeapLang.not_crashed`), so its steps keep the statuses
+(`HeapLang.keepsCrashed`) and crashing is permanent (`HeapLang.staysCrashed`).
 
-The class instances are adapted from Iris-Lean's, for the labels and `chooseNat` of Lantana's
-HeapLang and without prophecies: `Atomic` for each operation on values (by
-`atomic_of_subredexes`), and `PureExec` for each pure base step (by `pureStep_of_baseStep`), with
-`instPureExecEqOp` tried before the generic `instPureExecBinOp`.  `atomic_of_baseStep_ofVal` is a
-theorem, not an instance, since `BaseStep` is not a class.
+The class instances are adapted from Iris-Lean's: `Atomic` for each operation on values whose
+step ends in a value (by a local tactic `solve_atomic`), and `PureExec` for each pure base step
+(by `mk_pure_prim_step`), with `instPureExecEqOp` tried before the generic `instPureExecBinOp`.
+`base_step_to_val_atomic` is a theorem, not an instance, since `BaseStep` is not a class.
 
-The ghost state `HeapGS_gen Lv G` is the temporal layer `TemporalGS_gen Exp State Empty Lv G`
-and `HeapStateGS_gen G` (at a world, `HeapGS GF`, `Lantana/HeapLang/Ranks.lean`): the
-heap, Iris-Lean's `genHeap`
-from locations to `Option Val`, and the thread-expression map, a ghost map from thread ids to
-expressions.  The state interpretation `stateInterp σ tp` holds the heap of `σ` and the map of
-the pool `tp`, so the map is the pool.  Points-to is `l ↦{dq} v` at `Option Val`: `l ↦ some v`
-holds a value, and a freed location is `l ↦{q} none`.  A new location comes
-with its meta token `metaToken l ⊤`, Iris-Lean's, from which ghost names can be attached to the
-location: `lwp_alloc` gives it with the points-to, and `HeapLang.heapState_init` gives
-those of the initial heap.
+The state (`Lantana/HeapLang/State.lean`) lives in two components of the base with no ghost name:
+the heap, from locations to optional values (`HeapLangIn B`, the heap of
+`Lantana/Lib/Heap/Heap.lean`), and the thread map, a ghost map from thread ids to expressions
+(`ThreadMapIn B`).  The state interpretation is the heap interpretation of the state's heap with
+the authority of the thread map at the pool, `threadMapAuth tp`, so the map is the pool; forked
+threads have the postcondition `True` (`heapLangLProgramG`).  Points-to is `l ↦{dq} v` at
+`some v`, and a freed location is `pointsTo l (DFrac.own 1) none`.
 
 The token `threadExpr i C e` is exact ownership of the expression `fill C e` of thread `i`, split
 into the caller's context `C` and the current subexpression `e`; `threadExpr_fill` moves a
-context between the two, and `exits v @ i` is `threadExpr i [] (.val v)`.  Since `lwp.step`
+context between the two, and `exits v @ i` is `threadExpr i [] (ofVal v)`.  Since `lwp.step`
 quantifies over the contexts `K` that put the thread's expression in the pool, a law relates `K`
 to the token's `C` (§2.1): when `e` can step, the token and the pool give `K = C`
 (`threadExpr_ctx`, by `fill_ctx_step_inj`).  So the pool after the step is
 `tp.set i (fill C e')`, and the token and the map change together (`threadMapAuth_update`, and
 `threadExpr_pureExecSI` for pure steps).
 
-Every step law takes the token and `stepPre i G R` (the bill, one unit of fuel of each of its
-obligations, the witness layers) and gives back the token and `stepPost i G R` (the bill, the
-witnesses' credits): the paper's STEP rules.  The laws are Texan triples at any call
-specification and any coinduction hypotheses,
-`l⟦J⟧⟨r, g⟩{{{ P }}} e @ s; i; E l{{{ x, RET v; Q }}}`, that is
-`∀ Φ, P -∗ (∀ x, Q -∗ Φ v) -∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, under `□` inside `iprop`
-(`Lantana/ProgramLogic/Notation.lean`); the plain triple `l{{{ P }}} e … l{{{ … }}}` is the same at
-`∅` and no hypotheses, and `l⟨r, g⟩{{{ P }}}` and `l⟦J⟧{{{ P }}}` leave out one of the two.
-`stepPre_nil` and `stepPre_wit` (in `Lantana/HeapLang/ProofMode.lean`) build
-`stepPre` for no witness or one, and `Wit.creds_singleton` reads back the credit of one witness.
+Every step law takes the token and `stepPre i D R` (the bill, one unit of fuel of each of its
+obligations, the witness layers) and gives back the token and `stepPost i D R` (the bill, the
+witnesses' credits): the paper's STEP rules.  The laws (`Lantana/HeapLang/PrimitiveLaws.lean`)
+hold at every bound, decoder, call specification and hypotheses, in the form
+`P -∗ (Q -∗ Φ w) -∗ glwp β d J r g i E e Φ`:
 
-`lwp_heap_step_of_ungranted` is the common part of the laws of a step that forks no thread,
-ends in a value and grants nothing, which supply only the effect on the heap.  The laws are
-stated under the fair choices that a program of HeapLang declares, `FairChoices`, whose grants
+```lean
+theorem glwp_load (l : Loc) (dq : DFrac) (v : Val) :
+    ⊢ threadExpr i C hl(!#l) ∗ stepPre i D R ∗ l ↦{dq} v -∗
+      (threadExpr i C (Exp.ofVal v) ∗ stepPost i D R ∗ l ↦{dq} v -∗ Φ v) -∗
+      glwp β d J r g i E hl(!#l) Φ
+```
+
+At a signature they apply to `S.glwpAt` as they stand, since its words are reducible.
+`glwp_heap_step_of_ungranted` is the common part of the laws of a step that forks no thread, ends
+in a value and grants nothing, which supply only the effect on the heap (`HeapStep`).  The laws
+are stated under the fair choices that a program of HeapLang declares, `FairChoices`, whose grants
 are `chooseNat` steps (`docs/fairness.md`, §1).  There the base step of another redex grants
-nothing: `lwp_heap_step`, for a redex other than `chooseNat`, gives `lwp_alloc`, `lwp_free`,
-`lwp_load`, `lwp_store`, `lwp_xchg`, `lwp_cmpXchg_fail`, `lwp_cmpXchg_suc` and `lwp_faa`.
-`lwp_chooseNat` is for a thread with no fair choice; `lwp_chooseNat_fair`,
-`lwp_chooseNat_count` and `lwp_chooseNat_counts` take the counts of the thread's fair choices
-(`docs/fairness.md`, §4).
-`HeapLang.lwp_pure_step` is `lwp_pure_step_simple` for the token, with the credits of one
-step whatever the number `n` of steps: one credit to each witness (`Wit.creds_of_nat`), the
-shape that the step tactics hand to their continuation.  A caller that wants the
-`n` credits of each witness uses `lwp_pure_step_simple`.  In `lwp_fork`, the children
-`K ⊆ G` of the parent move to the new thread with one unit of fuel each and become its children
-and its bill; the parent keeps `G \ K` as both (`Th.carriers_resync`), and the new thread starts
-with its token, its running handle, and the postcondition `lwp.liftTerm j (fun _ _ => True)`;
-its triple is asked at `⟨g, g⟩`, after the step.
+nothing: `glwp_heap_step`, for a redex other than `chooseNat`, gives `glwp_alloc`, `glwp_free`,
+`glwp_load`, `glwp_store`, `glwp_xchg`, `glwp_cmpXchg_fail`, `glwp_cmpXchg_suc` and `glwp_faa`.
+`glwp_chooseNat` is for a thread with no fair choice; `glwp_chooseNat_fair`,
+`glwp_chooseNat_count` and `glwp_chooseNat_counts` take the counts of the thread's fair choices
+(`docs/fairness.md`, §4).  `HeapLang.glwp_pure_step` is `glwp_pure_step_simple` for the token,
+with one credit to each witness whatever the number `n` of steps (`Wit.creds_of_nat`), the shape
+that the step tactics hand to their continuation; a caller that wants the `n` credits of each
+witness uses `glwp_pure_step_simple`.  In `glwp_fork`, the children `K ⊆ D` of the parent move to
+the new thread with one unit of fuel each and become its children and its bill; the parent keeps
+`D \ K` as both, and the new thread starts with its token, its running handle, and the
+postcondition `lwp.liftTerm j fun _ _ => True`; its judgment is asked at `g g`, after the step.
 
 ## 5. The step tactics
 
-The tactics of `Lantana/HeapLang/ProofMode.lean` take HeapLang's pure steps and binds in the proof
-mode. They rest on three lemmas: `tac_lwp_pure` takes the `n` pure steps of the redex of `e`, paid
-with `n` of the `n + m` units of fuel of the bill; `tac_lwp_step` takes one pure step that observes
-no witness; `tac_lwp_bind` focuses on a subexpression and moves its context into the token.
+The tactics of `Lantana/HeapLang/Tactics.lean` and `Lantana/HeapLang/TacticsHeap.lean` take
+HeapLang's steps in the proof mode, at a goal `glwp β d J r g i E e Φ` (or `plwp`, or a word of a
+signature that abbreviates it), recognized by the head `glwp` at its full arity.  A step of
+thread `i` takes the token `threadExpr i C e`, the bill `thCarriers i D` and one unit of fuel
+`Obl.fuels D (m + 1)`; the tactics find the three in the spatial context by their shapes, give
+them back under their names (the fuel with `m` units, the token at the reduct), and strip the
+model update.  A step ends at the hypotheses `g g`, so the guarded hypothesis is usable after it
+and a plain goal stays plain.
+
+They rest on lemmas of `Lantana/HeapLang/TacticLemmas.lean` and
+`Lantana/HeapLang/TacticLemmasHeap.lean`: `tac_lwp_pure` takes the `n` pure steps of the redex of
+`e`, paid with `n` of the `n + m` units of fuel of the bill, for witnesses that get their credits;
+`tac_lwp_step` takes one pure step that observes no witness; `tac_lwp_bind` focuses on a
+subexpression and moves its context into the token, and `tac_lwp_bind_guarded`, at `r = ⊥` and an
+expression that is not a value, ends its continuation at `g g`; `tac_lwp_atomic` and
+`tac_lwp_atomic_wit` take an atomic step at a subexpression in evaluation position, without and
+with a witness; `tac_lwp_alloc` and `tac_lwp_fork` take allocation and fork; `tac_lwp_step_at`
+takes a pure step given by its own instance of `PureExec`, as the β-step of a function whose name
+stays folded.
 
 The redex is found by instance search.  `PureExecCtx φ n e e'` says that `e` reaches `e'` by `n`
 pure steps of its redex, under `φ`.  Its instances go down the context items of `e` in HeapLang's
 right-to-left evaluation order (into a left operand only once the right one is a value), and the
 redex itself comes from the `PureExec` instances of `Lantana/HeapLang/Instances.lean`
-(`PureExecCtx.ofPureExec`). `InCtx e' e K` finds the context `K` with `e = fill K e'` in the same
-way, for `tac_lwp_bind`.  The result of `PureExec` is an output of the search, so the generic
+(`PureExecCtx.ofPureExec`).  `InCtx e' e K` finds the context `K` with `e = fill K e'` in the same
+way, for a bind.  The result of `PureExec` is an output of the search, so the generic
 `instPureExecUnOp` and `instPureExecBinOp`, which leave the result `v'` to their pure condition
-`op.eval v = some v'`, cannot serve; instances for `~#b`, and for `+`, `-`, `≤` and `<` on integers,
-give the result directly.
+`op.eval v = some v'`, cannot serve; `instPureExecUnOpEval` and `instPureExecBinOpEval` give the
+result computed, with the pure condition that it exists.
 
-The tactics that take the hypotheses by name:
+- `lwp_pure` takes one pure step of the redex, its hypotheses found; `lwp_pure H HG HF` names the
+  token, the bill and the fuel; `lwp_pure (e)` steps only at a redex that unifies with the
+  pattern `e`.  The pure condition is tried with `trivial` and `decide`, else left as a goal.
+- `lwp_pures` repeats `lwp_pure` until the expression is a value, has no one-step pure redex, has
+  one whose pure condition `trivial` and `decide` do not prove, or has no fuel left for it; it
+  fails if it takes no step.  `lwp_pures [h₁, …, hₙ]` decides the comparisons it meets with the
+  facts `h₁, …, hₙ` (`decideByFacts`).  Under `lwp_cofix` it stops where the coinduction
+  hypothesis applies to the goal (`atCofixHyp`), so that a loop applies it at its recursive call.
+- When no fuel of the bill has a unit left, `lwp_pure` names the fuel and the expression, and
+  `lwp_pures`, the heap tactics, `lwp_apply` and `lwp_value` give that message where a pure step
+  is left for want of fuel (`fuelRunOut?`).
+- `lwp_bind e` focuses on the subexpression `e` in evaluation position, the first from the outside
+  that unifies with `e` if `e` has holes; the token follows it into the context,
+  `threadExpr i (K ++ C) e`, and leaves it again when the bound expression returns
+  (`threadExpr_append_ofVal`).
+- `lwp_expr_simp` computes the substitutions, the contexts, the negations, the comparisons of
+  closed values and of a value with itself, the decided propositions, the results of the
+  operations of HeapLang on literals and the arithmetic of integer literals, in the goal and in
+  the context.
+- The heap tactics `lwp_load`, `lwp_store`, `lwp_xchg`, `lwp_faa`, `lwp_free`, `lwp_cmpxchg_fail`
+  and `lwp_cmpxchg_suc` take the step of the redex in evaluation position, after the pure steps
+  before it, with the points-to found in the context; each observes the witness `k` of the layer
+  `W : Wit.layer k ℓ` when written `… $$ W with pat`, and `pat` introduces its credit
+  `Wit.cred k 1 ∨ Obl.discharged k`.  `lwp_alloc l with H` names the fresh location and its
+  points-to, and `lwp_fork K $$ [H₁ …]` moves the children `K` and their fuel to the forked thread,
+  whose judgment is a goal.
+- `lwp_choose law $$ spats with %n pat` takes `chooseNat()` by one of its laws, the precondition
+  of the step made from one unit of fuel and framed with the token.
+- `lwp_apply t $$ spats with pats` applies the specification `t` at the subexpression, from the
+  outside, at which its conclusion unifies with the goal, bound first so that the token is at the
+  context of the bind; at the precondition of a triple the token is framed.  `lwp_smart_apply`
+  takes pure steps until `t` applies.
+- `lwp_value` proves the postcondition at a value, under a model update; `lwp_finish` computes the
+  expression first.  The named pure steps (`lwp_rec`, `lwp_lam`, `lwp_let`, `lwp_seq`, `lwp_if`,
+  …) are `lwp_pure` at a pattern; `lwp_rec` keeps the function of the call folded in its body.
 
-- `lwp_pure H` applies `tac_lwp_pure` with the token `H`, proves `0 < n`,
-  tries the pure condition with `trivial` and `decide`, and leaves the premise of `tac_lwp_pure`,
-  `∃ G m R, (thCarriers i G ∗ Obl.fuels G (n + m) ∗ Wit.layers R) ∗ (thCarriers i G -∗
-  Obl.fuels G m -∗ Wit.creds R -∗ threadExpr i C e' -∗ |={E}=>m lWP[J]⟨g, g⟩ e' …)` for a goal
-  `lWP[J]⟨r, g⟩ e …`.
-- `lwp_step H HG HF` applies `tac_lwp_step` with the token, the bill and its fuel, and
-  introduces them again under their names; the goal is then at `⟨g, g⟩`.
-- `lwp_bind e' H` applies `tac_lwp_bind`.
-- `lwp_expr_simp` computes the substitutions, the contexts and the
-  negations of the goal, as needed after `lwp_pure` of a `rec` application or of `~#b`, or after
-  `lwp_bind`.  It then writes the values back as `ToVal.ofVal v` (`val_to_ofVal`), the form that
-  the instances of `PureExecCtx`, `InCtx` and `Atomic` expect, so that the step tactics and the
-  opening of invariants around atomic expressions apply afterwards.
-- `lwp_expr_eval` also computes the comparisons `v₁ == v₂` of closed values (`reduceValBEq`, for
-  the result of `instPureExecEqOp`), `decide` of decided propositions (the results of `≤` and
-  `<`) and the arithmetic of integer literals.
-
-`lwp_step`, `lwp_pure` and `lwp_bind e'` without names find their hypotheses in the context of
-the goal `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}` by their shape: the token is the spatial hypothesis
-`threadExpr i C e` with the goal's thread and expression, the bill the spatial
-hypothesis `thCarriers i G` (also written `Par.bill (.thread i) G`), and the fuel the spatial
-hypothesis `Obl.fuels G n` with the same `G`.  The most recent such hypothesis is taken, and terms
-are compared up to reducible unfolding without assigning metavariables.
-
-Before a step, `lwp_step` checks that the expression is not a value and finds the redex
-`PureExecCtx φ 1 e e'` itself, after `lwp_expr_eval` if there is none and the expression has
-something to compute.  It must: the named tactic, applied to a value or to an unsimplified
-`Exp.subst`, fails its instance search with an error that elaboration recovers from, and then
-`trivial`, searching a proof of the unknown pure condition, exceeds the maximum recursion depth,
-an exception that `try` and `repeat` do not catch.  The errors name what is missing (the token,
-the bill, its fuel, a redex), and a failing step asks whether fuel is left in `HF`.
-
-`lwp_pures` repeats `lwp_step`, computing the expression with `lwp_expr_eval` between steps,
-until the expression is a value, has no one-step pure redex, has one whose pure condition
-`trivial` and `decide` do not prove, or, after the first step, has one that `lwp_step` fails to
-take, as when no fuel is left.  It fails if it takes no step, and a missing hypothesis is an
-error.  A call of a `rec` value is a pure step, a recursive call included: to stop before a
-recursive call, a proof leaves the bill only the fuel of the steps before it.  The `lWP` of a
-value is left to the caller (`lwp_value'`).
+A call of a `rec` value is a pure step, a recursive call included: to stop before a recursive
+call, a proof uses `lwp_cofix`, at which `lwp_pures` stops, or leaves the bill only the fuel of
+the steps before it.
