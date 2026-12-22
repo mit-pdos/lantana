@@ -237,4 +237,73 @@ theorem pwp_pkwp : pwp β d ∅ ⊥ E e Φ ⊢ pkwp β d tk interp (E, e, Φ) :=
   Lattice.gfp_coind (F := parkStep β d tk interp) (x := pwpConf β d ∅ ⊥)
     (fun x => ((pwp_empty_fp x).1.trans (wpPre_parkPre x)).trans or_intro_r) (E, e, Φ)
 
+/-! ## Parking after the step, and coinduction over rounds of a loop
+
+Two rules that the machine with data needed (`ParkContext.lean`). -/
+
+/-- A step that parks one entry chosen *after* the step. `parkPre_park` fixes the contract before
+the step, which is too early for an allocation: the contract of a new context names its address. -/
+theorem parkPre_park_after (h : toVal e = none) :
+    iprop(∀ σ, stateInterp σ -∗ fupd β d E ∅
+      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
+        fupd β d ∅ ∅ iprop(∃ φ, entry interp W φ ∗ ∀ n, tk.tok n φ -∗
+          fupd β d ∅ E iprop(stateInterp σ₂ ∗ next tk interp W (E, e₂, Φ) ∗
+            [∗list] ef ∈ efs, next tk interp W (⊤, ef, forkPost))))) ⊢
+      parkPre β d tk interp W (E, e, Φ) := by
+  rw [parkPre_of_toVal_none h]
+  iintro H %σ Hσ
+  imod H $$ Hσ with ⟨%hr, H⟩
+  imodintro
+  isplitr
+  · ipureintro
+    exact hr
+  iintro %obs %e₂ %σ₂ %efs %s
+  imod H $$ %obs %e₂ %σ₂ %efs %s with ⟨%φ, He, H⟩
+  imodintro
+  iexists [φ]
+  isplitl [He]
+  · iapply BigSepL.bigSepL_singleton.2
+    iexact He
+  iintro %ns Ht
+  icases BigSepL2.bigSepL2_cons_inv_right $$ Ht with ⟨%n, %ns', %hns, Ht, -⟩
+  iapply H $$ %n Ht
+
+/-- `X` now, or any number of steps and handoffs that end in `X` or never end: the configuration
+reaches `X` if it stops stepping. In a coinduction, `X` then describes the heads of the loops
+only. -/
+def reach (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (tk : Tokens B GF K) (interp : K → Conf B GF Expr Val → iProp B GF)
+    (X : Conf B GF Expr Val → iProp B GF) : Conf B GF Expr Val → iProp B GF :=
+  Lattice.gfp fun W x => iprop(X x ∨ parkStep β d tk interp W x)
+
+theorem reach_monotone : Lattice.Monotone
+    (fun W (x : Conf B GF Expr Val) => iprop(X x ∨ parkStep β d tk interp W x)) :=
+  fun _ _ h x => or_mono_right (parkStep_monotone h x)
+
+theorem reach_unfold (x : Conf B GF Expr Val) : reach β d tk interp X x ⊣⊢
+    X x ∨ parkStep β d tk interp (reach β d tk interp X) x :=
+  .of_eq (congrFun (Lattice.gfp_unfold reach_monotone) x)
+
+theorem reach_now (x : Conf B GF Expr Val) : X x ⊢ reach β d tk interp X x :=
+  or_intro_l.trans (reach_unfold x).2
+
+theorem reach_step (x : Conf B GF Expr Val) :
+    parkPre β d tk interp (reach β d tk interp X) x ⊢ reach β d tk interp X x :=
+  (or_intro_r.trans or_intro_r).trans (reach_unfold x).2
+
+/-- Coinduction over whole rounds of a loop: `X` makes one step, and then any number of steps
+before it returns to `X`. An entry parked on the way may assume `X` as well. -/
+theorem pkwp_coind_reach (h : ∀ x, X x ⊢ parkPre β d tk interp (reach β d tk interp X) x) :
+    ∀ x, X x ⊢ pkwp β d tk interp x := by
+  have fold : ∀ x, reach β d tk interp X x ⊢ pkwp β d tk interp x :=
+    Lattice.gfp_coind (F := parkStep β d tk interp) fun x =>
+      (reach_unfold x).1.trans (or_elim ((h x).trans or_intro_r) .rfl)
+  exact fun x => (reach_now x).trans (fold x)
+
+/-- A finished proof serves where `X` is to be reached. -/
+theorem pkwp_reach (x : Conf B GF Expr Val) :
+    pkwp β d tk interp x ⊢ reach β d tk interp X x :=
+  Lattice.gfp_coind (F := fun W x => iprop(X x ∨ parkStep β d tk interp W x))
+    (fun x => (pkwp_unfold x).1.trans or_intro_r) x
+
 end NoStepIndex.CallStudy.Park

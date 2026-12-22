@@ -119,4 +119,96 @@ and modularity of the type of contracts.
 
 ## Results
 
-To be filled in as the milestones land.
+### P1. Parking is an operation of the existing judgment
+
+The conjecture holds with the sketched definition
+([ParkCalls.lean](CallStudy/ParkCalls.lean)). `calls β d tk interp` is a call specification
+with two operations, a handoff and a step that parks, and its four laws hold by construction.
+The parked judgment is `gwp β d J r g` for any `J` above `calls`.
+
+| Statement | Name |
+|---|---|
+| A token and its contract's condition at `(E₀, e, Ψ)` run the subexpression `e` of `ctx e`; the context continues from `Ψ` | `gwp_handoff` |
+| The same, and the continuation may use the guarded hypotheses: a handoff is a guard | `gwp_handoff_guarded` |
+| Park an entry at the first step of `e`; the proof of `e` is an ordinary `pwp … ∅ ⊥` whose postcondition receives the token | `gwp_park` |
+| The same at an atomic step inside an opened invariant, so that the token goes into the invariant | `gwp_park_atomic` |
+| A token turns back into the wand that was parked | `tok_entry` |
+| The judgment of the first round is included, if no contract is resumed at a value | `pkwp_le_pwp` |
+| Adequacy of `pwp β d (calls β d tk interp) ⊥`, in the shape of the first round's theorem | `pwp_calls_adequacy` |
+| Adequacy with a further library closed by `pwp_close` above `calls` | `pwp_calls_adequacy_close` |
+
+So the answer to Q1 is that **no second judgment is needed**. The one new theorem is the
+adequacy; binding, masks, updates, coinduction, the HeapLang rules and tactics, and further
+libraries are the package's.
+
+**Return values and contexts (Q2).** In [ParkHeap.lean](CallStudy/ParkHeap.lean) a thread
+allocates a private location, builds a closure over it and stores the closure in a shared cell.
+The proof of the closure owns the private location; it is parked at the atomic step of the
+store, and its token goes into the cell's invariant of rank zero (`store_task`, for an
+arbitrary closure and an arbitrary proof of its contract). The main thread takes the closure
+with `xchg` and evaluates `f #() + #1`: the token hands off the call `f #()` inside the
+context `□ + #1`, and the postcondition of the contract flows back to the context
+(`run_task`). `main_adequate` has no hypothesis: from every state the program is safe and
+returns `43` if it returns. The proofs use `wp_pures`, `wp_load`, `wp_store` and the
+invariant rules of the package unchanged.
+
+**With `known` (Q3).** A family of claims takes `calls` as its ambient specification
+([ParkKnown.lean](CallStudy/ParkKnown.lean)). A claim whose precondition gives a token is
+known by the handoff alone (`known_of_handoff`); a known claim is an entry that can be parked
+any number of times (`known_entry`); and the consumer of `ParkHeap.lean` is proved as a known
+claim that runs itself through its own knowledge and ends in a handoff (`consume_known`).
+
+**What the first round's judgment was.** It is strictly smaller than the new one
+(`not_pwp_le_pkwp`: a token for a stuck subexpression proves `#0 #() + #1` against `calls`,
+and `pkwp` cannot hand off below the top of a configuration). It also ran a token at a value,
+which a call cannot; `value_of_le` shows that the unconditional inclusion would make every
+contract's condition at a value give the postcondition by itself.
+
+**Corrections to the plan.** A contract's condition need not be monotone in the
+postcondition: the caller chooses `Ψ`, and the wand `Ψ v -∗ Q v` absorbs the weakening.
+
+### P2. The mechanism carries data
+
+[ParkContext.lean](CallStudy/ParkContext.lean) has one hart, a memory of numbers, saved
+contexts and a run queue, and the instructions `sched`, `push`, `swtch`, `fork`, `create`,
+`alloc`, `incr` and `loop`. All seven requirements are met.
+
+```lean
+theorem swtch_spec {a b n : Nat} {w : Word} {pc ret : Code} {φ ψ : K} :
+    cell a w ∗ cell b (.ctx pc) ∗ tk.tok n ψ ∗ entry interp W φ ∗
+      (∀ m, tk.tok m φ -∗ cell a (.ctx ret) -∗ cell b (.ctx pc) -∗ interp ψ (at_ pc)) ⊢
+    pre tk interp W (at_ (swtch a b ret))
+```
+
+This one specification serves every switch of the file: scheduler to process, process to
+scheduler, and a direct switch between a worker and its helper. It is stated for every type
+`K` of contracts, every `interp`, every family `W` and every entry of the caller.
+
+| Requirement | Where |
+|---|---|
+| Saved program points are data; contracts `proc c pc` and `back c` form an infinite type | `Sched`, `schedInterp` |
+| The scheduling library chooses contracts, so it takes an embedding of `Sched` into `K` with a two-way law | `Embedding`, `yield_spec`, `fork_spec`, `sched_wp` |
+| A client adds its own contract and the library is not changed | `Peer`, `Contract := Sched ⊕ Peer`, `transfer_spec` |
+| The run queue is under an invariant of rank zero that holds the tokens of the queued contexts, for a queue of any length | `queueInv`, `fits_queueBody` |
+| Every process forks a new process in every round | `process_wp`, `fork_spec` |
+| A worker's cell and its helper's cell are in no contract and no invariant, and are carried across unboundedly many switches | `running`, `helping` |
+| Closed adequacy; two negative controls; a witness that the run is not vacuous | `safe`, `shared_cell`, `empty_context`, `creates` |
+
+**Two rules were missing** and are now in [Park.lean](CallStudy/Park.lean).
+`parkPre_park_after` parks an entry that is chosen after the step: the contract of a new
+context names its address, which exists only then. `pkwp_coind_reach` is coinduction over
+whole rounds of a loop: the hypothesis describes the heads of the loops only, and an entry
+parked in the middle of a round may assume it.
+
+**Observations.**
+
+- The embedding asks for little: a map and a two-way law. It need not be injective, since a
+  token is never inverted.
+- A library's conditions mention tokens over the whole of `K`, so they take the tokens and
+  the embedding as parameters. There is no circularity, because the tokens are defined before
+  the conditions: mutual reference between contracts is free.
+- A context that yields cannot enqueue itself before the switch, because its token does not
+  exist until that step. The token goes to the scheduler through the contract `back c`, and
+  the scheduler puts it into the queue's invariant. This is the window that xv6 covers by
+  holding `p->lock` across `swtch`.
+- Parked proofs that capture other tokens need no extra work.

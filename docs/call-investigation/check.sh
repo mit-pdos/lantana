@@ -22,7 +22,8 @@ for module in Comparison Rules Factor Physical Contracts Direct Returns Separati
     Exact Feedback Interaction Obstructions Exposure Probe Record Repack Roles Sites TwoSlots \
     Receiver Cover ReceiverLimits Active \
     Evidence Retain Frame Handoff Service Suspension Nesting Revival Selected Demand \
-    Park ParkAdequacy ParkSwitch ParkMigrate HeapReturns; do
+    Park ParkAdequacy ParkSwitch ParkMigrate HeapReturns \
+    ParkCalls ParkHeap ParkKnown ParkContext; do
   echo "Checking CallStudy.$module"
   check -o "$out/CallStudy/$module.olean" "$study/CallStudy/$module.lean"
 done

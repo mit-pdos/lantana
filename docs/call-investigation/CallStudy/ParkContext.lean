@@ -40,84 +40,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Ordinals Park
 open ParkSwitch (NatMap tokens tokens_empty)
 
-/-! ## Two general rules that `Park.lean` does not have
-
-Both hold for every language. -/
-
-section General
-variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
-variable {K : Type} {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
-  {tk : Tokens B GF K} {interp : K → Conf B GF Expr Val → iProp B GF}
-  {W X : Conf B GF Expr Val → iProp B GF} {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
-
-/-- A step that parks one entry chosen *after* the step. `parkPre_park` fixes the contract before
-the step, which is too early for an allocation: the contract of a new context names its address. -/
-theorem parkPre_park_after (h : toVal e = none) :
-    iprop(∀ σ, stateInterp σ -∗ fupd β d E ∅
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd β d ∅ ∅ iprop(∃ φ, entry interp W φ ∗ ∀ n, tk.tok n φ -∗
-          fupd β d ∅ E iprop(stateInterp σ₂ ∗ next tk interp W (E, e₂, Φ) ∗
-            [∗list] ef ∈ efs, next tk interp W (⊤, ef, forkPost))))) ⊢
-      parkPre β d tk interp W (E, e, Φ) := by
-  rw [parkPre_of_toVal_none h]
-  iintro H %σ Hσ
-  imod H $$ Hσ with ⟨%hr, H⟩
-  imodintro
-  isplitr
-  · ipureintro
-    exact hr
-  iintro %obs %e₂ %σ₂ %efs %s
-  imod H $$ %obs %e₂ %σ₂ %efs %s with ⟨%φ, He, H⟩
-  imodintro
-  iexists [φ]
-  isplitl [He]
-  · iapply BigSepL.bigSepL_singleton.2
-    iexact He
-  iintro %ns Ht
-  icases BigSepL2.bigSepL2_cons_inv_right $$ Ht with ⟨%n, %ns', %hns, Ht, -⟩
-  iapply H $$ %n Ht
-
-/-- `X` now, or any number of steps and handoffs that end in `X` or never end. In a coinduction it
-stands for "`X` later", so that `X` has to describe the heads of the loops only. -/
-def later (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
-    (tk : Tokens B GF K) (interp : K → Conf B GF Expr Val → iProp B GF)
-    (X : Conf B GF Expr Val → iProp B GF) : Conf B GF Expr Val → iProp B GF :=
-  Lattice.gfp fun W x => iprop(X x ∨ parkStep β d tk interp W x)
-
-theorem later_monotone : Lattice.Monotone
-    (fun W (x : Conf B GF Expr Val) => iprop(X x ∨ parkStep β d tk interp W x)) :=
-  fun _ _ h x => or_mono_right (parkStep_monotone h x)
-
-theorem later_unfold (x : Conf B GF Expr Val) : later β d tk interp X x ⊣⊢
-    X x ∨ parkStep β d tk interp (later β d tk interp X) x :=
-  .of_eq (congrFun (Lattice.gfp_unfold later_monotone) x)
-
-theorem later_now (x : Conf B GF Expr Val) : X x ⊢ later β d tk interp X x :=
-  or_intro_l.trans (later_unfold x).2
-
-theorem later_step (x : Conf B GF Expr Val) :
-    parkPre β d tk interp (later β d tk interp X) x ⊢ later β d tk interp X x :=
-  (or_intro_r.trans or_intro_r).trans (later_unfold x).2
-
-/-- Coinduction over whole rounds of a loop: `X` makes one step, and then any number of steps
-before it returns to `X`. An entry parked on the way may assume `X` as well. -/
-theorem pkwp_coind_later (h : ∀ x, X x ⊢ parkPre β d tk interp (later β d tk interp X) x) :
-    ∀ x, X x ⊢ pkwp β d tk interp x := by
-  have fold : ∀ x, later β d tk interp X x ⊢ pkwp β d tk interp x :=
-    Lattice.gfp_coind (F := parkStep β d tk interp) fun x =>
-      (later_unfold x).1.trans (or_elim ((h x).trans or_intro_r) .rfl)
-  exact fun x => (later_now x).trans (fold x)
-
-/-- A finished proof serves in the place of `X` later. -/
-theorem pkwp_later (x : Conf B GF Expr Val) :
-    pkwp β d tk interp x ⊢ later β d tk interp X x :=
-  Lattice.gfp_coind (F := fun W x => iprop(X x ∨ parkStep β d tk interp W x))
-    (fun x => (pkwp_unfold x).1.trans or_intro_r) x
-
-end General
-
 /-! ## The machine -/
 
 /-- The two loops of the program, with their registers. -/
@@ -613,7 +535,7 @@ theorem pick_spec {emb : Sched → K} :
 /-- **The scheduler loop**, proved once for every client: it needs the invariant and its own save
 area. It never learns what the processes do. -/
 theorem sched_wp : queueInv tk L.emb ∗ (∃ w, cell S w) ⊢ wp tk interp (at_ sched) := by
-  refine Entails.trans ?_ (pkwp_coind_later
+  refine Entails.trans ?_ (pkwp_coind_reach
     (X := fun x => iprop(⌜x = at_ sched⌝ ∗ queueInv tk L.emb ∗ ∃ w, cell S w)) (fun x => ?_) _)
   · exact emp_sep.2.trans (sep_mono_left (pure_intro rfl))
   iintro ⟨%hx, #I, %w, HS⟩
@@ -621,7 +543,7 @@ theorem sched_wp : queueInv tk L.emb ∗ (∃ w, cell S w) ⊢ wp tk interp (at_
   iapply pick_spec (emb := L.emb)
   iframe I
   isplit
-  · iapply later_now
+  · iapply reach_now
     iframe I
     isplitr
     · ipureintro
@@ -629,17 +551,17 @@ theorem sched_wp : queueInv tk L.emb ∗ (∃ w, cell S w) ⊢ wp tk interp (at_
     iexists w
     iexact HS
   iintro %c ⟨%pc, %n, Hc, Ht⟩
-  iapply later_step
+  iapply reach_step
   iapply swtch_spec (φ := L.emb (.back c)) (ψ := L.emb (.proc c pc))
   iframe HS Hc Ht
   isplitl []
   · iintro %y Hy
     icases (L.back _ _).1 $$ Hy with ⟨%hy, HS, Hc⟩
     subst hy
-    iapply later_step
+    iapply reach_step
     iapply push_spec (emb := L.emb)
     iframe I Hc
-    iapply later_now
+    iapply reach_now
     iframe I
     isplitr
     · ipureintro
@@ -724,22 +646,22 @@ abbrev helping (c h s : Nat) (x : Config Base) : WProp :=
 
 /-- **The helper loop**, proved on its own. The helper is parked in every round with `s`. -/
 theorem helper_wp {c h s : Nat} : ∀ x, helping (tk := tk) c h s x ⊢ wp tk (interp tk) x := by
-  refine pkwp_coind_later fun x => ?_
+  refine pkwp_coind_reach fun x => ?_
   iintro ⟨%m, %hx, Hs, ⟨%w, Hh⟩, Hc⟩
   subst hx
   iapply loop_spec
   unfold body
-  iapply later_step
+  iapply reach_step
   iapply incr_spec
   iframe Hs
   iintro Hs
-  iapply later_step
+  iapply reach_step
   iapply transfer_spec
   iframe Hh Hc
   iintro %y Hy
   icases (interp_peer tk _ _).1 $$ Hy with ⟨%hy, Hh, Hc⟩
   subst hy
-  iapply later_now
+  iapply reach_now
   iexists m + 1
   iframe Hs Hc
   isplitr
@@ -779,22 +701,22 @@ theorem start_entry {W : Config Base → WProp} (hW : ∀ x, running (tk := tk) 
 worker is parked twice, and both parked proofs capture the cell `r`; the second also captures the
 token of the helper. The new process is parked with the coinduction hypothesis as its proof. -/
 theorem process_wp : ∀ x, running (tk := tk) x ⊢ wp tk (interp tk) x := by
-  refine pkwp_coind_later fun x => ?_
+  refine pkwp_coind_reach fun x => ?_
   iintro ⟨#I, %c, ⟨%w, Hc⟩, HS, (%hx | ⟨%h, %r, %n, %hx, Hr, Hh⟩)⟩
   · subst hx
     unfold start
     iapply alloc_spec
     iintro %r Hr
-    iapply later_step
+    iapply reach_step
     iapply alloc_spec
     iintro %s Hs
-    iapply later_step
+    iapply reach_step
     iapply create_spec (fun h => .inr ⟨h, loop (helper c h s 0), c⟩)
     isplitl [Hs]
     · iintro %h %y Hy
       icases (interp_peer tk _ _).1 $$ Hy with ⟨%hy, Hh, Hc⟩
       subst hy
-      iapply pkwp_later
+      iapply pkwp_reach
       iapply helper_wp (c := c) (h := h) (s := s)
       iexists 0
       iframe Hs Hc
@@ -804,7 +726,7 @@ theorem process_wp : ∀ x, running (tk := tk) x ⊢ wp tk (interp tk) x := by
       iexists _
       iexact Hh
     iintro %h %m Hm Hh
-    iapply later_now
+    iapply reach_now
     unfold running
     iframe I
     iexists c
@@ -823,29 +745,29 @@ theorem process_wp : ∀ x, running (tk := tk) x ⊢ wp tk (interp tk) x := by
   · subst hx
     iapply loop_spec
     unfold body
-    iapply later_step
+    iapply reach_step
     iapply incr_spec
     iframe Hr
     iintro Hr
-    iapply later_step
+    iapply reach_step
     iapply transfer_spec
     iframe Hc Hh
     iintro %y Hy
     icases (interp_peer tk _ _).1 $$ Hy with ⟨%hy, Hc, Hh⟩
     subst hy
-    iapply later_step
+    iapply reach_step
     iapply fork_spec (lib tk)
     iframe I
     isplitl []
     · iintro %d
-      iapply start_entry later_now d $$ I
-    iapply later_step
+      iapply start_entry reach_now d $$ I
+    iapply reach_step
     iapply yield_spec (lib tk)
     iframe Hc HS
     iintro %y Hy
     icases ((lib tk).proc _ _ _).1 $$ Hy with ⟨%hy, Hc, HS⟩
     subst hy
-    iapply later_now
+    iapply reach_now
     unfold running
     iframe I
     iexists c
