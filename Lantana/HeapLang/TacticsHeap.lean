@@ -392,7 +392,7 @@ def cmpXchgRedex (e : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
 with the whole points-to `l ↦ v`, which comes back under its name holding `v₂`; `v = v₁`
 (`heq`) and the safety of the comparison (`hsafe`) are tried, else left as goals.
 `lwp_cmpxchg_suc $$ W with pat` observes the witness of `W` (`lwpWitness`). -/
-syntax (name := lwpCmpxchgSuc) "lwp_cmpxchg_suc" (ppSpace colGt lwpWitness)? : tactic
+syntax (name := lwpCmpXchgSuc) "lwp_cmpxchg_suc" (ppSpace colGt lwpWitness)? : tactic
 
 elab_rules : tactic
   | `(tactic| lwp_cmpxchg_suc $[$w]?) => do
@@ -414,7 +414,7 @@ elab_rules : tactic
 points-to `l ↦{dq} v` at any fraction in either context, which comes back under its name;
 `v ≠ v₁` (`hne`) and the safety of the comparison (`hsafe`) are tried, else left as goals.
 `lwp_cmpxchg_fail $$ W with pat` observes the witness of `W` (`lwpWitness`). -/
-syntax (name := lwpCmpxchgFail) "lwp_cmpxchg_fail" (ppSpace colGt lwpWitness)? : tactic
+syntax (name := lwpCmpXchgFail) "lwp_cmpxchg_fail" (ppSpace colGt lwpWitness)? : tactic
 
 elab_rules : tactic
   | `(tactic| lwp_cmpxchg_fail $[$w]?) => do

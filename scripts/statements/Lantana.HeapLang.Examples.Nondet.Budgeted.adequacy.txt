@@ -1,0 +1,7 @@
+theorem Lantana.HeapLang.Examples.Nondet.Budgeted.adequacy :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.HeapLang.Exp Lantana.HeapLang.State Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = (Lantana.HeapLang.Examples.Nondet.tp0, Lantana.HeapLang.Examples.Nondet.σ0) →
+          Lantana.HeapLang.Examples.Nondet.rMain 0 τ

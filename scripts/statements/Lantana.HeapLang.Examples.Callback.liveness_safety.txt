@@ -1,0 +1,8 @@
+theorem Lantana.HeapLang.Examples.Callback.liveness_safety :
+∀ (k : Int) (τ : Lantana.Trace (Lantana.EventCfg Lantana.HeapLang.Exp Lantana.HeapLang.State Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = ([Lantana.HeapLang.Examples.Callback.main k], Lantana.HeapLang.Examples.Callback.σ0) →
+          Lantana.HeapLang.Examples.Callback.returnsUnit 0 τ ∧
+            Lantana.safetyIris 0 (fun x v => v = hl_val(#Lantana.HeapLang.BaseLit.unit)) τ

@@ -1,0 +1,7 @@
+theorem Lantana.HeapLang.Examples.FlagStableClient.Budgeted.flagClient_adequacy :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.HeapLang.Exp Lantana.HeapLang.State Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = (Lantana.HeapLang.Examples.FlagClient.tp0, Lantana.HeapLang.Examples.FlagClient.σ0) →
+          Lantana.HeapLang.Examples.FlagStableClient.rClient τ

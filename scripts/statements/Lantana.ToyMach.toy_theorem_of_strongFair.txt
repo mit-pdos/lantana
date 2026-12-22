@@ -1,0 +1,15 @@
+theorem Lantana.ToyMach.toy_theorem_of_strongFair :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.ToyMach.Expr Lantana.ToyMach.State Lantana.ToyMach.Event)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      (∀ (i : Lantana.ThreadId) (t : Nat),
+          (Lantana.ToyMach.Idx.visible i t).action.strongFair (Lantana.Trace.map Lantana.EventCfg.cfg τ)) →
+        (∀ (i : Lantana.ThreadId),
+            (Lantana.ToyMach.Idx.progress i).action.strongFair (Lantana.Trace.map Lantana.EventCfg.cfg τ)) →
+          (∀ (i : Lantana.ThreadId),
+              (Lantana.ToyMach.Idx.arm i).action.strongFair (Lantana.Trace.map Lantana.EventCfg.cfg τ)) →
+            τ.pos = 0 →
+              (τ.seq 0).cfg = (Lantana.ToyMach.initPool, Lantana.ToyMach.initState) →
+                Lantana.ToyMach.noStuck τ ∧
+                  Lantana.ToyMach.eventsWellFormed τ ∧
+                    Lantana.ToyMach.resvSafe τ ∧ Lantana.ToyMach.secHaltsLive τ ∧ Lantana.ToyMach.bytesLive τ

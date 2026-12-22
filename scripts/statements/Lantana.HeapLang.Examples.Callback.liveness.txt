@@ -1,0 +1,7 @@
+theorem Lantana.HeapLang.Examples.Callback.liveness :
+∀ (k : Int) (τ : Lantana.Trace (Lantana.EventCfg Lantana.HeapLang.Exp Lantana.HeapLang.State Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = ([Lantana.HeapLang.Examples.Callback.main k], Lantana.HeapLang.Examples.Callback.σ0) →
+          Lantana.HeapLang.Examples.Callback.returnsUnit 0 τ

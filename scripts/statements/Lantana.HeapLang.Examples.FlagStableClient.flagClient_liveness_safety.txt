@@ -1,0 +1,9 @@
+theorem Lantana.HeapLang.Examples.FlagStableClient.flagClient_liveness_safety :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.HeapLang.Exp Lantana.HeapLang.State Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = (Lantana.HeapLang.Examples.FlagClient.tp0, Lantana.HeapLang.Examples.FlagClient.σ0) →
+          Lantana.HeapLang.Examples.FlagStableClient.rClient τ ∧
+            Lantana.safetyIris 0 (fun x v => v = Lantana.HeapLang.Examples.FlagClient.vUnit) τ ∧
+              Lantana.safetyIris 1 (fun x v => v = Lantana.HeapLang.Flag.v1) τ

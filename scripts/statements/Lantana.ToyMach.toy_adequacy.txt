@@ -1,0 +1,13 @@
+theorem Lantana.ToyMach.toy_adequacy :
+∀ (S : Lantana.ToyMach.Sig)
+  (T : Lantana.TrProp (Lantana.EventCfg Lantana.ToyMach.Expr Lantana.ToyMach.State Lantana.ToyMach.Event))
+  (τ : Lantana.Trace (Lantana.EventCfg Lantana.ToyMach.Expr Lantana.ToyMach.State Lantana.ToyMach.Event)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      Lantana.Fairness.Assumptions.hold (Lantana.Trace.map Lantana.EventCfg.cfg τ) →
+        τ.pos = 0 →
+          (τ.seq 0).cfg = (Lantana.ToyMach.initPool, Lantana.ToyMach.initState) →
+            (⊢
+                Lantana.ToyMach.powerVar 0 false -∗
+                  Lantana.ToyMach.eventsVar [] -∗ Lantana.ToyMach.toyStart S.known T) →
+              T τ ∧ Lantana.ToyMach.noStuck τ

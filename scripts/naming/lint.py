@@ -7,29 +7,35 @@
 
 Checks the Lantana and LantanaTest declarations of the dumps (Iris-Lean's are skipped) and
 prints one line per violation; exit code 1 if there is any.  `scripts/naming/lint.sh` makes the
-dumps and runs it.  Accepted exceptions are listed in ALLOW and SAME_OK below, each with its
-reason.  A name `X_gen` is the general form of `X` (Iris-Lean's `InvGS_gen`) and is checked as
-`X`, in every component (`lwp.CallSpec_gen.family` as `lwp.CallSpec.family`).
+dumps and runs it.  The accepted exceptions are in ALLOW, EXCEPTIONS and SAME_OK below, each with
+its reason; an entry of EXCEPTIONS that matches no finding is a violation too.
 """
-import re, sys
+import fnmatch, re, sys
 
 ALLOW = {
     # Iris-Lean's functor and functor-bundle names are UpperCamelCase (`AuthURF`, `GFunctor`).
     'functor': re.compile(r'(F|RF|URF|GF|OF)$'),
-    # An order relation implementing `LE` is `le`, as the class's field
-    # (`TrSpec.le`, `Model.Obligations.le`; docs/naming.md, §2).
+    # An order relation implementing `LE` or `LT` is `le` or `lt`, as the class's field
+    # (`Model.Obligations.le`, `Measure.lt`; docs/naming.md, §2).
     'order': {'le', 'lt'},
-    # The ghost libraries of `Lantana/BaseLogic/Ghost/` and the update laws of
-    # `Lantana/BaseLogic/FUpd.lean` restate Iris-Lean's declarations of these names
-    # (`Iris/Instances/Lib/GhostVar.lean`, `Iris/BI/Lib/MonoNat.lean`, `Iris/BI/Updates.lean`,
-    # ...), and keep them (docs/naming.md, §3).
-    'iris': {'Lantana.ghost_var', 'Lantana.ghost_map_auth', 'Lantana.ghost_map_elem',
-             'Lantana.MonoNat.auth_own', 'Lantana.MonoNat.lb_own', 'Lantana.MonoZ.auth_own',
-             'Lantana.MonoZ.lb_own', 'Lantana.MonoList.auth_own', 'Lantana.MonoList.lb_own',
-             'Lantana.MonoList.idx_own', 'Lantana.genHeapPreS', 'Lantana.genHeapGS',
-             'Lantana.Ghost.iOwn_valid_l', 'Lantana.Ghost.iOwn_valid_r', 'Lantana.fupd_exist',
-             'Lantana.fupd_mask_intro_subseteq', 'Lantana.fupd_mask_subseteq'},
 }
+# The findings that stay, as `name: message` with `*` for any text, each group with its reason
+# (docs/naming.md, §3).
+EXCEPTIONS = [
+    # The declarations of `Lantana/HeapLang/` that restate one of Iris-Lean's HeapLang
+    # (`Iris/HeapLang/Syntax.lean`, `Iris/HeapLang/Notation.lean`) keep its name.
+    'Lantana.HeapLang.Exp.binop: `binop` is written `binOp` elsewhere',
+    'Lantana.HeapLang.Exp.unop: `unop` is written `unOp` elsewhere',
+    'Lantana.HeapLang.unexpBinop: `Binop` is written `BinOp` elsewhere',
+    'Lantana.HeapLang.unexpUnop: `Unop` is written `UnOp` elsewhere',
+    'Lantana.HeapLang.loc_add_*: beside the family `Loc.add…` (write `Loc.add_*`)',
+    # The package's names, which their twins in Lantana keep: Iris's name for the propositions of
+    # its program logic (`iProp Σ`), and the word of a signature for its propositions, `S.iProp`.
+    'Lantana.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)',
+    'Lantana.Sig.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)',
+    'Lantana.ToyMach.Sig.iProp: Type-valued definition in lowerCamelCase (write it in '
+    'UpperCamelCase)',
+]
 # Words that the convention replaces in the names of theorems and instances, and as the name
 # of a definition (docs/naming.md, §1): word -> replacement.
 VOCAB = {'ex': 'exists', 'exist': 'exists', 'all': 'forall', 'mon': 'mono', 'idemp': 'idem',
@@ -57,12 +63,6 @@ def clean(n):
     return re.sub(r'^_private\.[^0]*\.0\.', '', n)
 
 
-def plain(n):
-    """The name `n` is checked as: `X_gen` as `X`, in every component."""
-    return '.'.join(c[:-len('_gen')] if c.endswith('_gen') and len(c) > len('_gen') else c
-                    for c in n.split('.'))
-
-
 def noise(n, k):
     last = n.split('.')[-1]
     if re.search(r"[^\w'?!ℓ₀-₉]", last):
@@ -84,27 +84,35 @@ for r in rows:
     n, k, m = clean(r[0]), r[1], r[2]
     if m.split('.')[0] in ('Lantana', 'LantanaTest') and not noise(n, k):
         decls[n] = dict(k=k, m=m, rs=r[5], ln=r[6], priv=r[3], h=r[7] if len(r) > 7 else '',
-                        cn=plain(n))
-# The kinds of the declarations checked under each name (`ModelGS` and `ModelGS_gen`).
+                        cn=n)
+# The kinds of the declarations of each name.
 KINDS = {}
 for n, d in decls.items():
     KINDS.setdefault(d['cn'], set()).add(d['k'])
 # lowerCamelCase spellings of every declaration name (a theorem may be named after one)
 SPELL = set()
 for r in rows:
-    last = plain(clean(r[0])).split('.')[-1]
+    last = clean(r[0]).split('.')[-1]
     SPELL.add(last[:1].lower() + last[1:])
-# The definitions `Foo.bar` of an assertion family, by their flat spelling `fooBar`.
+# The definitions `Foo.bar` of an assertion family of the library, by their flat spelling
+# `fooBar`; the definitions of the tests name no family.
 FLAT = {}
 for d in decls.values():
     parts = d['cn'].split('.')
-    if d['k'] in DEFS and len(parts) >= 2 and up(parts[-2][0]) and parts[-1][:1].islower():
+    if (d['k'] in DEFS and d['m'].startswith('Lantana.') and len(parts) >= 2 and up(parts[-2][0])
+            and parts[-1][:1].islower()):
         flat = parts[-2][:1].lower() + parts[-2][1:] + parts[-1][:1].upper() + parts[-1][1:]
         FLAT.setdefault(flat, '.'.join(parts[-2:]))
+# The last components of the definitions of the library: a theorem named after one of them is
+# named after that definition, not after a flat spelling (`Sig.oblInv` beside `Obl.inv`).
+DEF_LAST = {d['cn'].split('.')[-1] for d in decls.values()
+            if d['k'] in DEFS and d['m'].startswith('Lantana.')}
 DEF_NAMES = {d['cn'] for d in decls.values() if d['k'] in DEFS}
 # The words of the library with their casing: its namespaces and types (`OWit`, `TrProp`).
 WORDS = {}
 for d in decls.values():
+    if not d['m'].startswith('Lantana.'):
+        continue
     parts = d['cn'].split('.')
     for c in parts[:-1] + (parts[-1:] if d['k'] in TYPES else []):
         if len(c) >= 4 and up(c[0]):
@@ -135,9 +143,7 @@ bad = []
 
 
 def flag(n, d, msg):
-    if d['cn'] in ALLOW['iris']:
-        return
-    bad.append(f"{d['m'].replace('.', '/')}.lean:{d['ln']}: {n}: {msg}")
+    bad.append((f"{d['m'].replace('.', '/')}.lean:{d['ln']}: ", f"{n}: {msg}"))
 
 
 def in_scope(parts, name):
@@ -156,7 +162,8 @@ def check_words(n, d, parts, last):
         if t in ABBREV and (ABBREV[t][1] is None or d['m'].startswith(ABBREV[t][1])):
             flag(n, d, f'abbreviation `{t}` (write `{ABBREV[t][0]}`)')
     head = toks[0] if toks else ''
-    if head in FLAT and head != last and not in_scope(parts[:-1], head):
+    if (head in FLAT and head != last and head not in DEF_LAST
+            and not in_scope(parts[:-1], head)):
         flag(n, d, f'named after `{head}`, which is `{FLAT[head]}` (write `{FLAT[head]}_…`)')
     if len(toks) < 2 or not head[:1].islower() or in_scope(parts[:-1], head):
         return
@@ -232,11 +239,14 @@ for n, d in sorted(decls.items()):
             check_words(n, d, parts, last)
 
 # A namespace that mirrors one of an enclosing namespace (`HeapLang.Obl` beside `Obl`): inside
-# the enclosing namespace, the copy shadows the original (docs/naming.md, §1).
+# the enclosing namespace, the copy shadows the original (docs/naming.md, §1). A test declares in
+# the namespace of its path (docs/naming.md, §2), which may mirror another test's.
 NSPACES = {'.'.join(d['cn'].split('.')[:i]) for d in decls.values()
            for i in range(1, len(d['cn'].split('.')))}
 for n, d in sorted(decls.items()):
     p = d['cn'].split('.')[:-1]
+    if d['m'].startswith('LantanaTest.') and '.'.join(p) == d['m']:
+        continue
     for j in range(1, len(p) - 1):
         orig = '.'.join(p[:j] + [p[-1]])
         if orig in NSPACES:
@@ -246,9 +256,6 @@ for n, d in sorted(decls.items()):
 # Two theorems of the library with the same statement: one fact under two names.  The
 # restatements kept on purpose, with their reasons:
 SAME_OK = [
-    # `SatPred.sat_*` are the class fields with the predicate explicit, for `S.sat_later h`.
-    {'SatLater.later', 'SatPred.sat_later'}, {'SatBUpd.bupd', 'SatPred.sat_bupd'},
-    {'SatExists.exists', 'SatPred.sat_exists'},
     # a client over the stable flag states the safety of the same program as its base client
     {'HeapLang.Examples.FlagClient.safety_of',
      'HeapLang.Examples.FlagStableClient.flagClient_safety_of'},
@@ -256,17 +263,8 @@ SAME_OK = [
      'HeapLang.Examples.FlagStableClient.flagClient_safety_adequacy'},
     {'HeapLang.Examples.HandoffClient.safety_adequacy',
      'HeapLang.Examples.HandoffFlagStableClient.handoffClient_safety_adequacy'},
-    # and the routes of the task queue's client prove its closed theorems another way
     {'HeapLang.Examples.TaskQueueClient.safety_adequacy',
-     'HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy',
-     'HeapLang.Examples.QueueClaimsClient.safety_adequacy',
-     'HeapLang.Examples.QueueProviders.safety_adequacy'},
-    *({f'HeapLang.Examples.TaskQueueClient.{t}', f'HeapLang.Examples.QueueClaimsClient.{t}',
-       f'HeapLang.Examples.QueueProviders.{t}'} for t in ('adequacy', 'liveness_safety')),
-    # the client against the lock's interface proves the closed theorems of the lock's client
-    *({f'HeapLang.Examples.TicketLock2Client.{t}', f'HeapLang.Examples.TicketLock2IfaceClient.{t}'}
-      for t in ('main_spec', 'main_pre', 'ticketLockClient_adequacy',
-                'ticketLockClient_safety_adequacy', 'ticketLockClient_liveness_safety')),
+     'HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy'},
 ]
 # An example under the budget framework (docs/budget.md, §8) is in the namespace `Budgeted` of the
 # original and keeps its names: an end-to-end theorem there restates the original's.
@@ -284,7 +282,18 @@ for ns in same.values():
             others = ', '.join(sorted(x for x in short if x != unbudgeted(n)))
             flag(n, decls[n], f'same statement as {others} (keep one name)')
 
-for b in bad:
-    print(b)
-print(f'{len(bad)} naming violation(s) in {len(decls)} declarations', file=sys.stderr)
-sys.exit(1 if bad else 0)
+used = set()
+out = []
+for where, finding in bad:
+    hit = [e for e in EXCEPTIONS if fnmatch.fnmatchcase(finding, e)]
+    used.update(hit)
+    if not hit:
+        out.append(where + finding)
+accepted = len(bad) - len(out)
+out += [f'scripts/naming/lint.py: an exception that matches no finding: {e}'
+        for e in EXCEPTIONS if e not in used]
+for o in out:
+    print(o)
+print(f'{len(out)} naming violation(s) in {len(decls)} declarations, {accepted} findings of '
+      f'the exceptions', file=sys.stderr)
+sys.exit(1 if out else 0)

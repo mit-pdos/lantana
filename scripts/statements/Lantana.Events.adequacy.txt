@@ -1,0 +1,9 @@
+theorem Lantana.Events.adequacy :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.Events.Exp Lantana.Events.St Nat)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = ([Lantana.Events.Exp.count], 0) →
+          ∀ (k : Nat),
+            { pos := k, seq := τ.seq }.events =
+              List.filter (fun m => decide (m % 3 ≠ 2)) (List.range (τ.seq k).cfg.snd)

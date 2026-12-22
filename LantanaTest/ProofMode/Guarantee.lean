@@ -115,28 +115,28 @@ Behind a definition that instance search does not unfold, as the fraction of a p
 if its state predicate (`PointsToSat`) were not reducible. -/
 
 /-- `φ`, with an argument `q` that plays no role. -/
-def dropped (φ : State → ThreadPool Expr → Prop) (_q : Qp) : State → ThreadPool Expr → Prop :=
+def Dropped (φ : State → ThreadPool Expr → Prop) (_q : Qp) : State → ThreadPool Expr → Prop :=
   φ
 
 /-- An inferred property is compared with the stated one by unfolding definitions, so a state
 fact at one value of the argument guarantees a stated property at another. -/
 example (A : iProp B GF) (φ : State → ThreadPool Expr → Prop) (q : Qp)
-    [StateFact A (dropped φ q)] :
-    ⊢ guarAt β d s A (TrProp.state (dropped φ 1)) :=
+    [StateFact A (Dropped φ q)] :
+    ⊢ guarAt β d s A (TrProp.state (Dropped φ 1)) :=
   GuarOfAt.guar_of
 
 -- A check compares the parts without unfolding definitions: refused.
 /--
 error: failed to synthesize instance of type class
-  IntoGuarAt β d s A (TrProp.state (dropped φ 1))
+  IntoGuarAt β d s A (TrProp.state (Dropped φ 1))
 
 Hint: Type class instance resolution failures can be inspected with the
 `set_option trace.Meta.synthInstance true` command.
 -/
 #guard_msgs (whitespace := lax) in
 example (A : iProp B GF) (φ : State → ThreadPool Expr → Prop) (q : Qp)
-    [StateFact A (dropped φ q)] :
-    ⊢ guarAt β d s A (TrProp.state (dropped φ 1)) :=
+    [StateFact A (Dropped φ q)] :
+    ⊢ guarAt β d s A (TrProp.state (Dropped φ 1)) :=
   IntoGuarAt.into_guar
 
 /-! ### The tokens over labels -/

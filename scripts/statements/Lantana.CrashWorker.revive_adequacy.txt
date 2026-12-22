@@ -1,0 +1,6 @@
+theorem Lantana.CrashWorker.revive_adequacy :
+∀ (N : Nat) (τ : Lantana.Trace (Lantana.EventCfg Lantana.CrashWorker.Exp Lantana.CrashWorker.St Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = (Lantana.CrashWorker.tpRevive N, true) → Lantana.CrashWorker.finishedOrCrashed τ

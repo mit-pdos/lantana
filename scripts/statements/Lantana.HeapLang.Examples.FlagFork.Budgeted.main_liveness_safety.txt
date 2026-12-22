@@ -1,0 +1,8 @@
+theorem Lantana.HeapLang.Examples.FlagFork.Budgeted.main_liveness_safety :
+∀ (τ : Lantana.Trace (Lantana.EventCfg Lantana.HeapLang.Exp Lantana.HeapLang.State Empty)),
+  Lantana.isBehavior τ →
+    Lantana.fairScheduling τ →
+      τ.pos = 0 →
+        (τ.seq 0).cfg = (Lantana.HeapLang.Examples.FlagFork.tp0, Lantana.HeapLang.Examples.FlagFork.σ0) →
+          Lantana.HeapLang.Examples.FlagFork.rMain 0 τ ∧
+            Lantana.safetyIris 0 (fun x v => v = Lantana.HeapLang.Examples.FlagFork.v42) τ
