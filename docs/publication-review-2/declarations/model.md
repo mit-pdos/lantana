@@ -18,10 +18,10 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 42 | `fits_generated` | theorem | 5 (path 5) | E | D | decide | the combination has no consumer on the user's side (T2) |
 | 46 | `fits_known` | theorem | 3 (path 2, tests 1) | T | D | decide | the combination has no consumer on the user's side (T2) |
 | 56 | `FitsAll.inf` | theorem | 1 (path 1) | T | D | decide | the combination has no consumer on the user's side (T2) |
-| 60 | `fits_knownAt` | theorem | 1 (tests 1) | T | D | decide | the combination has no consumer on the user's side (T2) |
+| 60 | `fits_knownAt` | theorem | 1 (tests 1) | T | D | move | the combination at a cut: it uses `knownAt` and goes with `Cut.lean`, to `Extensions/Model/Combined/` (T10); one test uses it (T2) |
 | 68 | `fits_pureImp` | theorem | 1 (path 1) | I | D | decide | the combination has no consumer on the user's side (T2) |
 | 77 | `same_known_of_fitsAll` | theorem | 1 (tests 1) | T | D | decide | the combination has no consumer on the user's side (T2) |
-| 81 | `storable_and_fits_known` | theorem | 1 (tests 1) | T | D | drop | a pair of its own hypotheses |
+| 81 | `storable_and_fits_known` | theorem | 1 (tests 1) | T | D | drop | a pair of its own hypotheses; its one user, the test `both_routes`, states the two facts itself |
 
 ## `Model/Formula/Binders.lean` — 106 lines, 8 declarations
 
@@ -58,7 +58,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 59 | `Formula.connectives` | abbrev | 49 (path 11, sig 5, examples 5, tests 27, limits 1) | C | D | keep· |  |
 | 68 | `Formula.connectivesAlgebra` | def | 37 (path 10, sig 2, examples 4, tests 20, limits 1) | C | D | keep· |  |
 | 88 | `Formula.Connectives` | class | 58 (path 30, sig 1, examples 4, tests 17, limits 6) | C | D | keep· |  |
-| 100 | `Formula.connectives_algebraFor` | instance | 1 (tests 1) | T |  | move | goes with the declared families (T8) |
+| 100 | `Formula.connectives_algebraFor` | instance | 1 (tests 1) | T |  | move | goes with the declared families: `Extensions/` or drop (T8) |
 | 110 | `Formula.Code.pure` | abbrev | 126 (path 2, hllib 17, examples 55, tests 40, limits 12) | C | D | keep· |  |
 | 114 | `Formula.Code.sep` | abbrev | 128 (path 4, hllib 42, examples 47, tests 35) | C | D | keep· |  |
 | 119 | `Formula.Code.wand` | abbrev | 6 (path 2, tests 3, limits 1) | L | D | keep· | limits only |
@@ -86,7 +86,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 94 | `Formula.handles` | abbrev | 44 (path 6, sig 5, tests 32, limits 1) | C | D | keep· |  |
 | 99 | `Formula.handlesAlgebra` | def | 26 (path 3, sig 2, tests 21) | C | D | keep· |  |
 | 104 | `Formula.Handles` | abbrev | 26 (path 3, sig 1, hllib 5, tests 16, limits 1) | C | D | keep· |  |
-| 109 | `Formula.handles_algebraFor` | instance | 1 (tests 1) | T |  | move | goes with the declared families (T8) |
+| 109 | `Formula.handles_algebraFor` | instance | 1 (tests 1) | T |  | move | goes with the declared families: `Extensions/` or drop (T8) |
 | 114 | `Formula.Code.inv` | abbrev | 15 (path 2, tests 12, limits 1) | C | D | keep· |  |
 
 ## `Model/Formula/Meaning.lean` — 240 lines, 35 declarations
@@ -139,8 +139,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 40 | `Formula.Claim.project_inject` | theorem | 2 (path 2) | T |  | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 45 | `Formula.Claim.inject_project` | theorem | 2 (path 2) | T |  | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 53 | `Formula.extendLocal` | abbrev | 8 (path 8) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
-| 58 | `Formula.extendLocal_inject` | theorem | 1 (path 1) | – |  | drop | no user |
-| 62 | `Formula.restrictLocal_extendLocal` | theorem | 2 (path 2) | – | D | drop | no user |
+| 58 | `Formula.extendLocal_inject` | theorem | 1 (path 1) | – |  | drop | used only by `Formula.restrictLocal_extendLocal`, dropped too |
+| 62 | `Formula.restrictLocal_extendLocal` | theorem | 2 (path 2) | – | D | drop | used only by `Formula.Theory.generated_extendLocal`, `Formula.callsView_valid`, dropped too |
 | 66 | `Formula.extendLocal_restrictLocal` | theorem | 2 (path 2) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 80 | `Formula.Validity.onLocal` | def | 7 (path 6, tests 1) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
 | 88 | `Formula.Theory.restrictLocal_valid` | theorem | 3 (path 3) | T | D | move | the one-fragment view of a theory: tests only: `Extensions/` (T8) |
@@ -284,7 +284,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 65 | `Formula.updatesValidity` | def | 27 (path 8, sig 3, tests 14, limits 2) | C | D | keep· |  |
 | 70 | `Formula.updatesValidity_preservesFits` | theorem | 3 (path 1, tests 2) | I | D | decide | the stored update has no library and no case study (T8) |
 | 75 | `Formula.updatesValidity_preservesFitsAll` | instance | 4 (sig 1, tests 3) | I |  | decide | the stored update has no library and no case study (T8) |
-| 79 | `Formula.updates_validityFor` | instance | 0 | – |  | move | goes with the declared families (T8) |
+| 79 | `Formula.updates_validityFor` | instance | 0 | – |  | move | goes with the declared families: `Extensions/` or drop (T8) |
 | 82 | `Formula.Updates` | abbrev | 15 (path 5, sig 1, tests 6, limits 3) | I | D | decide | the stored update has no library and no case study (T8) |
 | 92 | `Formula.Theory.valid_storedUpdate` | theorem | 0 | – | D | decide | the stored update has no library and no case study (T8) |
 | 96 | `Formula.Theory.storedUpdate_intro` | theorem | 7 (path 1, sig 1, tests 3, limits 2) | I | D | decide | the stored update has no library and no case study (T8) |
@@ -319,7 +319,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 82 | `HasRank.ownIn` | instance | 1 (path 1) | T | D | keep | law of an ownership predicate that only tests or extensions use (T9) |
 | 90 | `World.ghostIn` | def | 14 (path 14) | C | D | keep· |  |
 | 94 | `World.ghostIn_op` | theorem | 1 (path 1) | E |  | keep | law of an ownership predicate that only tests or extensions use (T9) |
-| 99 | `World.ghostIn_valid_iff` | theorem | 1 (path 1) | – |  | drop | no user |
+| 99 | `World.ghostIn_valid_iff` | theorem | 1 (path 1) | – |  | drop | used only by `ownGhostIn_valid`, dropped too |
 | 103 | `World.base_op_ghostIn_valid_iff` | theorem | 1 (path 1) | C |  | keep· |  |
 | 108 | `World.ghostIn_eq_op_point` | theorem | 2 (path 2) | C |  | keep· |  |
 | 124 | `World.valid_of_ghostIn_op_point` | theorem | 1 (path 1) | C |  | keep· |  |
@@ -361,7 +361,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 146 | `WithNative.nativeLabel` | instance | 9 (path 2, tests 7) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 153 | `WithNative.extend` | def | 15 (path 6, tests 9) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 161 | `WithNative.extend_inl` | theorem | 0 | – |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
-| 164 | `WithNative.extend_inr` | theorem | 0 | – | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
+| 164 | `WithNative.extend_inr` | theorem | 2 (tests 2) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 167 | `WithNative.extend_readsNative` | instance | 7 (path 1, tests 6) | T |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 169 | `WithNative.extend_stratified` | instance | 1 (tests 1) | T |  | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
 | 174 | `DecBelow.extend_of_fits` | theorem | 2 (tests 2) | T | D | move | a toy label type: used by tests and limits only; a fixture, not theory (M4) |
@@ -430,27 +430,27 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 257 | `fits_savedProp` | theorem | 2 (path 1, tests 1) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 260 | `HasRank.savedProp` | instance | 4 (tests 4) | T | D | move | saved propositions have no library and no case study: `Extensions/` (M3) |
 | 264 | `not_fits_savedProp` | theorem | 0 | – | D | move | a negative result: `Limits/Model/` (M2) |
-| 280 | `FunLabels` | abbrev | 27 (path 20, tests 7) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 291 | `savedPred` | def | 19 (path 18, tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 297 | `savedPred_intro` | private theorem | 6 (path 6) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 302 | `exists_funLabel` | private theorem | 4 (path 4) | T |  | move | saved propositions have no library and no case study: `Extensions/` (M3) |
-| 306 | `savedPred_persistent` | instance | 1 (tests 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 309 | `savedPred_op` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 327 | `savedPred_fractional` | instance | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 280 | `FunLabels` | abbrev | 27 (path 20, tests 7) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); the world `ThreeGF` of that test loses the component |
+| 291 | `savedPred` | def | 19 (path 18, tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `HasRank.savedPred`, `asFractional_savedPred`, `fits_savedPred` and 15 more, dropped too, and by 1 `example` of `Tests/Model/Ghost/Worlds.lean` |
+| 297 | `savedPred_intro` | private theorem | 6 (path 6) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_alloc`, `savedPred_alloc_strong`, `savedPred_op` and 3 more, dropped too |
+| 302 | `exists_funLabel` | private theorem | 4 (path 4) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_alloc`, `savedPred_alloc_strong`, `savedPred_update` and 1 more, dropped too |
+| 306 | `savedPred_persistent` | instance | 1 (tests 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean` |
+| 309 | `savedPred_op` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_fractional`, dropped too |
+| 327 | `savedPred_fractional` | instance | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `asFractional_savedPred`, dropped too |
 | 332 | `asFractional_savedPred` | instance | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 338 | `savedPred_alloc_strong` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 338 | `savedPred_alloc_strong` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_alloc_cofinite`, dropped too |
 | 344 | `savedPred_alloc_cofinite` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 348 | `savedPred_alloc` | theorem | 1 (tests 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 348 | `savedPred_alloc` | theorem | 1 (tests 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean` |
 | 353 | `savedPred_valid` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 356 | `savedPred_valid_2` | theorem | 1 (path 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 365 | `savedPred_agree` | theorem | 1 (tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 356 | `savedPred_valid_2` | theorem | 1 (path 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_agree`, dropped too |
+| 365 | `savedPred_agree` | theorem | 1 (tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean` |
 | 368 | `savedPred_persist` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 371 | `savedPred_unpersist` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
 | 375 | `savedPred_update` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 381 | `savedPred_update_2` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 381 | `savedPred_update_2` | theorem | 1 (path 1) | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_update_halves`, dropped too |
 | 404 | `savedPred_update_halves` | theorem | 0 | – |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 409 | `fits_savedPred` | theorem | 1 (path 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
-| 412 | `HasRank.savedPred` | instance | 1 (tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3) |
+| 409 | `fits_savedPred` | theorem | 1 (path 1) | T |  | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `HasRank.savedPred`, dropped too |
+| 412 | `HasRank.savedPred` | instance | 1 (tests 1) | T | D | drop | saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean` |
 
 ## `Model/Inv/Bound.lean` — 186 lines, 30 declarations
 
@@ -502,7 +502,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 54 | `Cell.eq_of_tag_inc_tag` | theorem | 1 (path 1) | L |  | keep· | limits only |
 | 60 | `Cell.not_tag_ord_unit` | theorem | 3 (path 3) | L |  | keep· | limits only |
 | 63 | `Cell.not_valid_fresh_op_tag` | theorem | 2 (path 2) | C |  | keep· |  |
-| 65 | `Cell.not_valid_fresh_op_fresh` | theorem | 1 (path 1) | – |  | drop | no user |
+| 65 | `Cell.not_valid_fresh_op_fresh` | theorem | 1 (path 1) | – |  | keep | used only by `fresh_wsat` of `Model/Inv/Limits.lean`, a negative result: limits only once that file moves (M2) |
 | 67 | `Cell.not_valid_dis_op_dis` | theorem | 1 (path 1) | C |  | keep· |  |
 | 69 | `Cell.not_valid_en_op_en` | theorem | 1 (path 1) | C |  | keep· |  |
 | 71 | `Cell.tag_valid` | theorem | 1 (path 1) | L |  | keep· | limits only |
@@ -546,23 +546,23 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 127 | `fupd_pure_keep` | theorem | 0 | – | D | drop | Iris's plain lemmas restricted to pure; no user |
 | 134 | `fupd_pure_forall_keep` | theorem | 0 | – |  | drop | Iris's plain lemmas restricted to pure; no user |
 | 151 | `fupd_mono_bound` | theorem | 2 (path 2) | E | D | keep | support of `fupd_mono_bound`, whose clients are in `Extensions/` and tests (M5) |
-| 171 | `elimModal_fupd_fupd` | instance | 133 (path 28, pm 3, hl 2, hllib 18, examples 15, tests 59, limits 8) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 178 | `elimModal_fupd_bound` | instance | 1 (tests 1) | T | D | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 186 | `elimModal_bupd_fupd` | instance | 26 (hl 7, hllib 7, tests 12) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 192 | `fromModal_fupd` | instance | 143 (path 26, pm 3, hl 12, hllib 24, examples 15, tests 57, limits 6) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 197 | `addModal_fupd` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
-| 202 | `fromAssumption_fupd` | instance | 55 (hllib 16, examples 1, tests 38) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 207 | `fromPure_fupd` | instance | 73 (path 2, hllib 15, examples 26, tests 30) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 212 | `fromSep_fupd` | instance | 1 (path 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 217 | `fromOr_fupd` | instance | 1 (hllib 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 222 | `fromExists_fupd` | instance | 8 (hllib 6, examples 1, tests 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 228 | `elimAcc_fupd` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
-| 253 | `intoWand_fupd_args` | instance | 43 (hllib 19, examples 18, tests 6) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 262 | `elimAcc_of_wp` | theorem | 4 (path 4) | C |  | keep· |  |
-| 290 | `MakeFUpd` | class | 4 (path 4) | C |  | move | proof-mode class and instances on the critical path: `ProofMode/` (M1) |
-| 295 | `makeFUpd_true` | instance | 9 (hllib 8, tests 1) | C |  | move | proof-mode class and instances on the critical path: `ProofMode/` (M1) |
-| 298 | `makeFUpd_default` | instance | 17 (hllib 14, examples 2, tests 1) | C |  | move | proof-mode class and instances on the critical path: `ProofMode/` (M1) |
-| 302 | `frame_fupd` | instance | 19 (hllib 15, examples 2, tests 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 171 | `elimModal_fupd_fupd` | instance | 133 (path 28, pm 3, hl 2, hllib 18, examples 15, tests 59, limits 8) | C |  | keep | a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1) |
+| 178 | `elimModal_fupd_bound` | instance | 1 (tests 1) | T | D | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 186 | `elimModal_bupd_fupd` | instance | 26 (hl 7, hllib 7, tests 12) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 192 | `fromModal_fupd` | instance | 143 (path 26, pm 3, hl 12, hllib 24, examples 15, tests 57, limits 6) | C |  | keep | a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1) |
+| 197 | `addModal_fupd` | instance | 0 | – |  | test | proof-mode instance that nothing selects: a test, or drop (M1) |
+| 202 | `fromAssumption_fupd` | instance | 55 (hllib 16, examples 1, tests 38) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 207 | `fromPure_fupd` | instance | 73 (path 2, hllib 15, examples 26, tests 30) | C |  | keep | a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1) |
+| 212 | `fromSep_fupd` | instance | 1 (path 1) | C |  | keep | a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1) |
+| 217 | `fromOr_fupd` | instance | 1 (hllib 1) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 222 | `fromExists_fupd` | instance | 8 (hllib 6, examples 1, tests 1) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 228 | `elimAcc_fupd` | instance | 0 | – |  | test | proof-mode instance that nothing selects: a test, or drop (M1) |
+| 253 | `intoWand_fupd_args` | instance | 43 (hllib 19, examples 18, tests 6) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 262 | `elimAcc_of_wp` | theorem | 4 (path 4) | C |  | move | the proof shared by the four `elimAcc_…` instances of the weakest preconditions: with them in `ProofMode/` (M1) |
+| 290 | `MakeFUpd` | class | 4 (path 4) | C |  | move | the class of `frame_fupd` and its instances, which only the layers above the critical path select: `ProofMode/` (M1) |
+| 295 | `makeFUpd_true` | instance | 9 (hllib 8, tests 1) | C |  | move | the class of `frame_fupd` and its instances, which only the layers above the critical path select: `ProofMode/` (M1) |
+| 298 | `makeFUpd_default` | instance | 17 (hllib 14, examples 2, tests 1) | C |  | move | the class of `frame_fupd` and its instances, which only the layers above the critical path select: `ProofMode/` (M1) |
+| 302 | `frame_fupd` | instance | 19 (hllib 15, examples 2, tests 2) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
 | 318 | `fupd_mask_mono` | theorem | 8 (path 5, ext 3) | C |  | keep· |  |
 
 ## `Model/Inv/FUpdLe.lean` — 101 lines, 10 declarations
@@ -676,7 +676,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 72 | `pendAt_congr` | theorem | 1 (path 1) | C |  | keep· |  |
 | 76 | `pendAt_union` | theorem | 1 (path 1) | E |  | keep | support of `fupd_mono_bound`, whose clients are in `Extensions/` and tests (M5) |
 | 81 | `pendAt_eq_op_single` | theorem | 1 (path 1) | C |  | keep· |  |
-| 90 | `pendAt_apply_fresh` | theorem | 1 (path 1) | – |  | drop | no user |
+| 90 | `pendAt_apply_fresh` | theorem | 1 (path 1) | – |  | keep | used only by `fresh_wsat` of `Model/Inv/Limits.lean`, a negative result: limits only once that file moves (M2) |
 | 94 | `pendAt_of_ne` | theorem | 1 (path 1) | C |  | keep· |  |
 | 107 | `tagAt` | def | 35 (path 29, tests 1, limits 5) | C | D | keep· |  |
 | 111 | `ownE` | def | 34 (path 31, limits 3) | C | D | keep· |  |
@@ -765,7 +765,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 28 | `Lattice.le_pureImp` | theorem | 1 (path 1) | C |  | keep· |  |
 | 38 | `Lattice.measured` | def | 3 (path 3) | C | D | keep· |  |
 | 44 | `Lattice.le_of_le_measured` | theorem | 2 (path 2) | C | D | keep· |  |
-| 51 | `Lattice.knownAt_measured_le` | theorem | 0 | – | D | move | no user; goes with `Cut.lean` (T10) |
+| 51 | `Lattice.knownAt_measured_le` | theorem | 0 | – | D | move | no user; goes with `Cut.lean`: `Extensions/Model/Knowledge/` (T10) |
 
 ## `Model/Logic/BI.lean` — 175 lines, 14 declarations
 
@@ -834,11 +834,11 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 284 | `ownNamed_update_op` | theorem | 6 (lib 4, hllib 1, tests 1) | C | D | keep | one of nine ownership predicates (T9) |
 | 289 | `ownNamed_updateP` | theorem | 5 (path 1, lib 4) | E |  | keep | one of nine ownership predicates (T9) |
 | 297 | `ownNamed_unit` | theorem | 2 (path 1, lib 1) | E |  | keep | one of nine ownership predicates (T9) |
-| 308 | `intoSep_ownNamed` | instance | 6 (hllib 6) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 314 | `intoAnd_ownNamed` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
-| 320 | `fromSep_ownNamed` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
-| 326 | `combineSepAs_ownNamed` | instance | 2 (hllib 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 331 | `combineSepGives_ownNamed` | instance | 2 (hllib 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 308 | `intoSep_ownNamed` | instance | 6 (hllib 6) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 314 | `intoAnd_ownNamed` | instance | 0 | – |  | test | proof-mode instance that nothing selects: a test, or drop (M1) |
+| 320 | `fromSep_ownNamed` | instance | 0 | – |  | test | proof-mode instance that nothing selects: a test, or drop (M1) |
+| 326 | `combineSepAs_ownNamed` | instance | 2 (hllib 2) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 331 | `combineSepGives_ownNamed` | instance | 2 (hllib 2) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
 | 345 | `ownOf_bigOpM` | theorem | 1 (lib 1) | C |  | keep | one of nine ownership predicates (T9) |
 | 354 | `ownNamed_bigOpM` | theorem | 2 (lib 2) | E |  | keep | one of nine ownership predicates (T9) |
 | 362 | `bigSepM_ownNamed` | theorem | 2 (lib 2) | E |  | keep | one of nine ownership predicates (T9) |
@@ -906,7 +906,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 67 | `Lattice.clo_rclo_le` | theorem | 3 (path 3) | C |  | keep· |  |
 | 70 | `Lattice.rclo_rclo` | theorem | 3 (path 3) | C |  | keep· |  |
 | 73 | `Lattice.clo_le_rclo` | theorem | 2 (path 2) | C |  | keep· |  |
-| 76 | `Lattice.rclo_mono` | theorem | 1 (path 1) | – |  | drop | part of the ported API of paco with no user (M6) |
+| 76 | `Lattice.rclo_mono` | theorem | 1 (path 1) | – |  | drop | part of the ported API of paco with no user (M6); used only by `Lattice.gpaco_mono_clo`, dropped too |
 | 87 | `Lattice.gpaco` | def | 48 (path 47, ext 1) | C | D | keep· |  |
 | 91 | `Lattice.gupaco` | def | 25 (path 25) | C | D | keep· |  |
 | 94 | `Lattice.monotone_apply_rclo` | theorem | 8 (path 8) | C |  | keep· |  |
@@ -917,7 +917,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 112 | `Lattice.gpaco_mono` | theorem | 1 (path 1) | C |  | keep· |  |
 | 115 | `Lattice.gpaco_mono_clo` | theorem | 0 | – |  | drop | part of the ported API of paco with no user (M6) |
 | 120 | `Lattice.gpaco_base` | theorem | 11 (path 11) | C |  | keep· |  |
-| 122 | `Lattice.gpaco_rclo` | theorem | 1 (path 1) | – |  | drop | part of the ported API of paco with no user (M6) |
+| 122 | `Lattice.gpaco_rclo` | theorem | 1 (path 1) | – |  | drop | part of the ported API of paco with no user (M6); used only by `Lattice.gpaco_clo`, dropped too |
 | 124 | `Lattice.gpaco_clo` | theorem | 0 | – |  | drop | part of the ported API of paco with no user (M6) |
 | 127 | `Lattice.gpaco_step_gen` | theorem | 4 (path 4) | C |  | keep· |  |
 | 134 | `Lattice.gpaco_step` | theorem | 5 (path 5) | C |  | keep· |  |
@@ -1147,7 +1147,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 55 | `toPred` | def | 9 (path 8, ext 1) | C |  | keep· |  |
 | 58 | `ofPred` | def | 5 (path 5) | C |  | keep· |  |
 | 62 | `toPred_ofPred` | theorem | 1 (path 1) | C |  | keep· |  |
-| 65 | `ofPred_toPred` | theorem | 1 (path 1) | – |  | drop | no user |
+| 65 | `ofPred_toPred` | theorem | 1 (path 1) | – |  | keep | used by `repr_lift` only, half of the characterization of `Fits` |
 | 69 | `World` | abbrev | 1714 (path 691, pm 11, ext 56, lib 105, hl 106, sig 49, hllib 111, examples 72, tests 454, limits 59) | C | D | keep· |  |
 | 81 | `proj` | def | 49 (path 45, ext 3, limits 1) | C |  | rename | generic name in the root namespace of the package: `World.proj` … (M7) |
 | 85 | `glue` | def | 22 (path 22) | C |  | rename | generic name in the root namespace of the package: `World.proj` … (M7) |
@@ -1158,7 +1158,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 111 | `proj_eq_of_le` | theorem | 1 (path 1) | C |  | keep· |  |
 | 115 | `glue_proj` | theorem | 6 (path 6) | C |  | keep· |  |
 | 121 | `proj_glue` | theorem | 5 (path 5) | C |  | keep· |  |
-| 137 | `World.op_snd` | theorem | 2 (path 2) | C |  | keep· |  |
+| 137 | `World.op_snd` | theorem | 3 (path 3) | C |  | keep· |  |
 | 139 | `World.unit_snd` | theorem | 2 (path 1, tests 1) | C |  | keep· |  |
 | 141 | `World.core_eq` | theorem | 4 (path 4) | C |  | keep· |  |
 | 144 | `World.core_fst` | theorem | 1 (path 1) | C |  | keep· |  |
@@ -1175,7 +1175,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 183 | `proj_valid` | theorem | 8 (path 7, ext 1) | C |  | keep· |  |
 | 185 | `proj_mono_ord` | theorem | 4 (path 4) | C |  | keep· |  |
 | 189 | `glue_op` | theorem | 3 (path 3) | C |  | keep· |  |
-| 197 | `glue_core` | theorem | 1 (path 1) | – |  | drop | no user |
+| 197 | `glue_core` | theorem | 1 (path 1) | – |  | drop | used only by `sect_core`, dropped too |
 | 206 | `glue_valid_iff` | theorem | 2 (path 2) | C |  | keep· |  |
 | 215 | `glue_valid` | theorem | 5 (path 5) | C |  | keep· |  |
 | 218 | `valid_of_glue_valid` | theorem | 1 (path 1) | C |  | keep· |  |
@@ -1191,7 +1191,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 257 | `World.base` | def | 12 (path 6, tests 6) | C | D | keep· |  |
 | 260 | `World.ghost` | def | 9 (path 9) | C |  | keep· |  |
 | 263 | `World.ghost_op` | theorem | 1 (path 1) | E |  | keep· | Lib/Extensions only |
-| 266 | `World.ghost_valid_iff` | theorem | 1 (path 1) | – |  | drop | no user |
+| 266 | `World.ghost_valid_iff` | theorem | 1 (path 1) | – |  | drop | used only by `World.ghostIn_valid_iff`, dropped too |
 | 269 | `World.base_op_ghost` | theorem | 1 (path 1) | C |  | keep· |  |
 | 274 | `World.point` | def | 32 (path 20, tests 12) | C | D | keep· |  |
 | 280 | `World.point_snd_self` | theorem | 9 (path 8, tests 1) | C |  | keep· |  |

@@ -22,8 +22,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 21 | `Limits.Model.NegativeFixpoint.curry` | theorem | 1 (limits 1) |  | move | holds in any consistent affine BI: propose upstream (E12, C8) |
-| 31 | `Limits.Model.NegativeFixpoint.no_negative_fixpoint` | theorem | 0 | D | move | holds in any consistent affine BI: propose upstream (E12, C8) |
+| 21 | `Limits.Model.NegativeFixpoint.curry` | theorem | 1 (limits 1) |  | move | holds in any consistent affine BI: propose upstream (E12, A8) |
+| 31 | `Limits.Model.NegativeFixpoint.no_negative_fixpoint` | theorem | 0 | D | move | holds in any consistent affine BI: propose upstream (E12, A8) |
 
 ## `Limits/Model/NoRewriteUnderHandle.lean` — 88 lines, 6 declarations
 

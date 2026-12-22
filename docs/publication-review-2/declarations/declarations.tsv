@@ -16,8 +16,8 @@ Examples.Callback	56	Examples.Callback.exchange_known	theorem	1 (examples 1)		D	
 Examples.Callback	71	Examples.Callback.skip_known	theorem	2 (examples 2)			merge	rule	`runs`, the unit thunk and its claim are defined in three files: one home in a library (E2)
 Examples.Callback	77	Examples.Callback.demo_spec	theorem	1 (examples 1)		D	keep	default	
 Examples.Callback	101	Examples.Callback.demo_adequate	theorem	0		D	keep	default	
-Examples.Callback	106	Examples.Callback.keepN	abbrev	2 (examples 2)			drop	rule	no program, not closed; `keep_run` has no user (E10)
-Examples.Callback	109	Examples.Callback.keep_known	theorem	1 (examples 1)			drop	rule	no program, not closed; `keep_run` has no user (E10)
+Examples.Callback	106	Examples.Callback.keepN	abbrev	2 (examples 2)			drop	rule	no program, not closed; `keep_run` has no user (E10); used only by `Examples.Callback.keep_known`, `Examples.Callback.keep_run`, dropped too
+Examples.Callback	109	Examples.Callback.keep_known	theorem	1 (examples 1)			drop	rule	no program, not closed; `keep_run` has no user (E10); used only by `Examples.Callback.keep_run`, dropped too
 Examples.Callback	118	Examples.Callback.keep_run	theorem	0		D	drop	rule	no program, not closed; `keep_run` has no user (E10)
 Examples.CounterClient	26	Examples.CounterClient.counterN	abbrev	1 (examples 1)			move	rule	a client of a ported library or of a law of the heap, nothing of this logic: `Tests/Interface/` (E1)
 Examples.CounterClient	29	Examples.CounterClient.counterClient	def	3 (examples 2, tests 1)			move	rule	a client of a ported library or of a law of the heap, nothing of this logic: `Tests/Interface/` (E1)
@@ -210,9 +210,9 @@ Examples.TwoLocks	28	Examples.TwoLocks.ticketSig	abbrev	5 (examples 5)		D	move	r
 Examples.TwoLocks	31	Examples.TwoLocks.instLockTicketSig	instance	3 (examples 3)			move	rule	the second closing of `LockClient`: into `LockClient.lean` (E1)
 Examples.TwoLocks	33	Examples.TwoLocks.counterClient_ticket_adequate	theorem	0			move	rule	the second closing of `LockClient`: into `LockClient.lean` (E1)
 Examples.TwoLocks	37	Examples.TwoLocks.callbackClient_ticket_adequate	theorem	0			move	rule	the second closing of `LockClient`: into `LockClient.lean` (E1)
-Examples.TwoLocks	45	Examples.TwoLocks.twoLockClient	def	2 (examples 2)			drop	rule	repeats the script of `LockClient` at two locks (E1, E2)
-Examples.TwoLocks	62	Examples.TwoLocks.twoLockClient_spec	theorem	1 (examples 1)			drop	rule	repeats the script of `LockClient` at two locks (E1, E2)
-Examples.TwoLocks	115	Examples.TwoLocks.twoLockSig	abbrev	3 (examples 3)		D	drop	rule	repeats the script of `LockClient` at two locks (E1, E2)
+Examples.TwoLocks	45	Examples.TwoLocks.twoLockClient	def	2 (examples 2)			drop	rule	repeats the script of `LockClient` at two locks (E1, E2); used only by `Examples.TwoLocks.twoLockClient_adequate`, `Examples.TwoLocks.twoLockClient_spec`, dropped too
+Examples.TwoLocks	62	Examples.TwoLocks.twoLockClient_spec	theorem	1 (examples 1)			drop	rule	repeats the script of `LockClient` at two locks (E1, E2); used only by `Examples.TwoLocks.twoLockClient_adequate`, dropped too
+Examples.TwoLocks	115	Examples.TwoLocks.twoLockSig	abbrev	3 (examples 3)		D	move	rule	the signature of `NestedLocks` and `LockedCallback`: into `NestedLocks.lean` (E1)
 Examples.TwoLocks	120	Examples.TwoLocks.twoLockClient_adequate	theorem	0		D	drop	rule	repeats the script of `LockClient` at two locks (E1, E2)
 Extensions.Model.Formula.Above	29	Formula.Level.Above	structure	16 (ext 15, tests 1)	E	D	keep	default	Lib/Extensions only
 Extensions.Model.Formula.Above	41	Formula.Level.Above.fitsAll	theorem	1 (ext 1)	E	D	keep	default	Lib/Extensions only
@@ -436,14 +436,14 @@ HeapLang.Lib.Array	32	HeapLang.Array.arrayCopyTo	def	3 (hllib 3)	C		keep	default
 HeapLang.Lib.Array	38	HeapLang.Array.arrayClone	def	3 (hllib 1, examples 2)	C		keep	default	
 HeapLang.Lib.Array	45	HeapLang.Array.arrayInitLoop	def	3 (hllib 3)	C		keep	default	
 HeapLang.Lib.Array	52	HeapLang.Array.arrayInit	def	4 (hllib 2, examples 2)	C	D	keep	default	
-HeapLang.Lib.Array	59	HeapLang.Array.loc_add_ofNat_succ	private theorem	1 (hllib 1)	C		move	rule	a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23)
-HeapLang.Lib.Array	64	HeapLang.Array.loc_add_nat_zero	private theorem	1 (hllib 1)	C		move	rule	a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23)
+HeapLang.Lib.Array	59	HeapLang.Array.loc_add_ofNat_succ	private theorem	1 (hllib 1)	C		move	rule	a general lemma, copied from a private lemma of Iris-Lean: upstream, or stated for any BI in `Prelude/`; else `HeapLang/Array.lean` (H23)
+HeapLang.Lib.Array	64	HeapLang.Array.loc_add_nat_zero	private theorem	1 (hllib 1)	C		move	rule	a general lemma, copied from a private lemma of Iris-Lean: upstream, or stated for any BI in `Prelude/`; else `HeapLang/Array.lean` (H23)
 HeapLang.Lib.Array	73	HeapLang.Array.arrayFree_spec	theorem	1 (examples 1)	C	D	keep	default	
 HeapLang.Lib.Array	95	HeapLang.Array.arrayCopyTo_spec	theorem	1 (hllib 1)	C		keep	default	
 HeapLang.Lib.Array	128	HeapLang.Array.arrayClone_spec	theorem	1 (examples 1)	C	D	keep	default	
 HeapLang.Lib.Array	146	HeapLang.Array.arrayInitLoop_spec	theorem	1 (hllib 1)	C		decide	rule	takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13)
 HeapLang.Lib.Array	190	HeapLang.Array.arrayInit_spec	theorem	2 (hllib 1, examples 1)	C	D	decide	rule	takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13)
-HeapLang.Lib.Array	218	HeapLang.Array.bigSepL_exists_eq	private theorem	1 (hllib 1)	C		move	rule	a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23)
+HeapLang.Lib.Array	218	HeapLang.Array.bigSepL_exists_eq	private theorem	1 (hllib 1)	C		move	rule	a general lemma, copied from a private lemma of Iris-Lean: upstream, or stated for any BI in `Prelude/`; else `HeapLang/Array.lean` (H23)
 HeapLang.Lib.Array	236	HeapLang.Array.arrayInit_spec_fmap	theorem	0	–		decide	rule	takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13); no user; the name says `fmap`, the statement `map` (H24)
 HeapLang.Lib.Assert	26	HeapLang.Assert.wp_assert	theorem	0	–	D	decide	rule	at no hypothesis of coinduction on both sides: restate at `WP[r, g]` (H18, check C13); no user (H22)
 HeapLang.Lib.Assert	35	HeapLang.Assert.twp_assert	theorem	0	–	D	test	rule	a small port with no user, not even a test: apply it once in `Tests/` (H22)
@@ -476,7 +476,7 @@ HeapLang.Lib.LandinsKnot	29	HeapLang.LandinsKnot.landinsKnot	def	8 (hllib 3, exa
 HeapLang.Lib.LandinsKnot	33	HeapLang.LandinsKnot.landinN	abbrev	4 (hllib 3, tests 1)	C		keep	default	
 HeapLang.Lib.LandinsKnot	41	HeapLang.LandinsKnot.knotInv	abbrev	6 (hllib 4, tests 2)	C		decide	rule	the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20)
 HeapLang.Lib.LandinsKnot	45	HeapLang.LandinsKnot.landinsKnot_spec	theorem	2 (examples 2)	C	D	decide	rule	the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20)
-HeapLang.Lib.LandinsKnot	79	HeapLang.LandinsKnot.wp_landinsKnot	theorem	0	–	D	drop	rule	no user; no example shows how to obtain its precondition (H20)
+HeapLang.Lib.LandinsKnot	79	HeapLang.LandinsKnot.wp_landinsKnot	theorem	0	–	D	drop	rule	no user (one `#check` of `Tests/Interface/Printing.lean` pins its statement); no example shows how to obtain its precondition (H20)
 HeapLang.Lib.LandinsKnot	121	HeapLang.LandinsKnot.knotTotalInv	abbrev	1 (hllib 1)	C		decide	rule	the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20)
 HeapLang.Lib.LandinsKnot	126	HeapLang.LandinsKnot.landinsKnot_total_spec	theorem	1 (examples 1)	C	D	decide	rule	the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20)
 HeapLang.Lib.Lock	28	HeapLang.Lock	class	47 (hllib 16, examples 26, tests 5)	C	D	decide	rule	the field `newlock_spec_delay_init` fixes the resource before the call (H19, check C14)
@@ -1198,8 +1198,8 @@ Limits.Model.Diagonal	27	Limits.Model.Diagonal.ne_diagonal	theorem	1 (limits 1)	
 Limits.Model.Diagonal	41	Limits.Model.Diagonal.not_fits_diagonal	theorem	0		D	keep	default	
 Limits.Model.FloorHandle	25	Limits.Model.FloorHandle.floor_of_entails_exists_tag	theorem	1 (limits 1)			keep	default	
 Limits.Model.FloorHandle	33	Limits.Model.FloorHandle.floor_invAt	theorem	1 (tests 1)		D	keep	default	
-Limits.Model.NegativeFixpoint	21	Limits.Model.NegativeFixpoint.curry	theorem	1 (limits 1)			move	rule	holds in any consistent affine BI: propose upstream (E12, C8)
-Limits.Model.NegativeFixpoint	31	Limits.Model.NegativeFixpoint.no_negative_fixpoint	theorem	0		D	move	rule	holds in any consistent affine BI: propose upstream (E12, C8)
+Limits.Model.NegativeFixpoint	21	Limits.Model.NegativeFixpoint.curry	theorem	1 (limits 1)			move	rule	holds in any consistent affine BI: propose upstream (E12, A8)
+Limits.Model.NegativeFixpoint	31	Limits.Model.NegativeFixpoint.no_negative_fixpoint	theorem	0		D	move	rule	holds in any consistent affine BI: propose upstream (E12, A8)
 Limits.Model.NoRewriteUnderHandle	31	Limits.Model.NoRewriteUnderHandle.equal_reading_distinct_tags	theorem	0		D	keep	default	
 Limits.Model.NoRewriteUnderHandle	53	Limits.Model.NoRewriteUnderHandle.wandCode	def	4 (limits 4)			keep	default	
 Limits.Model.NoRewriteUnderHandle	58	Limits.Model.NoRewriteUnderHandle.eval_wandCode	theorem	1 (limits 1)			keep	default	
@@ -1296,10 +1296,10 @@ Model.Combined.KnownFits	36	FitsAll.sInf	theorem	2 (path 2)	E	D	decide	rule	the 
 Model.Combined.KnownFits	42	fits_generated	theorem	5 (path 5)	E	D	decide	rule	the combination has no consumer on the user's side (T2)
 Model.Combined.KnownFits	46	fits_known	theorem	3 (path 2, tests 1)	T	D	decide	rule	the combination has no consumer on the user's side (T2)
 Model.Combined.KnownFits	56	FitsAll.inf	theorem	1 (path 1)	T	D	decide	rule	the combination has no consumer on the user's side (T2)
-Model.Combined.KnownFits	60	fits_knownAt	theorem	1 (tests 1)	T	D	decide	rule	the combination has no consumer on the user's side (T2)
+Model.Combined.KnownFits	60	fits_knownAt	theorem	1 (tests 1)	T	D	move	rule	the combination at a cut: it uses `knownAt` and goes with `Cut.lean`, to `Extensions/Model/Combined/` (T10); one test uses it (T2)
 Model.Combined.KnownFits	68	fits_pureImp	theorem	1 (path 1)	I	D	decide	rule	the combination has no consumer on the user's side (T2)
 Model.Combined.KnownFits	77	same_known_of_fitsAll	theorem	1 (tests 1)	T	D	decide	rule	the combination has no consumer on the user's side (T2)
-Model.Combined.KnownFits	81	storable_and_fits_known	theorem	1 (tests 1)	T	D	drop	rule	a pair of its own hypotheses
+Model.Combined.KnownFits	81	storable_and_fits_known	theorem	1 (tests 1)	T	D	drop	rule	a pair of its own hypotheses; its one user, the test `both_routes`, states the two facts itself
 Model.Formula.Binders	22	Formula.TyOps	structure	27 (path 16, tests 11)	C	D	keep	default	
 Model.Formula.Binders	31	Formula.TyOps.none	def	237 (sig 6, hllib 51, examples 74, tests 93, limits 13)	C		keep	default	
 Model.Formula.Binders	34	Formula.Ty	inductive	262 (path 13, sig 6, hllib 50, examples 74, tests 106, limits 13)	C	D	keep	default	
@@ -1321,7 +1321,7 @@ Model.Formula.Connectives	48	Formula.Connective.Pos	def	5 (path 1, examples 4)	C
 Model.Formula.Connectives	59	Formula.connectives	abbrev	49 (path 11, sig 5, examples 5, tests 27, limits 1)	C	D	keep	default	
 Model.Formula.Connectives	68	Formula.connectivesAlgebra	def	37 (path 10, sig 2, examples 4, tests 20, limits 1)	C	D	keep	default	
 Model.Formula.Connectives	88	Formula.Connectives	class	58 (path 30, sig 1, examples 4, tests 17, limits 6)	C	D	keep	default	
-Model.Formula.Connectives	100	Formula.connectives_algebraFor	instance	1 (tests 1)	T		move	rule	goes with the declared families (T8)
+Model.Formula.Connectives	100	Formula.connectives_algebraFor	instance	1 (tests 1)	T		move	rule	goes with the declared families: `Extensions/` or drop (T8)
 Model.Formula.Connectives	110	Formula.Code.pure	abbrev	126 (path 2, hllib 17, examples 55, tests 40, limits 12)	C	D	keep	default	
 Model.Formula.Connectives	114	Formula.Code.sep	abbrev	128 (path 4, hllib 42, examples 47, tests 35)	C	D	keep	default	
 Model.Formula.Connectives	119	Formula.Code.wand	abbrev	6 (path 2, tests 3, limits 1)	L	D	keep	default	limits only
@@ -1344,7 +1344,7 @@ Model.Formula.Invariants	86	Formula.Code.native_handle	theorem	0	–	D	drop	rule
 Model.Formula.Invariants	94	Formula.handles	abbrev	44 (path 6, sig 5, tests 32, limits 1)	C	D	keep	default	
 Model.Formula.Invariants	99	Formula.handlesAlgebra	def	26 (path 3, sig 2, tests 21)	C	D	keep	default	
 Model.Formula.Invariants	104	Formula.Handles	abbrev	26 (path 3, sig 1, hllib 5, tests 16, limits 1)	C	D	keep	default	
-Model.Formula.Invariants	109	Formula.handles_algebraFor	instance	1 (tests 1)	T		move	rule	goes with the declared families (T8)
+Model.Formula.Invariants	109	Formula.handles_algebraFor	instance	1 (tests 1)	T		move	rule	goes with the declared families: `Extensions/` or drop (T8)
 Model.Formula.Invariants	114	Formula.Code.inv	abbrev	15 (path 2, tests 12, limits 1)	C	D	keep	default	
 Model.Formula.Meaning	31	Formula.Code.ofProp	abbrev	134 (path 3, hllib 38, examples 45, tests 48)	C	D	keep	default	
 Model.Formula.Meaning	36	Formula.Code.coeDep_ofProp	instance	0	–		keep	rule	a coercion: its use is unfolded and leaves no kernel reference
@@ -1387,8 +1387,8 @@ Model.Formula.Single	34	Formula.Claim.project	def	7 (path 7)	T	D	move	rule	the o
 Model.Formula.Single	40	Formula.Claim.project_inject	theorem	2 (path 2)	T		move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	45	Formula.Claim.inject_project	theorem	2 (path 2)	T		move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	53	Formula.extendLocal	abbrev	8 (path 8)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
-Model.Formula.Single	58	Formula.extendLocal_inject	theorem	1 (path 1)	–		drop	rule	no user
-Model.Formula.Single	62	Formula.restrictLocal_extendLocal	theorem	2 (path 2)	–	D	drop	rule	no user
+Model.Formula.Single	58	Formula.extendLocal_inject	theorem	1 (path 1)	–		drop	rule	used only by `Formula.restrictLocal_extendLocal`, dropped too
+Model.Formula.Single	62	Formula.restrictLocal_extendLocal	theorem	2 (path 2)	–	D	drop	rule	used only by `Formula.Theory.generated_extendLocal`, `Formula.callsView_valid`, dropped too
 Model.Formula.Single	66	Formula.extendLocal_restrictLocal	theorem	2 (path 2)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	80	Formula.Validity.onLocal	def	7 (path 6, tests 1)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
 Model.Formula.Single	88	Formula.Theory.restrictLocal_valid	theorem	3 (path 3)	T	D	move	rule	the one-fragment view of a theory: tests only: `Extensions/` (T8)
@@ -1512,7 +1512,7 @@ Model.Formula.Updates	55	Formula.Code.storedUpdate	abbrev	14 (tests 10, limits 4
 Model.Formula.Updates	65	Formula.updatesValidity	def	27 (path 8, sig 3, tests 14, limits 2)	C	D	keep	default	
 Model.Formula.Updates	70	Formula.updatesValidity_preservesFits	theorem	3 (path 1, tests 2)	I	D	decide	rule	the stored update has no library and no case study (T8)
 Model.Formula.Updates	75	Formula.updatesValidity_preservesFitsAll	instance	4 (sig 1, tests 3)	I		decide	rule	the stored update has no library and no case study (T8)
-Model.Formula.Updates	79	Formula.updates_validityFor	instance	0	–		move	rule	goes with the declared families (T8)
+Model.Formula.Updates	79	Formula.updates_validityFor	instance	0	–		move	rule	goes with the declared families: `Extensions/` or drop (T8)
 Model.Formula.Updates	82	Formula.Updates	abbrev	15 (path 5, sig 1, tests 6, limits 3)	I	D	decide	rule	the stored update has no library and no case study (T8)
 Model.Formula.Updates	92	Formula.Theory.valid_storedUpdate	theorem	0	–	D	decide	rule	the stored update has no library and no case study (T8)
 Model.Formula.Updates	96	Formula.Theory.storedUpdate_intro	theorem	7 (path 1, sig 1, tests 3, limits 2)	I	D	decide	rule	the stored update has no library and no case study (T8)
@@ -1537,7 +1537,7 @@ Model.Ghost.In	74	ord_unit_of_ownIn_holds_sect	theorem	1 (path 1)	L		keep	rule	l
 Model.Ghost.In	82	HasRank.ownIn	instance	1 (path 1)	T	D	keep	rule	law of an ownership predicate that only tests or extensions use (T9)
 Model.Ghost.In	90	World.ghostIn	def	14 (path 14)	C	D	keep	default	
 Model.Ghost.In	94	World.ghostIn_op	theorem	1 (path 1)	E		keep	rule	law of an ownership predicate that only tests or extensions use (T9)
-Model.Ghost.In	99	World.ghostIn_valid_iff	theorem	1 (path 1)	–		drop	rule	no user
+Model.Ghost.In	99	World.ghostIn_valid_iff	theorem	1 (path 1)	–		drop	rule	used only by `ownGhostIn_valid`, dropped too
 Model.Ghost.In	103	World.base_op_ghostIn_valid_iff	theorem	1 (path 1)	C		keep	default	
 Model.Ghost.In	108	World.ghostIn_eq_op_point	theorem	2 (path 2)	C		keep	default	
 Model.Ghost.In	124	World.valid_of_ghostIn_op_point	theorem	1 (path 1)	C		keep	default	
@@ -1574,7 +1574,7 @@ Model.Ghost.Labels	143	WithNative	abbrev	49 (path 7, tests 42)	T	D	move	rule	a t
 Model.Ghost.Labels	146	WithNative.nativeLabel	instance	9 (path 2, tests 7)	T	D	move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
 Model.Ghost.Labels	153	WithNative.extend	def	15 (path 6, tests 9)	T	D	move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
 Model.Ghost.Labels	161	WithNative.extend_inl	theorem	0	–		move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
-Model.Ghost.Labels	164	WithNative.extend_inr	theorem	0	–	D	move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
+Model.Ghost.Labels	164	WithNative.extend_inr	theorem	2 (tests 2)	T	D	move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
 Model.Ghost.Labels	167	WithNative.extend_readsNative	instance	7 (path 1, tests 6)	T		move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
 Model.Ghost.Labels	169	WithNative.extend_stratified	instance	1 (tests 1)	T		move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
 Model.Ghost.Labels	174	DecBelow.extend_of_fits	theorem	2 (tests 2)	T	D	move	rule	a toy label type: used by tests and limits only; a fixture, not theory (M4)
@@ -1633,27 +1633,27 @@ Model.Ghost.Saved	252	savedProp_update_halves	theorem	1 (sig 1)	I		move	rule	rea
 Model.Ghost.Saved	257	fits_savedProp	theorem	2 (path 1, tests 1)	T	D	move	rule	saved propositions have no library and no case study: `Extensions/` (M3)
 Model.Ghost.Saved	260	HasRank.savedProp	instance	4 (tests 4)	T	D	move	rule	saved propositions have no library and no case study: `Extensions/` (M3)
 Model.Ghost.Saved	264	not_fits_savedProp	theorem	0	–	D	move	rule	a negative result: `Limits/Model/` (M2)
-Model.Ghost.Saved	280	FunLabels	abbrev	27 (path 20, tests 7)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	291	savedPred	def	19 (path 18, tests 1)	T	D	drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	297	savedPred_intro	private theorem	6 (path 6)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	302	exists_funLabel	private theorem	4 (path 4)	T		move	rule	saved propositions have no library and no case study: `Extensions/` (M3)
-Model.Ghost.Saved	306	savedPred_persistent	instance	1 (tests 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	309	savedPred_op	theorem	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	327	savedPred_fractional	instance	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
+Model.Ghost.Saved	280	FunLabels	abbrev	27 (path 20, tests 7)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); the world `ThreeGF` of that test loses the component
+Model.Ghost.Saved	291	savedPred	def	19 (path 18, tests 1)	T	D	drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `HasRank.savedPred`, `asFractional_savedPred`, `fits_savedPred` and 15 more, dropped too, and by 1 `example` of `Tests/Model/Ghost/Worlds.lean`
+Model.Ghost.Saved	297	savedPred_intro	private theorem	6 (path 6)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_alloc`, `savedPred_alloc_strong`, `savedPred_op` and 3 more, dropped too
+Model.Ghost.Saved	302	exists_funLabel	private theorem	4 (path 4)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_alloc`, `savedPred_alloc_strong`, `savedPred_update` and 1 more, dropped too
+Model.Ghost.Saved	306	savedPred_persistent	instance	1 (tests 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean`
+Model.Ghost.Saved	309	savedPred_op	theorem	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_fractional`, dropped too
+Model.Ghost.Saved	327	savedPred_fractional	instance	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `asFractional_savedPred`, dropped too
 Model.Ghost.Saved	332	asFractional_savedPred	instance	0	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	338	savedPred_alloc_strong	theorem	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
+Model.Ghost.Saved	338	savedPred_alloc_strong	theorem	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_alloc_cofinite`, dropped too
 Model.Ghost.Saved	344	savedPred_alloc_cofinite	theorem	0	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	348	savedPred_alloc	theorem	1 (tests 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
+Model.Ghost.Saved	348	savedPred_alloc	theorem	1 (tests 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean`
 Model.Ghost.Saved	353	savedPred_valid	theorem	0	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	356	savedPred_valid_2	theorem	1 (path 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	365	savedPred_agree	theorem	1 (tests 1)	T	D	drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
+Model.Ghost.Saved	356	savedPred_valid_2	theorem	1 (path 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_agree`, dropped too
+Model.Ghost.Saved	365	savedPred_agree	theorem	1 (tests 1)	T	D	drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean`
 Model.Ghost.Saved	368	savedPred_persist	theorem	0	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
 Model.Ghost.Saved	371	savedPred_unpersist	theorem	0	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
 Model.Ghost.Saved	375	savedPred_update	theorem	0	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	381	savedPred_update_2	theorem	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
+Model.Ghost.Saved	381	savedPred_update_2	theorem	1 (path 1)	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `savedPred_update_halves`, dropped too
 Model.Ghost.Saved	404	savedPred_update_halves	theorem	0	–		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	409	fits_savedPred	theorem	1 (path 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
-Model.Ghost.Saved	412	HasRank.savedPred	instance	1 (tests 1)	T	D	drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)
+Model.Ghost.Saved	409	fits_savedPred	theorem	1 (path 1)	T		drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by `HasRank.savedPred`, dropped too
+Model.Ghost.Saved	412	HasRank.savedPred	instance	1 (tests 1)	T	D	drop	rule	saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3); used only by 1 `example` of `Tests/Model/Ghost/Worlds.lean`
 Model.Inv.Bound	23	NSet	def	1228 (path 472, pm 14, ext 23, hl 91, sig 54, hllib 80, examples 79, tests 365, limits 50)	C	D	keep	default	
 Model.Inv.Bound	31	NSet.instLawfulSet	instance	367 (path 188, pm 10, ext 15, hl 1, sig 5, hllib 19, examples 14, tests 96, limits 19)	C		keep	default	
 Model.Inv.Bound	45	NSet.univ	def	1 (path 1)	C	D	keep	default	
@@ -1695,7 +1695,7 @@ Model.Inv.Cells	50	Cell.tag_agree	theorem	2 (path 2)	C		keep	default
 Model.Inv.Cells	54	Cell.eq_of_tag_inc_tag	theorem	1 (path 1)	L		keep	default	limits only
 Model.Inv.Cells	60	Cell.not_tag_ord_unit	theorem	3 (path 3)	L		keep	default	limits only
 Model.Inv.Cells	63	Cell.not_valid_fresh_op_tag	theorem	2 (path 2)	C		keep	default	
-Model.Inv.Cells	65	Cell.not_valid_fresh_op_fresh	theorem	1 (path 1)	–		drop	rule	no user
+Model.Inv.Cells	65	Cell.not_valid_fresh_op_fresh	theorem	1 (path 1)	–		keep	rule	used only by `fresh_wsat` of `Model/Inv/Limits.lean`, a negative result: limits only once that file moves (M2)
 Model.Inv.Cells	67	Cell.not_valid_dis_op_dis	theorem	1 (path 1)	C		keep	default	
 Model.Inv.Cells	69	Cell.not_valid_en_op_en	theorem	1 (path 1)	C		keep	default	
 Model.Inv.Cells	71	Cell.tag_valid	theorem	1 (path 1)	L		keep	default	limits only
@@ -1734,23 +1734,23 @@ Model.Inv.FUpd	120	fupd_pure_forall	theorem	1 (path 1)	C	D	keep	default
 Model.Inv.FUpd	127	fupd_pure_keep	theorem	0	–	D	drop	rule	Iris's plain lemmas restricted to pure; no user
 Model.Inv.FUpd	134	fupd_pure_forall_keep	theorem	0	–		drop	rule	Iris's plain lemmas restricted to pure; no user
 Model.Inv.FUpd	151	fupd_mono_bound	theorem	2 (path 2)	E	D	keep	rule	support of `fupd_mono_bound`, whose clients are in `Extensions/` and tests (M5)
-Model.Inv.FUpd	171	elimModal_fupd_fupd	instance	133 (path 28, pm 3, hl 2, hllib 18, examples 15, tests 59, limits 8)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	178	elimModal_fupd_bound	instance	1 (tests 1)	T	D	move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	186	elimModal_bupd_fupd	instance	26 (hl 7, hllib 7, tests 12)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	192	fromModal_fupd	instance	143 (path 26, pm 3, hl 12, hllib 24, examples 15, tests 57, limits 6)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	197	addModal_fupd	instance	0	–		test	rule	proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)
-Model.Inv.FUpd	202	fromAssumption_fupd	instance	55 (hllib 16, examples 1, tests 38)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	207	fromPure_fupd	instance	73 (path 2, hllib 15, examples 26, tests 30)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	212	fromSep_fupd	instance	1 (path 1)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	217	fromOr_fupd	instance	1 (hllib 1)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	222	fromExists_fupd	instance	8 (hllib 6, examples 1, tests 1)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	228	elimAcc_fupd	instance	0	–		test	rule	proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)
-Model.Inv.FUpd	253	intoWand_fupd_args	instance	43 (hllib 19, examples 18, tests 6)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	262	elimAcc_of_wp	theorem	4 (path 4)	C		keep	default	
-Model.Inv.FUpd	290	MakeFUpd	class	4 (path 4)	C		move	rule	proof-mode class and instances on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	295	makeFUpd_true	instance	9 (hllib 8, tests 1)	C		move	rule	proof-mode class and instances on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	298	makeFUpd_default	instance	17 (hllib 14, examples 2, tests 1)	C		move	rule	proof-mode class and instances on the critical path: `ProofMode/` (M1)
-Model.Inv.FUpd	302	frame_fupd	instance	19 (hllib 15, examples 2, tests 2)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
+Model.Inv.FUpd	171	elimModal_fupd_fupd	instance	133 (path 28, pm 3, hl 2, hllib 18, examples 15, tests 59, limits 8)	C		keep	rule	a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1)
+Model.Inv.FUpd	178	elimModal_fupd_bound	instance	1 (tests 1)	T	D	move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	186	elimModal_bupd_fupd	instance	26 (hl 7, hllib 7, tests 12)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	192	fromModal_fupd	instance	143 (path 26, pm 3, hl 12, hllib 24, examples 15, tests 57, limits 6)	C		keep	rule	a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1)
+Model.Inv.FUpd	197	addModal_fupd	instance	0	–		test	rule	proof-mode instance that nothing selects: a test, or drop (M1)
+Model.Inv.FUpd	202	fromAssumption_fupd	instance	55 (hllib 16, examples 1, tests 38)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	207	fromPure_fupd	instance	73 (path 2, hllib 15, examples 26, tests 30)	C		keep	rule	a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1)
+Model.Inv.FUpd	212	fromSep_fupd	instance	1 (path 1)	C		keep	rule	a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1)
+Model.Inv.FUpd	217	fromOr_fupd	instance	1 (hllib 1)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	222	fromExists_fupd	instance	8 (hllib 6, examples 1, tests 1)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	228	elimAcc_fupd	instance	0	–		test	rule	proof-mode instance that nothing selects: a test, or drop (M1)
+Model.Inv.FUpd	253	intoWand_fupd_args	instance	43 (hllib 19, examples 18, tests 6)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	262	elimAcc_of_wp	theorem	4 (path 4)	C		move	rule	the proof shared by the four `elimAcc_…` instances of the weakest preconditions: with them in `ProofMode/` (M1)
+Model.Inv.FUpd	290	MakeFUpd	class	4 (path 4)	C		move	rule	the class of `frame_fupd` and its instances, which only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	295	makeFUpd_true	instance	9 (hllib 8, tests 1)	C		move	rule	the class of `frame_fupd` and its instances, which only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	298	makeFUpd_default	instance	17 (hllib 14, examples 2, tests 1)	C		move	rule	the class of `frame_fupd` and its instances, which only the layers above the critical path select: `ProofMode/` (M1)
+Model.Inv.FUpd	302	frame_fupd	instance	19 (hllib 15, examples 2, tests 2)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
 Model.Inv.FUpd	318	fupd_mask_mono	theorem	8 (path 5, ext 3)	C		keep	default	
 Model.Inv.FUpdLe	28	DecAgree	def	4 (path 3, limits 1)	E		move	rule	the comparison of updates has no client on the user's side: `Extensions/` with `Above` (M5)
 Model.Inv.FUpdLe	35	fupd_congr_on	theorem	1 (path 1)	E	D	move	rule	the comparison of updates has no client on the user's side: `Extensions/` with `Above` (M5)
@@ -1829,7 +1829,7 @@ Model.Inv.WSat	66	pendAt	def	15 (path 15)	C		keep	default
 Model.Inv.WSat	72	pendAt_congr	theorem	1 (path 1)	C		keep	default	
 Model.Inv.WSat	76	pendAt_union	theorem	1 (path 1)	E		keep	rule	support of `fupd_mono_bound`, whose clients are in `Extensions/` and tests (M5)
 Model.Inv.WSat	81	pendAt_eq_op_single	theorem	1 (path 1)	C		keep	default	
-Model.Inv.WSat	90	pendAt_apply_fresh	theorem	1 (path 1)	–		drop	rule	no user
+Model.Inv.WSat	90	pendAt_apply_fresh	theorem	1 (path 1)	–		keep	rule	used only by `fresh_wsat` of `Model/Inv/Limits.lean`, a negative result: limits only once that file moves (M2)
 Model.Inv.WSat	94	pendAt_of_ne	theorem	1 (path 1)	C		keep	default	
 Model.Inv.WSat	107	tagAt	def	35 (path 29, tests 1, limits 5)	C	D	keep	default	
 Model.Inv.WSat	111	ownE	def	34 (path 31, limits 3)	C	D	keep	default	
@@ -1898,7 +1898,7 @@ Model.Knowledge.Measure	26	Lattice.pureImp_le	theorem	2 (path 2)	C		keep	default
 Model.Knowledge.Measure	28	Lattice.le_pureImp	theorem	1 (path 1)	C		keep	default	
 Model.Knowledge.Measure	38	Lattice.measured	def	3 (path 3)	C	D	keep	default	
 Model.Knowledge.Measure	44	Lattice.le_of_le_measured	theorem	2 (path 2)	C	D	keep	default	
-Model.Knowledge.Measure	51	Lattice.knownAt_measured_le	theorem	0	–	D	move	rule	no user; goes with `Cut.lean` (T10)
+Model.Knowledge.Measure	51	Lattice.knownAt_measured_le	theorem	0	–	D	move	rule	no user; goes with `Cut.lean`: `Extensions/Model/Knowledge/` (T10)
 Model.Logic.BI	21	Pred.instCOFE	instance	2 (path 2)	C		keep	default	
 Model.Logic.BI	23	Pred.emp_holds_core	theorem	1 (path 1)	C		keep	default	
 Model.Logic.BI	26	Pred.instBI	instance	1145 (path 432, pm 9, ext 48, lib 82, hl 63, sig 23, hllib 96, examples 65, tests 283, limits 44)	C	D	keep	default	
@@ -1957,11 +1957,11 @@ Model.Logic.Own	281	ownNamed_update	theorem	16 (path 4, lib 8, hllib 3, tests 1)
 Model.Logic.Own	284	ownNamed_update_op	theorem	6 (lib 4, hllib 1, tests 1)	C	D	keep	rule	one of nine ownership predicates (T9)
 Model.Logic.Own	289	ownNamed_updateP	theorem	5 (path 1, lib 4)	E		keep	rule	one of nine ownership predicates (T9)
 Model.Logic.Own	297	ownNamed_unit	theorem	2 (path 1, lib 1)	E		keep	rule	one of nine ownership predicates (T9)
-Model.Logic.Own	308	intoSep_ownNamed	instance	6 (hllib 6)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Logic.Own	314	intoAnd_ownNamed	instance	0	–		test	rule	proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)
-Model.Logic.Own	320	fromSep_ownNamed	instance	0	–		test	rule	proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)
-Model.Logic.Own	326	combineSepAs_ownNamed	instance	2 (hllib 2)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-Model.Logic.Own	331	combineSepGives_ownNamed	instance	2 (hllib 2)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
+Model.Logic.Own	308	intoSep_ownNamed	instance	6 (hllib 6)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Logic.Own	314	intoAnd_ownNamed	instance	0	–		test	rule	proof-mode instance that nothing selects: a test, or drop (M1)
+Model.Logic.Own	320	fromSep_ownNamed	instance	0	–		test	rule	proof-mode instance that nothing selects: a test, or drop (M1)
+Model.Logic.Own	326	combineSepAs_ownNamed	instance	2 (hllib 2)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+Model.Logic.Own	331	combineSepGives_ownNamed	instance	2 (hllib 2)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
 Model.Logic.Own	345	ownOf_bigOpM	theorem	1 (lib 1)	C		keep	rule	one of nine ownership predicates (T9)
 Model.Logic.Own	354	ownNamed_bigOpM	theorem	2 (lib 2)	E		keep	rule	one of nine ownership predicates (T9)
 Model.Logic.Own	362	bigSepM_ownNamed	theorem	2 (lib 2)	E		keep	rule	one of nine ownership predicates (T9)
@@ -2019,7 +2019,7 @@ Model.Order.GPaco	64	Lattice.rclo_monotone	theorem	13 (path 13)	C		keep	default
 Model.Order.GPaco	67	Lattice.clo_rclo_le	theorem	3 (path 3)	C		keep	default	
 Model.Order.GPaco	70	Lattice.rclo_rclo	theorem	3 (path 3)	C		keep	default	
 Model.Order.GPaco	73	Lattice.clo_le_rclo	theorem	2 (path 2)	C		keep	default	
-Model.Order.GPaco	76	Lattice.rclo_mono	theorem	1 (path 1)	–		drop	rule	part of the ported API of paco with no user (M6)
+Model.Order.GPaco	76	Lattice.rclo_mono	theorem	1 (path 1)	–		drop	rule	part of the ported API of paco with no user (M6); used only by `Lattice.gpaco_mono_clo`, dropped too
 Model.Order.GPaco	87	Lattice.gpaco	def	48 (path 47, ext 1)	C	D	keep	default	
 Model.Order.GPaco	91	Lattice.gupaco	def	25 (path 25)	C	D	keep	default	
 Model.Order.GPaco	94	Lattice.monotone_apply_rclo	theorem	8 (path 8)	C		keep	default	
@@ -2030,7 +2030,7 @@ Model.Order.GPaco	109	Lattice.gupaco_monotone	theorem	5 (path 5)	C		keep	default
 Model.Order.GPaco	112	Lattice.gpaco_mono	theorem	1 (path 1)	C		keep	default	
 Model.Order.GPaco	115	Lattice.gpaco_mono_clo	theorem	0	–		drop	rule	part of the ported API of paco with no user (M6)
 Model.Order.GPaco	120	Lattice.gpaco_base	theorem	11 (path 11)	C		keep	default	
-Model.Order.GPaco	122	Lattice.gpaco_rclo	theorem	1 (path 1)	–		drop	rule	part of the ported API of paco with no user (M6)
+Model.Order.GPaco	122	Lattice.gpaco_rclo	theorem	1 (path 1)	–		drop	rule	part of the ported API of paco with no user (M6); used only by `Lattice.gpaco_clo`, dropped too
 Model.Order.GPaco	124	Lattice.gpaco_clo	theorem	0	–		drop	rule	part of the ported API of paco with no user (M6)
 Model.Order.GPaco	127	Lattice.gpaco_step_gen	theorem	4 (path 4)	C		keep	default	
 Model.Order.GPaco	134	Lattice.gpaco_step	theorem	5 (path 5)	C		keep	default	
@@ -2230,7 +2230,7 @@ Model.Tower.World	50	carrier_eq	theorem	4 (path 4)	C	D	keep	default
 Model.Tower.World	55	toPred	def	9 (path 8, ext 1)	C		keep	default	
 Model.Tower.World	58	ofPred	def	5 (path 5)	C		keep	default	
 Model.Tower.World	62	toPred_ofPred	theorem	1 (path 1)	C		keep	default	
-Model.Tower.World	65	ofPred_toPred	theorem	1 (path 1)	–		drop	rule	no user
+Model.Tower.World	65	ofPred_toPred	theorem	1 (path 1)	–		keep	rule	used by `repr_lift` only, half of the characterization of `Fits`
 Model.Tower.World	69	World	abbrev	1714 (path 691, pm 11, ext 56, lib 105, hl 106, sig 49, hllib 111, examples 72, tests 454, limits 59)	C	D	keep	default	
 Model.Tower.World	81	proj	def	49 (path 45, ext 3, limits 1)	C		rename	rule	generic name in the root namespace of the package: `World.proj` … (M7)
 Model.Tower.World	85	glue	def	22 (path 22)	C		rename	rule	generic name in the root namespace of the package: `World.proj` … (M7)
@@ -2241,7 +2241,7 @@ Model.Tower.World	101	proj_eq_proj_iff	theorem	1 (path 1)	C		keep	default
 Model.Tower.World	111	proj_eq_of_le	theorem	1 (path 1)	C		keep	default	
 Model.Tower.World	115	glue_proj	theorem	6 (path 6)	C		keep	default	
 Model.Tower.World	121	proj_glue	theorem	5 (path 5)	C		keep	default	
-Model.Tower.World	137	World.op_snd	theorem	2 (path 2)	C		keep	default	
+Model.Tower.World	137	World.op_snd	theorem	3 (path 3)	C		keep	default	
 Model.Tower.World	139	World.unit_snd	theorem	2 (path 1, tests 1)	C		keep	default	
 Model.Tower.World	141	World.core_eq	theorem	4 (path 4)	C		keep	default	
 Model.Tower.World	144	World.core_fst	theorem	1 (path 1)	C		keep	default	
@@ -2258,7 +2258,7 @@ Model.Tower.World	179	proj_core	theorem	1 (path 1)	C		keep	default
 Model.Tower.World	183	proj_valid	theorem	8 (path 7, ext 1)	C		keep	default	
 Model.Tower.World	185	proj_mono_ord	theorem	4 (path 4)	C		keep	default	
 Model.Tower.World	189	glue_op	theorem	3 (path 3)	C		keep	default	
-Model.Tower.World	197	glue_core	theorem	1 (path 1)	–		drop	rule	no user
+Model.Tower.World	197	glue_core	theorem	1 (path 1)	–		drop	rule	used only by `sect_core`, dropped too
 Model.Tower.World	206	glue_valid_iff	theorem	2 (path 2)	C		keep	default	
 Model.Tower.World	215	glue_valid	theorem	5 (path 5)	C		keep	default	
 Model.Tower.World	218	valid_of_glue_valid	theorem	1 (path 1)	C		keep	default	
@@ -2274,7 +2274,7 @@ Model.Tower.World	249	sect_proj_ord	theorem	1 (ext 1)	E		keep	default	Lib/Extens
 Model.Tower.World	257	World.base	def	12 (path 6, tests 6)	C	D	keep	default	
 Model.Tower.World	260	World.ghost	def	9 (path 9)	C		keep	default	
 Model.Tower.World	263	World.ghost_op	theorem	1 (path 1)	E		keep	default	Lib/Extensions only
-Model.Tower.World	266	World.ghost_valid_iff	theorem	1 (path 1)	–		drop	rule	no user
+Model.Tower.World	266	World.ghost_valid_iff	theorem	1 (path 1)	–		drop	rule	used only by `World.ghostIn_valid_iff`, dropped too
 Model.Tower.World	269	World.base_op_ghost	theorem	1 (path 1)	C		keep	default	
 Model.Tower.World	274	World.point	def	32 (path 20, tests 12)	C	D	keep	default	
 Model.Tower.World	280	World.point_snd_self	theorem	9 (path 8, tests 1)	C		keep	default	
@@ -2317,7 +2317,7 @@ ProgramLogic.Formula.Calls	120	Formula.Code.call	abbrev	32 (tests 22, limits 10)
 ProgramLogic.Formula.Calls	131	Formula.callsClaims	abbrev	20 (path 17, tests 1, limits 2)	C	D	keep	default	
 ProgramLogic.Formula.Calls	138	Formula.callsLicence	abbrev	14 (path 11, sig 2, tests 1)	C	D	keep	default	
 ProgramLogic.Formula.Calls	142	Formula.callsRelative	abbrev	22 (path 12, sig 3, tests 6, limits 1)	C	D	keep	default	
-ProgramLogic.Formula.Calls	150	Formula.triples_le_family_runOne	theorem	2 (path 2)	–		drop	rule	no user
+ProgramLogic.Formula.Calls	150	Formula.triples_le_family_runOne	theorem	2 (path 2)	–		drop	rule	used only by `Formula.Theory.triples_le_knownRuns`, `Formula.triples_le_callsRelative`, dropped too
 ProgramLogic.Formula.Calls	172	Formula.triples_le_callsRelative	theorem	0	–		drop	rule	no user
 ProgramLogic.Formula.Calls	186	Formula.callsValidity	def	25 (path 12, sig 3, tests 10)	C	D	keep	default	
 ProgramLogic.Formula.Calls	193	Formula.Calls	class	81 (path 45, ext 21, sig 1, tests 11, limits 3)	C	D	keep	default	
@@ -2355,14 +2355,14 @@ ProgramLogic.Formula.Calls	429	Formula.Theory.known_intro_pure_step_triple	theor
 ProgramLogic.Formula.Calls	436	Formula.Theory.known_intro_pure_step	theorem	6 (sig 1, tests 4, limits 1)	C	D	keep	default	
 ProgramLogic.Formula.Calls	443	Formula.Theory.known_cofix_pure_step_triple	theorem	1 (path 1)	T	D	merge	rule	one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6)
 ProgramLogic.Formula.Calls	450	Formula.Theory.known_cofix_pure_step	theorem	1 (tests 1)	T	D	merge	rule	one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6)
-ProgramLogic.Formula.Calls	458	Formula.Theory.Generated.valid_of_fupdLe	theorem	3 (path 2, ext 1)	E	D	keep	default	Lib/Extensions only
-ProgramLogic.Formula.Calls	478	Formula.Theory.known_of_fupdLe_triple	theorem	2 (path 1, ext 1)	E		keep	default	Lib/Extensions only
-ProgramLogic.Formula.Calls	490	Formula.Theory.known_of_fupdLe	theorem	1 (tests 1)	T	D	merge	rule	one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6)
-ProgramLogic.Formula.Calls	498	Formula.Theory.known_of_knownRuns_triple	theorem	1 (path 1)	–		drop	rule	no user
+ProgramLogic.Formula.Calls	458	Formula.Theory.Generated.valid_of_fupdLe	theorem	3 (path 2, ext 1)	E	D	move	rule	a rule of the comparison of updates, used by extensions only: `Extensions/ProgramLogic/Formula/`, with `FUpdLe.lean` (M5, P1)
+ProgramLogic.Formula.Calls	478	Formula.Theory.known_of_fupdLe_triple	theorem	2 (path 1, ext 1)	E		move	rule	a rule of the comparison of updates, used by extensions only: `Extensions/ProgramLogic/Formula/`, with `FUpdLe.lean` (M5, P1)
+ProgramLogic.Formula.Calls	490	Formula.Theory.known_of_fupdLe	theorem	1 (tests 1)	T	D	merge	rule	one of the pair with `known_of_fupdLe_triple`, which goes to `Extensions/ProgramLogic/Formula/` (M5); tests only (P2)
+ProgramLogic.Formula.Calls	498	Formula.Theory.known_of_knownRuns_triple	theorem	1 (path 1)	–		drop	rule	used only by `Formula.Theory.known_of_knownRuns`, dropped too
 ProgramLogic.Formula.Calls	509	Formula.Theory.known_of_knownRuns	theorem	0	–	D	drop	rule	no user
 ProgramLogic.Formula.Calls	519	Formula.Theory.known_consequence_triple	theorem	2 (path 1, sig 1)	C	D	keep	default	
 ProgramLogic.Formula.Calls	537	Formula.Theory.known_consequence	theorem	0	–	D	drop	rule	no user
-ProgramLogic.Formula.Calls	547	Formula.Theory.known_gwp_fupdLe_triple	theorem	1 (path 1)	–		drop	rule	no user
+ProgramLogic.Formula.Calls	547	Formula.Theory.known_gwp_fupdLe_triple	theorem	1 (path 1)	–		drop	rule	used only by `Formula.Theory.known_gwp_fupdLe`, dropped too
 ProgramLogic.Formula.Calls	559	Formula.Theory.known_gwp_fupdLe	theorem	0	–	D	drop	rule	no user
 ProgramLogic.Formula.Calls	569	Formula.Theory.mixed_elim	theorem	2 (tests 2)	T	D	merge	rule	one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6)
 ProgramLogic.Formula.Calls	582	Formula.gwp_run_triple	theorem	4 (path 3, sig 1)	C		keep	default	
@@ -2376,8 +2376,8 @@ ProgramLogic.Formula.Calls	628	Formula.pwp_of_callClaim_wand	theorem	1 (tests 1)
 ProgramLogic.Formula.CallsAlone	20	Formula.callsOnly	abbrev	21 (path 2, sig 4, tests 15)	C		keep	default	
 ProgramLogic.Formula.CallsAlone	32	Formula.callsTheory	abbrev	8 (path 1, tests 7)	L	D	move	rule	the theory with calls only is a fixture of tests and limits (T6)
 ProgramLogic.Formula.CallsAlone	37	Formula.callsTheory_calls	instance	47 (tests 31, limits 16)	L	D	move	rule	the theory with calls only is a fixture of tests and limits (T6)
-ProgramLogic.Formula.CallsAlone	50	Formula.callsView	abbrev	2 (path 2)	–	D	drop	rule	no user
-ProgramLogic.Formula.CallsAlone	62	Formula.callsView_valid	theorem	1 (path 1)	–	D	drop	rule	no user
+ProgramLogic.Formula.CallsAlone	50	Formula.callsView	abbrev	2 (path 2)	–	D	drop	rule	used only by `Formula.callsView_known`, `Formula.callsView_valid`, dropped too
+ProgramLogic.Formula.CallsAlone	62	Formula.callsView_valid	theorem	1 (path 1)	–	D	drop	rule	used only by `Formula.callsView_known`, dropped too
 ProgramLogic.Formula.CallsAlone	69	Formula.callsView_known	theorem	0	–	D	drop	rule	no user
 ProgramLogic.Formula.TotalCalls	28	Formula.TotalCallOp	structure	10 (path 7, examples 3)	C		decide	rule	the measure is `Nat` (T4)
 ProgramLogic.Formula.TotalCalls	38	Formula.totalCalls	abbrev	41 (path 25, sig 13, examples 3)	C	D	keep	default	
@@ -2397,7 +2397,7 @@ ProgramLogic.Formula.TotalCalls	118	Formula.Code.totalCall	abbrev	0	–		drop	ru
 ProgramLogic.Formula.TotalCalls	129	Formula.totalCallsClaims	abbrev	4 (path 4)	C		keep	default	
 ProgramLogic.Formula.TotalCalls	137	Formula.totalCallsValidity	def	10 (path 7, sig 3)	C	D	keep	default	
 ProgramLogic.Formula.TotalCalls	142	Formula.TotalCalls	class	10 (path 7, sig 1, tests 2)	C	D	keep	default	
-ProgramLogic.Formula.TotalCalls	154	Formula.totalCalls_validityFor	instance	0	–		move	rule	goes with the declared families (T8)
+ProgramLogic.Formula.TotalCalls	154	Formula.totalCalls_validityFor	instance	0	–		move	rule	goes with the declared families: `Extensions/` or drop (T8)
 ProgramLogic.Formula.TotalCalls	163	Formula.totalCallsValidity_preservesFits	theorem	1 (path 1)	I		decide	rule	reached by the user's side only through the `PreservesFits` obligation (T2)
 ProgramLogic.Formula.TotalCalls	168	Formula.totalCallsValidity_preservesFitsAll	instance	1 (sig 1)	I		decide	rule	reached by the user's side only through the `PreservesFits` obligation (T2)
 ProgramLogic.Formula.TotalCalls	182	Formula.Theory.twp	abbrev	4 (path 2, sig 2)	C	D	keep	default	
@@ -2454,9 +2454,9 @@ ProgramLogic.Knowledge.Claims	268	Claims.known_plain	theorem	10 (path 3, ext 3, 
 ProgramLogic.Knowledge.Claims	271	Claims.valid_consequence	theorem	2 (path 2)	C		keep	default	
 ProgramLogic.Knowledge.Claims	296	Claims.known_consequence	theorem	1 (tests 1)	T	D	decide	rule	the flat interface to knowledge: tests, limits and extensions only (T6)
 ProgramLogic.Knowledge.Claims	305	Claims.known_gwp_fupdLe	theorem	0	–	D	drop	rule	no user
-ProgramLogic.Knowledge.Claims	315	Claims.valid_of_fupdLe	theorem	5 (path 3, tests 2)	E	D	decide	rule	the flat interface to knowledge: tests, limits and extensions only (T6)
-ProgramLogic.Knowledge.Claims	335	Claims.Consistent.valid_fupdLe	theorem	1 (path 1)	T		decide	rule	the flat interface to knowledge: tests, limits and extensions only (T6)
-ProgramLogic.Knowledge.Claims	354	Claims.known_le_known	theorem	1 (tests 1)	T	D	decide	rule	the flat interface to knowledge: tests, limits and extensions only (T6)
+ProgramLogic.Knowledge.Claims	315	Claims.valid_of_fupdLe	theorem	5 (path 3, tests 2)	E	D	move	rule	a rule of the comparison of updates, used by extensions and tests only: `Extensions/ProgramLogic/Knowledge/`, with `FUpdLe.lean` (M5, P1)
+ProgramLogic.Knowledge.Claims	335	Claims.Consistent.valid_fupdLe	theorem	1 (path 1)	T		move	rule	a rule of the comparison of updates, used by extensions and tests only: `Extensions/ProgramLogic/Knowledge/`, with `FUpdLe.lean` (M5, P1)
+ProgramLogic.Knowledge.Claims	354	Claims.known_le_known	theorem	1 (tests 1)	T	D	move	rule	a rule of the comparison of updates, used by extensions and tests only: `Extensions/ProgramLogic/Knowledge/`, with `FUpdLe.lean` (M5, P1)
 ProgramLogic.Knowledge.Positions	31	Claims.valid_of_plain	theorem	2 (path 2)	L	D	keep	default	limits only
 ProgramLogic.Knowledge.Positions	35	Claims.known_of_plain	theorem	4 (path 1, tests 2, limits 1)	L	D	keep	default	limits only
 ProgramLogic.Knowledge.Positions	40	Claims.known_of_fupdLe	theorem	0	–	D	drop	rule	no user; `negative_elim` is `wand_mono_left` (P5)
@@ -2531,8 +2531,8 @@ ProgramLogic.WeakestPre.Core	88	fupd_wpPre	theorem	2 (path 2)	C	D	keep	default
 ProgramLogic.WeakestPre.Core	99	context_id	instance	5 (path 5)	C		move	rule	a general fact about languages: Prelude / upstream (P3)
 ProgramLogic.WeakestPre.Core	102	context_comp	theorem	1 (path 1)	C		move	rule	a general fact about languages: Prelude / upstream (P3)
 ProgramLogic.WeakestPre.Core	111	wpPre_bind	theorem	5 (path 5)	C		keep	default	
-ProgramLogic.WeakestPre.Core	140	wpPre_mono_fupdLe_post	theorem	2 (path 2)	E		move	rule	goes with `Simulation.lean` (P1)
-ProgramLogic.WeakestPre.Core	155	wpPre_mono_fupdLe	theorem	3 (path 2, ext 1)	E		move	rule	goes with `Simulation.lean` (P1)
+ProgramLogic.WeakestPre.Core	140	wpPre_mono_fupdLe_post	theorem	2 (path 2)	E		move	rule	goes with `Simulation.lean`: `Extensions/` (P1)
+ProgramLogic.WeakestPre.Core	155	wpPre_mono_fupdLe	theorem	3 (path 2, ext 1)	E		move	rule	goes with `Simulation.lean`: `Extensions/` (P1)
 ProgramLogic.WeakestPre.Core	163	wpPre_lift_pure_det_step	theorem	2 (path 2)	C		keep	default	
 ProgramLogic.WeakestPre.Core	182	wpPre_pure_step	theorem	5 (path 2, tests 3)	C		keep	default	
 ProgramLogic.WeakestPre.Core	191	wpPre_pure_step_elim	theorem	1 (tests 1)	T		keep	default	tests only
@@ -2580,18 +2580,18 @@ ProgramLogic.WeakestPre.Step	50	wpStep_monotone	theorem	18 (path 17, ext 1)	C		k
 ProgramLogic.WeakestPre.Step	54	wpPre_wpStep	theorem	8 (path 4, ext 1, tests 3)	C		keep	default	
 ProgramLogic.WeakestPre.Step	57	call_wpStep	theorem	3 (path 2, ext 1)	C		keep	default	
 ProgramLogic.WeakestPre.Step	60	wpStep_empty	theorem	1 (limits 1)	L	D	keep	default	limits only
-ProgramLogic.WeakestPre.Step	64	wpStep_mono_callSpec	theorem	2 (path 1, tests 1)	E		move	rule	goes with `Simulation.lean` (P1)
+ProgramLogic.WeakestPre.Step	64	wpStep_mono_callSpec	theorem	2 (path 1, tests 1)	E		keep	rule	used by `Claims.valid_pwp` of the flat interface (T6) and by one test
 ProgramLogic.WeakestPre.Step	69	wpStep_bind	theorem	4 (path 3, ext 1)	C	D	keep	default	
 ProgramLogic.WeakestPre.Step	86	wpStep_weaken	theorem	3 (path 3)	C	D	keep	default	
-ProgramLogic.WeakestPre.Step	109	wpStep_mono_fupdLe_post	theorem	1 (path 1)	E		move	rule	goes with `Simulation.lean` (P1)
+ProgramLogic.WeakestPre.Step	109	wpStep_mono_fupdLe_post	theorem	1 (path 1)	E		move	rule	goes with `Simulation.lean`: `Extensions/` (P1)
 ProgramLogic.WeakestPre.Step	126	bindClo	def	14 (path 14)	C		keep	default	
 ProgramLogic.WeakestPre.Step	133	weakenClo	def	14 (path 14)	C	D	keep	default	
 ProgramLogic.WeakestPre.Step	140	fupdClo	def	13 (path 13)	C		keep	default	
 ProgramLogic.WeakestPre.Step	145	wpClo	def	38 (path 36, ext 2)	C	D	keep	default	
-ProgramLogic.WeakestPre.Step	158	bindClo_eq	theorem	2 (path 2)	C		keep	default	
-ProgramLogic.WeakestPre.Step	163	weakenClo_eq	theorem	1 (path 1)	C		keep	default	
-ProgramLogic.WeakestPre.Step	168	fupdClo_eq	theorem	0	–		drop	rule	`rfl`; no user
-ProgramLogic.WeakestPre.Step	171	wpClo_eq	theorem	0	–		drop	rule	`rfl`; no user
+ProgramLogic.WeakestPre.Step	158	bindClo_eq	theorem	4 (path 3, ext 1)	C		keep	default	
+ProgramLogic.WeakestPre.Step	163	weakenClo_eq	theorem	3 (path 2, ext 1)	C		keep	default	
+ProgramLogic.WeakestPre.Step	168	fupdClo_eq	theorem	1 (ext 1)	E		keep	rule	a `rfl` lemma; its one use is a `simp only` of `Extensions/ProgramLogic/WeakestPre/Link.lean` (l. 115), which the kernel does not record
+ProgramLogic.WeakestPre.Step	171	wpClo_eq	theorem	1 (ext 1)	E		keep	rule	a `rfl` lemma; its one use is a `simp only` of `Extensions/ProgramLogic/WeakestPre/Link.lean` (l. 115), which the kernel does not record
 ProgramLogic.WeakestPre.Step	175	bindClo_monotone	theorem	1 (path 1)	C		keep	default	
 ProgramLogic.WeakestPre.Step	181	weakenClo_monotone	theorem	1 (path 1)	C		keep	default	
 ProgramLogic.WeakestPre.Step	185	fupdClo_monotone	theorem	1 (path 1)	C		keep	default	
@@ -2601,7 +2601,7 @@ ProgramLogic.WeakestPre.Step	202	weakenClo_intro	theorem	2 (path 2)	C		keep	defa
 ProgramLogic.WeakestPre.Step	209	bindClo_wpClo	theorem	2 (path 2)	C		keep	default	
 ProgramLogic.WeakestPre.Step	212	weakenClo_wpClo	theorem	2 (path 2)	C		keep	default	
 ProgramLogic.WeakestPre.Step	216	fupdClo_wpClo	theorem	1 (path 1)	C		keep	default	
-ProgramLogic.WeakestPre.Step	219	wpClo_mono_fupdLe	theorem	1 (path 1)	E		move	rule	goes with `Simulation.lean` (P1)
+ProgramLogic.WeakestPre.Step	219	wpClo_mono_fupdLe	theorem	1 (path 1)	E		move	rule	goes with `Simulation.lean`: `Extensions/` (P1)
 ProgramLogic.WeakestPre.Step	235	le_gupaco_apply	theorem	4 (path 4)	C		keep	default	
 ProgramLogic.WeakestPre.Step	239	wpStep_le_gupaco_apply	theorem	1 (path 1)	C		keep	default	
 ProgramLogic.WeakestPre.Step	243	wpClo_gupaco_apply	theorem	2 (path 2)	C		keep	default	
@@ -2638,17 +2638,17 @@ ProgramLogic.WeakestPre.TotalWeakestPre	60	twp_value_fupd	theorem	2 (path 1, hl 
 ProgramLogic.WeakestPre.TotalWeakestPre	63	twp_value	theorem	1 (hl 1)	C	D	keep	default	
 ProgramLogic.WeakestPre.TotalWeakestPre	66	fupd_twp	theorem	5 (path 4, sig 1)	C	D	keep	default	
 ProgramLogic.WeakestPre.TotalWeakestPre	69	twp_atomic	theorem	2 (path 2)	C	D	keep	default	
-ProgramLogic.WeakestPre.TotalWeakestPre	81	elimModal_fupd_twp	instance	4 (path 1, hllib 1, examples 1, tests 1)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-ProgramLogic.WeakestPre.TotalWeakestPre	87	elimModal_bupd_twp	instance	0	–		test	rule	proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)
-ProgramLogic.WeakestPre.TotalWeakestPre	93	elimModal_fupd_twp_atomic	instance	3 (examples 2, tests 1)	C	D	move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-ProgramLogic.WeakestPre.TotalWeakestPre	100	addModal_fupd_twp	instance	0	–		test	rule	proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)
+ProgramLogic.WeakestPre.TotalWeakestPre	81	elimModal_fupd_twp	instance	4 (path 1, hllib 1, examples 1, tests 1)	C		keep	rule	a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1)
+ProgramLogic.WeakestPre.TotalWeakestPre	87	elimModal_bupd_twp	instance	0	–		test	rule	proof-mode instance that nothing selects: a test, or drop (M1)
+ProgramLogic.WeakestPre.TotalWeakestPre	93	elimModal_fupd_twp_atomic	instance	3 (examples 2, tests 1)	C	D	move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.TotalWeakestPre	100	addModal_fupd_twp	instance	0	–		test	rule	proof-mode instance that nothing selects: a test, or drop (M1)
 ProgramLogic.WeakestPre.TotalWeakestPre	112	twp_strong_mono	theorem	3 (path 3)	C	D	keep	default	
 ProgramLogic.WeakestPre.TotalWeakestPre	137	twp_mono	theorem	3 (path 2, sig 1)	C		keep	default	
 ProgramLogic.WeakestPre.TotalWeakestPre	145	twp_wand	theorem	9 (path 2, sig 5, tests 2)	C	D	keep	default	
 ProgramLogic.WeakestPre.TotalWeakestPre	153	twp_bind	theorem	1 (hl 1)	C	D	keep	default	
 ProgramLogic.WeakestPre.TotalWeakestPre	181	twp_fupd	theorem	2 (path 1, sig 1)	I		keep	default	no case study or library reaches it
-ProgramLogic.WeakestPre.TotalWeakestPre	188	elimAcc_twp_atomic	instance	2 (hllib 1, tests 1)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-ProgramLogic.WeakestPre.TotalWeakestPre	197	elimAcc_twp_nonatomic	instance	1 (tests 1)	T		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.TotalWeakestPre	188	elimAcc_twp_atomic	instance	2 (hllib 1, tests 1)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.TotalWeakestPre	197	elimAcc_twp_nonatomic	instance	1 (tests 1)	T		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
 ProgramLogic.WeakestPre.TotalWeakestPre	215	twp_gwp	theorem	1 (sig 1)	C	D	keep	default	
 ProgramLogic.WeakestPre.WeakestPre	36	noHyp	abbrev	343 (path 76, ext 6, hl 9, sig 9, hllib 67, examples 58, tests 100, limits 18)	C		keep	rule	a second `⊥` beside `Lattice.bot` (P4)
 ProgramLogic.WeakestPre.WeakestPre	40	noHyp_eq_bot	theorem	4 (path 3, ext 1)	C		keep	default	
@@ -2673,9 +2673,9 @@ ProgramLogic.WeakestPre.WeakestPre	144	gwp_mono	theorem	3 (path 2, sig 1)	I		kee
 ProgramLogic.WeakestPre.WeakestPre	152	gwp_mask_mono	theorem	6 (path 1, ext 2, tests 2, limits 1)	E		keep	default	Lib/Extensions only
 ProgramLogic.WeakestPre.WeakestPre	160	gwp_fupd	theorem	2 (path 1, sig 1)	C		keep	default	
 ProgramLogic.WeakestPre.WeakestPre	167	gwp_wand	theorem	8 (path 2, sig 1, tests 5)	C		keep	default	
-ProgramLogic.WeakestPre.WeakestPre	175	elimModal_fupd_gwp	instance	22 (hllib 4, examples 5, tests 12, limits 1)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-ProgramLogic.WeakestPre.WeakestPre	182	elimModal_bupd_gwp	instance	7 (hllib 4, examples 1, tests 2)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-ProgramLogic.WeakestPre.WeakestPre	188	addModal_fupd_gwp	instance	0	–		test	rule	proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)
+ProgramLogic.WeakestPre.WeakestPre	175	elimModal_fupd_gwp	instance	22 (hllib 4, examples 5, tests 12, limits 1)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.WeakestPre	182	elimModal_bupd_gwp	instance	7 (hllib 4, examples 1, tests 2)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.WeakestPre	188	addModal_fupd_gwp	instance	0	–		test	rule	proof-mode instance that nothing selects: a test, or drop (M1)
 ProgramLogic.WeakestPre.WeakestPre	195	gwp_hyp_mono	theorem	4 (path 4)	C		keep	default	
 ProgramLogic.WeakestPre.WeakestPre	199	gwp_mono_callSpec	theorem	7 (path 2, ext 1, tests 4)	C		keep	default	
 ProgramLogic.WeakestPre.WeakestPre	204	gwp_of_empty	theorem	2 (path 1, tests 1)	C		keep	default	
@@ -2698,9 +2698,9 @@ ProgramLogic.WeakestPre.WeakestPre	321	pwp_value_inv	theorem	1 (limits 1)	L		kee
 ProgramLogic.WeakestPre.WeakestPre	326	gwp_bind_guarded	theorem	5 (hl 4, tests 1)	C	D	keep	default	
 ProgramLogic.WeakestPre.WeakestPre	359	pwp_empty_fp	theorem	4 (path 4)	C	D	keep	default	
 ProgramLogic.WeakestPre.WeakestPre	366	gwp_atomic	theorem	2 (path 2)	C	D	keep	default	
-ProgramLogic.WeakestPre.WeakestPre	374	elimModal_fupd_gwp_atomic	instance	43 (hllib 11, examples 11, tests 19, limits 2)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-ProgramLogic.WeakestPre.WeakestPre	382	elimAcc_gwp_atomic	instance	7 (hllib 7)	C		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
-ProgramLogic.WeakestPre.WeakestPre	391	elimAcc_gwp_nonatomic	instance	1 (tests 1)	T		move	rule	proof-mode instance on the critical path: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.WeakestPre	374	elimModal_fupd_gwp_atomic	instance	43 (hllib 11, examples 11, tests 19, limits 2)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.WeakestPre	382	elimAcc_gwp_atomic	instance	7 (hllib 7)	C		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
+ProgramLogic.WeakestPre.WeakestPre	391	elimAcc_gwp_nonatomic	instance	1 (tests 1)	T		move	rule	proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)
 ProofMode.CodeNotation	36	Formula.codeNotation	def	0	–		keep	rule	a metaprogram: its use leaves no kernel reference (chapters 4 and 5)
 ProofMode.CodeNotation	41	Formula.Code.codeLeaf	def	0	–		keep	rule	a metaprogram: its use leaves no kernel reference (chapters 4 and 5)
 ProofMode.CodeNotation	44	Formula.Code.codeProp	def	0	–		keep	rule	a metaprogram: its use leaves no kernel reference (chapters 4 and 5)
@@ -2803,7 +2803,7 @@ Tests.Interface.ClaimFamily	34	Tests.Interface.ClaimFamily.member_beta	theorem	1
 Tests.Interface.ClaimFamily	37	Tests.Interface.ClaimFamily.pairArg	abbrev	1 (tests 1)			keep	default	
 Tests.Interface.ClaimFamily	43	Tests.Interface.ClaimFamily.member_known	theorem	0		D	keep	default	
 Tests.Interface.Codes	238	Tests.Interface.Codes.pointsToZero	abbrev	18 (tests 18)			keep	default	
-Tests.Interface.Codes	260	Tests.Interface.Codes.isLock	def	4 (tests 4)		D	drop	rule	a second definition of the handle of `HeapLang/Lib/SpinLock.lean` (E19)
+Tests.Interface.Codes	260	Tests.Interface.Codes.isLock	def	4 (tests 4)		D	drop	rule	a second definition of the handle of `HeapLang/Lib/SpinLock.lean` (E19); used only by 4 `example`s of `Tests/Interface/Codes.lean`
 Tests.Interface.Codes	585	Tests.Interface.Codes.again	abbrev	0			merge	rule	fixtures of 48 pins of one mechanism: six cases do (E19)
 Tests.Interface.Codes	588	Tests.Interface.Codes.nativeCode	abbrev	0			merge	rule	fixtures of 48 pins of one mechanism: six cases do (E19)
 Tests.Interface.Codes	591	Tests.Interface.Codes.pureCode	abbrev	0			merge	rule	fixtures of 48 pins of one mechanism: six cases do (E19)
@@ -2861,7 +2861,7 @@ Tests.Interface.Saved	90	Tests.Interface.Saved.stored_handle	theorem	0			keep	de
 Tests.Interface.Total	26	Tests.Interface.Total.countdown	def	2 (tests 2)			move	rule	the guide's example of a total triple: `Examples/` (E18)
 Tests.Interface.Total	30	Tests.Interface.Total.countdown_spec	theorem	1 (tests 1)		D	move	rule	the guide's example of a total triple: `Examples/` (E18)
 Tests.Interface.Var	26	Tests.Interface.Var.VarF	abbrev	18 (tests 18)		D	move	rule	a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18)
-Tests.Interface.Var	29	Tests.Interface.Var.VarF.instUCMRA	instance	7 (tests 7)			drop	rule	a workaround that is not needed: the files elaborate without it (E18, check C20)
+Tests.Interface.Var	29	Tests.Interface.Var.VarF.instUCMRA	instance	7 (tests 7)			drop	rule	a workaround that is not needed: the files elaborate without it (E18, check C20); the seven declarations that select it elaborate without it
 Tests.Interface.Var	38	Tests.Interface.Var.auth	def	7 (tests 7)			move	rule	a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18)
 Tests.Interface.Var	42	Tests.Interface.Var.frag	def	5 (tests 5)			move	rule	a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18)
 Tests.Interface.Var	46	Tests.Interface.Var.auth_hasRank	instance	1 (tests 1)			move	rule	a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18)
@@ -2974,7 +2974,7 @@ Tests.Model.Foundations.StoredUpdate	47	Tests.Model.Foundations.StoredUpdate.pos
 Tests.Model.Foundations.StoredUpdate	53	Tests.Model.Foundations.StoredUpdate.cellInterp	def	16 (tests 16)		D	move	rule	a demonstration that the documents cite as the theory: an example of the model, not a test (E3)
 Tests.Model.Foundations.StoredUpdate	58	Tests.Model.Foundations.StoredUpdate.valid	def	12 (tests 12)		D	move	rule	a demonstration that the documents cite as the theory: an example of the model, not a test (E3)
 Tests.Model.Foundations.StoredUpdate	62	Tests.Model.Foundations.StoredUpdate.update	def	8 (tests 8)		D	move	rule	a demonstration that the documents cite as the theory: an example of the model, not a test (E3)
-Tests.Model.Foundations.StoredUpdate	68	Tests.Model.Foundations.StoredUpdate.cellInterp_cell	theorem	1 (tests 1)			move	rule	a demonstration that the documents cite as the theory: an example of the model, not a test (E3)
+Tests.Model.Foundations.StoredUpdate	68	Tests.Model.Foundations.StoredUpdate.cellInterp_cell	theorem	2 (tests 2)			move	rule	a demonstration that the documents cite as the theory: an example of the model, not a test (E3)
 Tests.Model.Foundations.StoredUpdate	71	Tests.Model.Foundations.StoredUpdate.cellInterp_self	theorem	3 (tests 3)		D	move	rule	a demonstration that the documents cite as the theory: an example of the model, not a test (E3)
 Tests.Model.Foundations.StoredUpdate	76	Tests.Model.Foundations.StoredUpdate.fits_tokState	theorem	1 (tests 1)			decide	rule	the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18)
 Tests.Model.Foundations.StoredUpdate	79	Tests.Model.Foundations.StoredUpdate.fits_post	theorem	1 (tests 1)			decide	rule	the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18)
@@ -3087,7 +3087,7 @@ Tests.Model.Ranks.RankInference	122	Tests.Model.Ranks.RankInference.defaultHandl
 Tests.Model.Ranks.RankInference	151	Tests.Model.Ranks.RankInference.flag	abbrev	6 (tests 6)			merge	rule	the same fixture in two files (E16)
 Tests.Model.Ranks.RankInference	165	Tests.Model.Ranks.RankInference.hasRank_exists_flag	theorem	3 (tests 3)			merge	rule	the same fixture in two files (E16)
 Tests.ProgramLogic.Formula.Ambient	29	Tests.ProgramLogic.Formula.Ambient.ambient	abbrev	15 (tests 15)			keep	default	
-Tests.ProgramLogic.Formula.Ambient	32	Tests.ProgramLogic.Formula.Ambient.ambient_preservesFits	instance	12 (tests 12)			keep	default	
+Tests.ProgramLogic.Formula.Ambient	32	Tests.ProgramLogic.Formula.Ambient.ambient_preservesFits	instance	12 (tests 12)			move	rule	the instance at one specification of a lemma the library lacks: `CallSpec.PreservesFits` for `triples` (E22, check C25)
 Tests.ProgramLogic.Formula.Ambient	36	Tests.ProgramLogic.Formula.Ambient.plusTwo	abbrev	5 (tests 5)			keep	default	
 Tests.ProgramLogic.Formula.Ambient	39	Tests.ProgramLogic.Formula.Ambient.addTwo	abbrev	6 (tests 6)			keep	default	
 Tests.ProgramLogic.Formula.Ambient	42	Tests.ProgramLogic.Formula.Ambient.twice_known	theorem	2 (tests 2)		D	keep	default	
@@ -3114,15 +3114,15 @@ Tests.ProgramLogic.Formula.CellList	41	Tests.ProgramLogic.Formula.CellList.allPo
 Tests.ProgramLogic.Formula.CellList	44	Tests.ProgramLogic.Formula.CellList.moves_cells	theorem	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Formula.CellList	48	Tests.ProgramLogic.Formula.CellList.withdraw_cells	theorem	0		D	keep	default	
 Tests.ProgramLogic.Formula.CellList	52	Tests.ProgramLogic.Formula.CellList.cells_generated	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.Client	32	Tests.ProgramLogic.Formula.Client.pt	abbrev	4 (tests 4)			keep	default	
-Tests.ProgramLogic.Formula.Client	36	Tests.ProgramLogic.Formula.Client.unitClaim	abbrev	7 (tests 7)			keep	default	
-Tests.ProgramLogic.Formula.Client	40	Tests.ProgramLogic.Formula.Client.taskCell	abbrev	5 (tests 5)			keep	default	
-Tests.ProgramLogic.Formula.Client	47	Tests.ProgramLogic.Formula.Client.exchange_known	theorem	3 (tests 3)		D	keep	default	
-Tests.ProgramLogic.Formula.Client	70	Tests.ProgramLogic.Formula.Client.exchange_run	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.Client	75	Tests.ProgramLogic.Formula.Client.skip_known	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.Client	80	Tests.ProgramLogic.Formula.Client.run_cell	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.Client	99	Tests.ProgramLogic.Formula.Client.demo_closed	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.Client	125	Tests.ProgramLogic.Formula.Client.exchange_safe	theorem	3 (tests 3)		D	keep	default	
+Tests.ProgramLogic.Formula.Client	32	Tests.ProgramLogic.Formula.Client.pt	abbrev	4 (tests 4)			merge	rule	`World.pt`, `World.task`, `World.makeCell` at an abstract level; `Examples.Callback` at the interface (E21)
+Tests.ProgramLogic.Formula.Client	36	Tests.ProgramLogic.Formula.Client.unitClaim	abbrev	7 (tests 7)			merge	rule	`World.pt`, `World.task`, `World.makeCell` at an abstract level; `Examples.Callback` at the interface (E21)
+Tests.ProgramLogic.Formula.Client	40	Tests.ProgramLogic.Formula.Client.taskCell	abbrev	5 (tests 5)			merge	rule	`World.pt`, `World.task`, `World.makeCell` at an abstract level; `Examples.Callback` at the interface (E21)
+Tests.ProgramLogic.Formula.Client	47	Tests.ProgramLogic.Formula.Client.exchange_known	theorem	3 (tests 3)		D	decide	rule	`Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21)
+Tests.ProgramLogic.Formula.Client	70	Tests.ProgramLogic.Formula.Client.exchange_run	theorem	1 (tests 1)			decide	rule	`Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21)
+Tests.ProgramLogic.Formula.Client	75	Tests.ProgramLogic.Formula.Client.skip_known	theorem	1 (tests 1)			decide	rule	`Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21)
+Tests.ProgramLogic.Formula.Client	80	Tests.ProgramLogic.Formula.Client.run_cell	theorem	1 (tests 1)			decide	rule	`Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21)
+Tests.ProgramLogic.Formula.Client	99	Tests.ProgramLogic.Formula.Client.demo_closed	theorem	1 (tests 1)			decide	rule	`Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21)
+Tests.ProgramLogic.Formula.Client	125	Tests.ProgramLogic.Formula.Client.exchange_safe	theorem	3 (tests 3)		D	rename	rule	the safety of `demo` (E23)
 Tests.ProgramLogic.Formula.Decorator	26	Tests.ProgramLogic.Formula.Decorator.input	abbrev	18 (tests 18)			keep	default	
 Tests.ProgramLogic.Formula.Decorator	29	Tests.ProgramLogic.Formula.Decorator.returned	abbrev	7 (tests 7)			keep	default	
 Tests.ProgramLogic.Formula.Decorator	33	Tests.ProgramLogic.Formula.Decorator.decorated	abbrev	13 (tests 13)			keep	default	
@@ -3138,11 +3138,11 @@ Tests.ProgramLogic.Formula.Decorator	77	Tests.ProgramLogic.Formula.Decorator.con
 Tests.ProgramLogic.Formula.Decorator	80	Tests.ProgramLogic.Formula.Decorator.plain_input	theorem	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Formula.Decorator	83	Tests.ProgramLogic.Formula.Decorator.plain_decorated	theorem	3 (tests 3)			keep	default	
 Tests.ProgramLogic.Formula.Decorator	86	Tests.ProgramLogic.Formula.Decorator.contract_plain	theorem	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.Decorator	90	Tests.ProgramLogic.Formula.Decorator.withdraw_wp	theorem	0			keep	default	
-Tests.ProgramLogic.Formula.Decorator	98	Tests.ProgramLogic.Formula.Decorator.deposit_wp	theorem	0			keep	default	
-Tests.ProgramLogic.Formula.Decorator	111	Tests.ProgramLogic.Formula.Decorator.outputsWp	def	1 (tests 1)			keep	default	
+Tests.ProgramLogic.Formula.Decorator	90	Tests.ProgramLogic.Formula.Decorator.withdraw_wp	theorem	0			drop	rule	the bridge of the first is refuted by a limit, the bridge of the second makes the conclusion trivial (E20, check C21)
+Tests.ProgramLogic.Formula.Decorator	98	Tests.ProgramLogic.Formula.Decorator.deposit_wp	theorem	0			drop	rule	the bridge of the first is refuted by a limit, the bridge of the second makes the conclusion trivial (E20, check C21)
+Tests.ProgramLogic.Formula.Decorator	111	Tests.ProgramLogic.Formula.Decorator.outputsWp	def	1 (tests 1)			decide	rule	`known_plain` under a wand, proved through a classical case split to exercise `Moves.to_replaceLocal`: say so (E20)
 Tests.ProgramLogic.Formula.Decorator	115	Tests.ProgramLogic.Formula.Decorator.contractKnownInput	abbrev	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.Decorator	119	Tests.ProgramLogic.Formula.Decorator.withdraw_known_input	theorem	1 (tests 1)			keep	default	
+Tests.ProgramLogic.Formula.Decorator	119	Tests.ProgramLogic.Formula.Decorator.withdraw_known_input	theorem	1 (tests 1)			decide	rule	`known_plain` under a wand, proved through a classical case split to exercise `Moves.to_replaceLocal`: say so (E20)
 Tests.ProgramLogic.Formula.Decorator	133	Tests.ProgramLogic.Formula.Decorator.contractRun	abbrev	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Formula.Decorator	137	Tests.ProgramLogic.Formula.Decorator.withdraw_run	theorem	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.Formula.Decorator	144	Tests.ProgramLogic.Formula.Decorator.decorate	def	3 (tests 3)			keep	default	
@@ -3154,12 +3154,12 @@ Tests.ProgramLogic.Formula.Decorator	177	Tests.ProgramLogic.Formula.Decorator.de
 Tests.ProgramLogic.Formula.ImportReader	27	Tests.ProgramLogic.Formula.ImportReader.ok	abbrev	3 (tests 3)			keep	default	
 Tests.ProgramLogic.Formula.ImportReader	30	Tests.ProgramLogic.Formula.ImportReader.readClaim	abbrev	4 (tests 4)			keep	default	
 Tests.ProgramLogic.Formula.ImportReader	34	Tests.ProgramLogic.Formula.ImportReader.known_of_cellInv	theorem	0			keep	default	
-Tests.ProgramLogic.Formula.ImportReader	40	Tests.ProgramLogic.Formula.ImportReader.theoryAt	abbrev	16 (tests 16)			keep	default	
-Tests.ProgramLogic.Formula.ImportReader	44	Tests.ProgramLogic.Formula.ImportReader.level1	abbrev	23 (tests 23)			keep	default	
-Tests.ProgramLogic.Formula.ImportReader	49	Tests.ProgramLogic.Formula.ImportReader.instConnectivesOrdinalBaseGFLevel1TyNoneEl	instance	6 (tests 6)			keep	default	
-Tests.ProgramLogic.Formula.ImportReader	53	Tests.ProgramLogic.Formula.ImportReader.above	theorem	6 (tests 6)		D	keep	default	
-Tests.ProgramLogic.Formula.ImportReader	57	Tests.ProgramLogic.Formula.ImportReader.theory1	abbrev	11 (tests 11)			keep	default	
-Tests.ProgramLogic.Formula.ImportReader	62	Tests.ProgramLogic.Formula.ImportReader.wp1	abbrev	6 (tests 6)			keep	default	
+Tests.ProgramLogic.Formula.ImportReader	40	Tests.ProgramLogic.Formula.ImportReader.theoryAt	abbrev	16 (tests 16)			move	rule	a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22)
+Tests.ProgramLogic.Formula.ImportReader	44	Tests.ProgramLogic.Formula.ImportReader.level1	abbrev	23 (tests 23)			move	rule	a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22)
+Tests.ProgramLogic.Formula.ImportReader	49	Tests.ProgramLogic.Formula.ImportReader.instConnectivesOrdinalBaseGFLevel1TyNoneEl	instance	6 (tests 6)			move	rule	a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22)
+Tests.ProgramLogic.Formula.ImportReader	53	Tests.ProgramLogic.Formula.ImportReader.above	theorem	6 (tests 6)		D	move	rule	a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22)
+Tests.ProgramLogic.Formula.ImportReader	57	Tests.ProgramLogic.Formula.ImportReader.theory1	abbrev	11 (tests 11)			move	rule	a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22)
+Tests.ProgramLogic.Formula.ImportReader	62	Tests.ProgramLogic.Formula.ImportReader.wp1	abbrev	6 (tests 6)			move	rule	a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22)
 Tests.ProgramLogic.Formula.ImportReader	67	Tests.ProgramLogic.Formula.ImportReader.readerCellCode	abbrev	4 (tests 4)			keep	default	
 Tests.ProgramLogic.Formula.ImportReader	73	Tests.ProgramLogic.Formula.ImportReader.readerCellInv	abbrev	3 (tests 3)			keep	default	
 Tests.ProgramLogic.Formula.ImportReader	76	Tests.ProgramLogic.Formula.ImportReader.readerCellInv_alloc	theorem	1 (tests 1)			keep	default	
@@ -3185,72 +3185,72 @@ Tests.ProgramLogic.Formula.Integration	115	Tests.ProgramLogic.Formula.Integratio
 Tests.ProgramLogic.Formula.Link	25	Tests.ProgramLogic.Formula.Link.conjunction	abbrev	7 (tests 7)			keep	default	
 Tests.ProgramLogic.Formula.Link	32	Tests.ProgramLogic.Formula.Link.conjunctionAlgebra	def	4 (tests 4)			keep	default	
 Tests.ProgramLogic.Formula.Link	37	Tests.ProgramLogic.Formula.Link.Conjunction	abbrev	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Formula.Link	52	Formula.Code.and	abbrev	2 (tests 2)		D	keep	default	
-Tests.ProgramLogic.Formula.Link	56	Formula.Code.read_and	theorem	0			keep	default	
+Tests.ProgramLogic.Formula.Link	52	Formula.Code.and	abbrev	2 (tests 2)		D	rename	rule	a test declares into the library's namespace: `Link.and` in its own (E22)
+Tests.ProgramLogic.Formula.Link	56	Formula.Code.read_and	theorem	0			rename	rule	a test declares into the library's namespace: `Link.and` in its own (E22)
 Tests.ProgramLogic.Formula.Link	68	Tests.ProgramLogic.Formula.Link.optionOps	def	11 (tests 11)			keep	default	
 Tests.ProgramLogic.Formula.Link	74	Tests.ProgramLogic.Formula.Link.option	abbrev	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Formula.Link	77	Tests.ProgramLogic.Formula.Link.El	abbrev	8 (tests 8)		D	keep	default	
-Tests.ProgramLogic.Formula.Link	80	Tests.ProgramLogic.Formula.Link.NodeSlot	inductive	9 (tests 9)			keep	default	
-Tests.ProgramLogic.Formula.Link	89	Tests.ProgramLogic.Formula.Link.nodeParts	def	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.Link	95	Tests.ProgramLogic.Formula.Link.nodes	abbrev	19 (tests 19)		D	keep	default	
+Tests.ProgramLogic.Formula.Link	80	Tests.ProgramLogic.Formula.Link.NodeSlot	inductive	9 (tests 9)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
+Tests.ProgramLogic.Formula.Link	89	Tests.ProgramLogic.Formula.Link.nodeParts	def	2 (tests 2)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
+Tests.ProgramLogic.Formula.Link	95	Tests.ProgramLogic.Formula.Link.nodes	abbrev	19 (tests 19)		D	merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
 Tests.ProgramLogic.Formula.Link	98	Tests.ProgramLogic.Formula.Link.asks	abbrev	16 (tests 16)		D	keep	default	
 Tests.ProgramLogic.Formula.Link	101	Tests.ProgramLogic.Formula.Link.Base	abbrev	14 (tests 14)		D	keep	default	
 Tests.ProgramLogic.Formula.Link	104	Tests.ProgramLogic.Formula.Link.GF	abbrev	14 (tests 14)		D	keep	default	
 Tests.ProgramLogic.Formula.Link	107	Tests.ProgramLogic.Formula.Link.Raw	abbrev	5 (tests 5)			keep	default	
 Tests.ProgramLogic.Formula.Link	110	Tests.ProgramLogic.Formula.Link.CallClaim	abbrev	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Formula.Link	113	Tests.ProgramLogic.Formula.Link.Know	abbrev	4 (tests 4)		D	keep	default	
-Tests.ProgramLogic.Formula.Link	116	Tests.ProgramLogic.Formula.Link.instFragmentInConnectivesTyOptionOpsElNodes	instance	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.Link	118	Tests.ProgramLogic.Formula.Link.instFragmentInHandlesNodes	instance	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.Link	120	Tests.ProgramLogic.Formula.Link.instFragmentInConjunctionNodes	instance	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.Link	122	Tests.ProgramLogic.Formula.Link.algebras	def	1 (tests 1)			keep	default	
+Tests.ProgramLogic.Formula.Link	116	Tests.ProgramLogic.Formula.Link.instFragmentInConnectivesTyOptionOpsElNodes	instance	1 (tests 1)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
+Tests.ProgramLogic.Formula.Link	118	Tests.ProgramLogic.Formula.Link.instFragmentInHandlesNodes	instance	2 (tests 2)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
+Tests.ProgramLogic.Formula.Link	120	Tests.ProgramLogic.Formula.Link.instFragmentInConjunctionNodes	instance	2 (tests 2)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
+Tests.ProgramLogic.Formula.Link	122	Tests.ProgramLogic.Formula.Link.algebras	def	1 (tests 1)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
 Tests.ProgramLogic.Formula.Link	128	Tests.ProgramLogic.Formula.Link.level	abbrev	10 (tests 10)		D	keep	default	
-Tests.ProgramLogic.Formula.Link	131	Tests.ProgramLogic.Formula.Link.instConnectivesOrdinalBaseGFLevelTyOptionOpsEl	instance	5 (tests 5)			keep	default	
-Tests.ProgramLogic.Formula.Link	133	Tests.ProgramLogic.Formula.Link.instHandlesOrdinalBaseGFLevel	instance	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.Link	135	Tests.ProgramLogic.Formula.Link.instConjunctionBaseGFLevel	instance	1 (tests 1)			keep	default	
+Tests.ProgramLogic.Formula.Link	131	Tests.ProgramLogic.Formula.Link.instConnectivesOrdinalBaseGFLevelTyOptionOpsEl	instance	5 (tests 5)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
+Tests.ProgramLogic.Formula.Link	133	Tests.ProgramLogic.Formula.Link.instHandlesOrdinalBaseGFLevel	instance	1 (tests 1)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
+Tests.ProgramLogic.Formula.Link	135	Tests.ProgramLogic.Formula.Link.instConjunctionBaseGFLevel	instance	1 (tests 1)			merge	rule	the third world assembled by hand: a sum with one more summand makes the file's point (E22)
 Tests.ProgramLogic.Formula.Link	137	Tests.ProgramLogic.Formula.Link.theory	abbrev	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.Formula.Link	146	Tests.ProgramLogic.Formula.Link.taskCell	abbrev	1 (tests 1)			keep	default	
 Tests.ProgramLogic.Formula.Link	150	Tests.ProgramLogic.Formula.Link.exchange_known	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.Link	159	Tests.ProgramLogic.Formula.Link.exchange_safe	theorem	0		D	keep	default	
+Tests.ProgramLogic.Formula.Link	159	Tests.ProgramLogic.Formula.Link.exchange_safe	theorem	0		D	rename	rule	the safety of `demo`; one of four declarations of one statement: an `example` (E21, E23)
 Tests.ProgramLogic.Formula.Link	184	Tests.ProgramLogic.Formula.Link.handleAndClaim	def	1 (tests 1)			keep	default	
 Tests.ProgramLogic.Formula.Link	188	Tests.ProgramLogic.Formula.Link.read_handleAndClaim	theorem	0			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	24	Tests.ProgramLogic.Formula.MixedWorld.AskSlot	inductive	9 (tests 9)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	31	Tests.ProgramLogic.Formula.MixedWorld.askParts	def	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	36	Tests.ProgramLogic.Formula.MixedWorld.asks	abbrev	36 (tests 36)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	39	Tests.ProgramLogic.Formula.MixedWorld.instFragmentInCallsExpValAsks	instance	11 (tests 11)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	41	Tests.ProgramLogic.Formula.MixedWorld.instFragmentInUpdatesAsks	instance	8 (tests 8)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	43	Tests.ProgramLogic.Formula.MixedWorld.U	abbrev	35 (tests 35)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	46	Tests.ProgramLogic.Formula.MixedWorld.GF	abbrev	33 (tests 33)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	49	Tests.ProgramLogic.Formula.MixedWorld.WProp	abbrev	6 (tests 6)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	52	Tests.ProgramLogic.Formula.MixedWorld.Raw	abbrev	9 (tests 9)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	55	Tests.ProgramLogic.Formula.MixedWorld.Claim	abbrev	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	58	Tests.ProgramLogic.Formula.MixedWorld.CallClaim	abbrev	4 (tests 4)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	61	Tests.ProgramLogic.Formula.MixedWorld.Know	abbrev	3 (tests 3)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	64	Tests.ProgramLogic.Formula.MixedWorld.algebras	def	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	69	Tests.ProgramLogic.Formula.MixedWorld.level	abbrev	29 (tests 29)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	72	Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel	instance	0			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	74	Tests.ProgramLogic.Formula.MixedWorld.instConnectivesOrdinalBaseGFLevelTyNoneEl	instance	6 (tests 6)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	76	Tests.ProgramLogic.Formula.MixedWorld.validity	def	4 (tests 4)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	81	Tests.ProgramLogic.Formula.MixedWorld.theory	def	19 (tests 19)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	84	Tests.ProgramLogic.Formula.MixedWorld.instCallsBaseGFTheoryExpValStateObservationEmptyCollectionCallSpec	instance	7 (tests 7)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	86	Tests.ProgramLogic.Formula.MixedWorld.instUpdatesOrdinalBaseGFTheory	instance	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	88	Tests.ProgramLogic.Formula.MixedWorld.instPreservesFitsOrdinalBaseGFTheory	instance	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	93	Tests.ProgramLogic.Formula.MixedWorld.known	abbrev	8 (tests 8)		D	keep	default	
-Tests.ProgramLogic.Formula.MixedWorld	96	Tests.ProgramLogic.Formula.MixedWorld.wp	abbrev	2 (tests 2)		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	44	Tests.ProgramLogic.Formula.NativeLeaves.bigSig	abbrev	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	50	Tests.ProgramLogic.Formula.NativeLeaves.FormU	abbrev	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	53	Tests.ProgramLogic.Formula.NativeLeaves.FormGF	abbrev	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	87	Tests.ProgramLogic.Formula.NativeLeaves.level_interp_native_true	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	102	Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_native_true	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	107	Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_call	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	114	Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_node	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	129	Tests.ProgramLogic.Formula.NativeLeaves.one	abbrev	4 (tests 4)			keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	132	Tests.ProgramLogic.Formula.NativeLeaves.two	abbrev	6 (tests 6)		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	135	Tests.ProgramLogic.Formula.NativeLeaves.zero_lt_two	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	137	Tests.ProgramLogic.Formula.NativeLeaves.levelTwo	abbrev	4 (tests 4)			keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	143	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_native_true	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	147	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_call	theorem	0		D	keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	153	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Formula.NativeLeaves	157	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below_call	theorem	0		D	keep	default	
+Tests.ProgramLogic.Formula.MixedWorld	24	Tests.ProgramLogic.Formula.MixedWorld.AskSlot	inductive	9 (tests 9)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	31	Tests.ProgramLogic.Formula.MixedWorld.askParts	def	2 (tests 2)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	36	Tests.ProgramLogic.Formula.MixedWorld.asks	abbrev	36 (tests 36)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	39	Tests.ProgramLogic.Formula.MixedWorld.instFragmentInCallsExpValAsks	instance	11 (tests 11)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	41	Tests.ProgramLogic.Formula.MixedWorld.instFragmentInUpdatesAsks	instance	8 (tests 8)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	43	Tests.ProgramLogic.Formula.MixedWorld.U	abbrev	35 (tests 35)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	46	Tests.ProgramLogic.Formula.MixedWorld.GF	abbrev	33 (tests 33)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	49	Tests.ProgramLogic.Formula.MixedWorld.WProp	abbrev	6 (tests 6)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	52	Tests.ProgramLogic.Formula.MixedWorld.Raw	abbrev	9 (tests 9)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	55	Tests.ProgramLogic.Formula.MixedWorld.Claim	abbrev	1 (tests 1)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	58	Tests.ProgramLogic.Formula.MixedWorld.CallClaim	abbrev	4 (tests 4)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	61	Tests.ProgramLogic.Formula.MixedWorld.Know	abbrev	3 (tests 3)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	64	Tests.ProgramLogic.Formula.MixedWorld.algebras	def	1 (tests 1)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	69	Tests.ProgramLogic.Formula.MixedWorld.level	abbrev	29 (tests 29)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	72	Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel	instance	0			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	74	Tests.ProgramLogic.Formula.MixedWorld.instConnectivesOrdinalBaseGFLevelTyNoneEl	instance	6 (tests 6)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	76	Tests.ProgramLogic.Formula.MixedWorld.validity	def	4 (tests 4)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	81	Tests.ProgramLogic.Formula.MixedWorld.theory	def	19 (tests 19)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	84	Tests.ProgramLogic.Formula.MixedWorld.instCallsBaseGFTheoryExpValStateObservationEmptyCollectionCallSpec	instance	7 (tests 7)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	86	Tests.ProgramLogic.Formula.MixedWorld.instUpdatesOrdinalBaseGFTheory	instance	3 (tests 3)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	88	Tests.ProgramLogic.Formula.MixedWorld.instPreservesFitsOrdinalBaseGFTheory	instance	2 (tests 2)			move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	93	Tests.ProgramLogic.Formula.MixedWorld.known	abbrev	8 (tests 8)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.MixedWorld	96	Tests.ProgramLogic.Formula.MixedWorld.wp	abbrev	2 (tests 2)		D	move	rule	a fixture; may stay as the one world assembled by hand that the document quotes (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	44	Tests.ProgramLogic.Formula.NativeLeaves.bigSig	abbrev	3 (tests 3)			drop	rule	`Signature.none` under a name that says the opposite; its users write `Signature.none`
+Tests.ProgramLogic.Formula.NativeLeaves	50	Tests.ProgramLogic.Formula.NativeLeaves.FormU	abbrev	3 (tests 3)			move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	53	Tests.ProgramLogic.Formula.NativeLeaves.FormGF	abbrev	1 (tests 1)			move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	87	Tests.ProgramLogic.Formula.NativeLeaves.level_interp_native_true	theorem	0		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	102	Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_native_true	theorem	0		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	107	Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_call	theorem	0		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	114	Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_node	theorem	0		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	129	Tests.ProgramLogic.Formula.NativeLeaves.one	abbrev	4 (tests 4)			move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	132	Tests.ProgramLogic.Formula.NativeLeaves.two	abbrev	6 (tests 6)		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	135	Tests.ProgramLogic.Formula.NativeLeaves.zero_lt_two	theorem	1 (tests 1)			move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	137	Tests.ProgramLogic.Formula.NativeLeaves.levelTwo	abbrev	4 (tests 4)			move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	143	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_native_true	theorem	0		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	147	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_call	theorem	0		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	153	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below	theorem	1 (tests 1)			move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
+Tests.ProgramLogic.Formula.NativeLeaves	157	Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below_call	theorem	0		D	move	rule	a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)
 Tests.ProgramLogic.Formula.Positions	24	Tests.ProgramLogic.Formula.Positions.wandCode	abbrev	1 (tests 1)			keep	default	
 Tests.ProgramLogic.Formula.Positions	28	Tests.ProgramLogic.Formula.Positions.callbackClaim	abbrev	9 (tests 9)			keep	default	
 Tests.ProgramLogic.Formula.Positions	32	Tests.ProgramLogic.Formula.Positions.indirect	def	3 (tests 3)			keep	default	
@@ -3259,12 +3259,12 @@ Tests.ProgramLogic.Formula.Positions	38	Tests.ProgramLogic.Formula.Positions.suc
 Tests.ProgramLogic.Formula.Positions	41	Tests.ProgramLogic.Formula.Positions.isolated	abbrev	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Formula.Positions	48	Tests.ProgramLogic.Formula.Positions.wrapper_known	theorem	3 (tests 3)		D	keep	default	
 Tests.ProgramLogic.Formula.Positions	59	Tests.ProgramLogic.Formula.Positions.wrapper_wp	theorem	2 (tests 2)		D	keep	default	
-Tests.ProgramLogic.Formula.Positions	68	Tests.ProgramLogic.Formula.Positions.wrapper_run_plain	theorem	0			keep	default	
-Tests.ProgramLogic.Formula.Positions	72	Tests.ProgramLogic.Formula.Positions.wrapper_run_known	theorem	0			keep	default	
+Tests.ProgramLogic.Formula.Positions	68	Tests.ProgramLogic.Formula.Positions.wrapper_run_plain	theorem	0			merge	rule	two names for one statement, kept by two entries of the naming allow-list: two `example`s (E23)
+Tests.ProgramLogic.Formula.Positions	72	Tests.ProgramLogic.Formula.Positions.wrapper_run_known	theorem	0			merge	rule	two names for one statement, kept by two entries of the naming allow-list: two `example`s (E23)
 Tests.ProgramLogic.Formula.Positions	77	Tests.ProgramLogic.Formula.Positions.known_of_isolated	theorem	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.Formula.Positions	84	Tests.ProgramLogic.Formula.Positions.wrapper_run_isolated	theorem	0			keep	default	
 Tests.ProgramLogic.Formula.Positions	89	Tests.ProgramLogic.Formula.Positions.wandCode_alloc	theorem	0			keep	default	
-Tests.ProgramLogic.Formula.Positions	95	Tests.ProgramLogic.Formula.Positions.wands_of_pt	theorem	0			keep	default	
+Tests.ProgramLogic.Formula.Positions	95	Tests.ProgramLogic.Formula.Positions.wands_of_pt	theorem	0			drop	rule	the conjunction of `wrapper_known` and `wrapper_wp` behind a reading that `NativeLeaves` tests
 Tests.ProgramLogic.Formula.PrivateReader	25	Tests.ProgramLogic.Formula.PrivateReader.WProp	abbrev	8 (tests 8)			keep	default	
 Tests.ProgramLogic.Formula.PrivateReader	29	Tests.ProgramLogic.Formula.PrivateReader.Interp	abbrev	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Formula.PrivateReader	33	Tests.ProgramLogic.Formula.PrivateReader.reader	def	3 (tests 3)			keep	default	
@@ -3274,36 +3274,36 @@ Tests.ProgramLogic.Formula.PrivateReader	45	Tests.ProgramLogic.Formula.PrivateRe
 Tests.ProgramLogic.Formula.PrivateReader	48	Tests.ProgramLogic.Formula.PrivateReader.cellInv	abbrev	5 (tests 5)			keep	default	
 Tests.ProgramLogic.Formula.PrivateReader	55	Tests.ProgramLogic.Formula.PrivateReader.cellInv_alloc	theorem	1 (tests 1)			keep	default	
 Tests.ProgramLogic.Formula.PrivateReader	59	Tests.ProgramLogic.Formula.PrivateReader.read	theorem	2 (tests 2)		D	keep	default	
-Tests.ProgramLogic.Formula.World	27	Tests.ProgramLogic.Formula.World.Base	abbrev	183 (tests 145, limits 38)		D	keep	default	
-Tests.ProgramLogic.Formula.World	30	Tests.ProgramLogic.Formula.World.El	abbrev	47 (tests 34, limits 13)		D	keep	default	
-Tests.ProgramLogic.Formula.World	33	Tests.ProgramLogic.Formula.World.nodeParts	def	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.World	38	Tests.ProgramLogic.Formula.World.nodes	abbrev	181 (tests 143, limits 38)		D	keep	default	
-Tests.ProgramLogic.Formula.World	41	Tests.ProgramLogic.Formula.World.asks	abbrev	146 (tests 108, limits 38)		D	keep	default	
-Tests.ProgramLogic.Formula.World	44	Tests.ProgramLogic.Formula.World.U	abbrev	153 (tests 115, limits 38)		D	keep	default	
-Tests.ProgramLogic.Formula.World	47	Tests.ProgramLogic.Formula.World.GF	abbrev	151 (tests 113, limits 38)		D	keep	default	
-Tests.ProgramLogic.Formula.World	50	Tests.ProgramLogic.Formula.World.WProp	abbrev	57 (tests 36, limits 21)			keep	default	
-Tests.ProgramLogic.Formula.World	53	Tests.ProgramLogic.Formula.World.Raw	abbrev	58 (tests 34, limits 24)			keep	default	
-Tests.ProgramLogic.Formula.World	56	Tests.ProgramLogic.Formula.World.Claim	abbrev	5 (tests 4, limits 1)		D	keep	default	
-Tests.ProgramLogic.Formula.World	59	Tests.ProgramLogic.Formula.World.CallClaim	abbrev	40 (tests 31, limits 9)			keep	default	
-Tests.ProgramLogic.Formula.World	62	Tests.ProgramLogic.Formula.World.Know	abbrev	18 (tests 12, limits 6)		D	keep	default	
-Tests.ProgramLogic.Formula.World	65	Tests.ProgramLogic.Formula.World.instFragmentInHandlesNodes	instance	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Formula.World	67	Tests.ProgramLogic.Formula.World.instFragmentInConnectivesTyNoneElNodes	instance	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Formula.World	69	Tests.ProgramLogic.Formula.World.algebrasAt	def	6 (tests 6)			keep	default	
-Tests.ProgramLogic.Formula.World	74	Tests.ProgramLogic.Formula.World.level	abbrev	115 (tests 82, limits 33)		D	keep	default	
-Tests.ProgramLogic.Formula.World	77	Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel	instance	0			keep	default	
-Tests.ProgramLogic.Formula.World	79	Tests.ProgramLogic.Formula.World.instConnectivesOrdinalBaseGFLevelTyNoneEl	instance	34 (tests 21, limits 13)			keep	default	
-Tests.ProgramLogic.Formula.World	81	Tests.ProgramLogic.Formula.World.theory	abbrev	52 (tests 34, limits 18)		D	keep	default	
-Tests.ProgramLogic.Formula.World	84	Tests.ProgramLogic.Formula.World.Generated	abbrev	2 (tests 1, limits 1)		D	keep	default	
-Tests.ProgramLogic.Formula.World	87	Tests.ProgramLogic.Formula.World.known	abbrev	52 (tests 31, limits 21)		D	keep	default	
-Tests.ProgramLogic.Formula.World	90	Tests.ProgramLogic.Formula.World.wp	abbrev	14 (tests 13, limits 1)		D	keep	default	
-Tests.ProgramLogic.Formula.World	93	Tests.ProgramLogic.Formula.World.plain	abbrev	17 (tests 9, limits 8)		D	keep	default	
-Tests.ProgramLogic.Formula.World	96	Tests.ProgramLogic.Formula.World.plainKnown	abbrev	4 (tests 4)		D	keep	default	
-Tests.ProgramLogic.Formula.World	99	Tests.ProgramLogic.Formula.World.top	abbrev	5 (limits 5)		D	keep	default	
-Tests.ProgramLogic.Formula.World	102	Tests.ProgramLogic.Formula.World.tripleClaim	abbrev	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Formula.World	107	Tests.ProgramLogic.Formula.World.callClaim	abbrev	8 (tests 5, limits 3)		D	keep	default	
-Tests.ProgramLogic.Formula.World	111	Tests.ProgramLogic.Formula.World.task	abbrev	6 (tests 3, limits 3)		D	keep	default	
-Tests.ProgramLogic.Formula.World	115	Tests.ProgramLogic.Formula.World.pt	abbrev	10 (tests 5, limits 5)			keep	default	
-Tests.ProgramLogic.Formula.World	119	Tests.ProgramLogic.Formula.World.makeCell	abbrev	4 (tests 4)			keep	default	
+Tests.ProgramLogic.Formula.World	27	Tests.ProgramLogic.Formula.World.Base	abbrev	183 (tests 145, limits 38)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	30	Tests.ProgramLogic.Formula.World.El	abbrev	47 (tests 34, limits 13)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	33	Tests.ProgramLogic.Formula.World.nodeParts	def	2 (tests 2)			merge	rule	assembled by hand where the library's sums write none of these lines (E22, check C27)
+Tests.ProgramLogic.Formula.World	38	Tests.ProgramLogic.Formula.World.nodes	abbrev	181 (tests 143, limits 38)		D	merge	rule	assembled by hand where the library's sums write none of these lines (E22, check C27)
+Tests.ProgramLogic.Formula.World	41	Tests.ProgramLogic.Formula.World.asks	abbrev	146 (tests 108, limits 38)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	44	Tests.ProgramLogic.Formula.World.U	abbrev	153 (tests 115, limits 38)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	47	Tests.ProgramLogic.Formula.World.GF	abbrev	151 (tests 113, limits 38)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	50	Tests.ProgramLogic.Formula.World.WProp	abbrev	57 (tests 36, limits 21)			move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	53	Tests.ProgramLogic.Formula.World.Raw	abbrev	58 (tests 34, limits 24)			move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	56	Tests.ProgramLogic.Formula.World.Claim	abbrev	5 (tests 4, limits 1)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	59	Tests.ProgramLogic.Formula.World.CallClaim	abbrev	40 (tests 31, limits 9)			move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	62	Tests.ProgramLogic.Formula.World.Know	abbrev	18 (tests 12, limits 6)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	65	Tests.ProgramLogic.Formula.World.instFragmentInHandlesNodes	instance	2 (tests 2)			merge	rule	assembled by hand where the library's sums write none of these lines (E22, check C27)
+Tests.ProgramLogic.Formula.World	67	Tests.ProgramLogic.Formula.World.instFragmentInConnectivesTyNoneElNodes	instance	3 (tests 3)			merge	rule	assembled by hand where the library's sums write none of these lines (E22, check C27)
+Tests.ProgramLogic.Formula.World	69	Tests.ProgramLogic.Formula.World.algebrasAt	def	6 (tests 6)			merge	rule	assembled by hand where the library's sums write none of these lines (E22, check C27)
+Tests.ProgramLogic.Formula.World	74	Tests.ProgramLogic.Formula.World.level	abbrev	115 (tests 82, limits 33)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	77	Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel	instance	0			merge	rule	assembled by hand where the library's sums write none of these lines (E22, check C27)
+Tests.ProgramLogic.Formula.World	79	Tests.ProgramLogic.Formula.World.instConnectivesOrdinalBaseGFLevelTyNoneEl	instance	34 (tests 21, limits 13)			merge	rule	assembled by hand where the library's sums write none of these lines (E22, check C27)
+Tests.ProgramLogic.Formula.World	81	Tests.ProgramLogic.Formula.World.theory	abbrev	52 (tests 34, limits 18)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	84	Tests.ProgramLogic.Formula.World.Generated	abbrev	2 (tests 1, limits 1)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	87	Tests.ProgramLogic.Formula.World.known	abbrev	52 (tests 31, limits 21)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	90	Tests.ProgramLogic.Formula.World.wp	abbrev	14 (tests 13, limits 1)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	93	Tests.ProgramLogic.Formula.World.plain	abbrev	17 (tests 9, limits 8)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	96	Tests.ProgramLogic.Formula.World.plainKnown	abbrev	4 (tests 4)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	99	Tests.ProgramLogic.Formula.World.top	abbrev	5 (limits 5)		D	move	rule	used by two limits only: beside `generated_top` in `Limits/ProgramLogic/` (E3)
+Tests.ProgramLogic.Formula.World	102	Tests.ProgramLogic.Formula.World.tripleClaim	abbrev	1 (tests 1)		D	merge	rule	`Code.tripleClaim` and `Code.callClaim` again; other tests at the same level use the library's (E22)
+Tests.ProgramLogic.Formula.World	107	Tests.ProgramLogic.Formula.World.callClaim	abbrev	8 (tests 5, limits 3)		D	merge	rule	`Code.tripleClaim` and `Code.callClaim` again; other tests at the same level use the library's (E22)
+Tests.ProgramLogic.Formula.World	111	Tests.ProgramLogic.Formula.World.task	abbrev	6 (tests 3, limits 3)		D	move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	115	Tests.ProgramLogic.Formula.World.pt	abbrev	10 (tests 5, limits 5)			move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
+Tests.ProgramLogic.Formula.World	119	Tests.ProgramLogic.Formula.World.makeCell	abbrev	4 (tests 4)			move	rule	a fixture that seven tests and three limits import: a file named as one (E3, E22)
 Tests.ProgramLogic.Knowledge.Ambient	28	Tests.ProgramLogic.Knowledge.Ambient.incrSpec	abbrev	9 (tests 9)			keep	default	
 Tests.ProgramLogic.Knowledge.Ambient	33	Tests.ProgramLogic.Knowledge.Ambient.twice	def	15 (tests 15)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Ambient	36	Tests.ProgramLogic.Knowledge.Ambient.claims	abbrev	4 (tests 4)			keep	default	
@@ -3317,8 +3317,8 @@ Tests.ProgramLogic.Knowledge.Ambient	111	Tests.ProgramLogic.Knowledge.Ambient.in
 Tests.ProgramLogic.Knowledge.Ambient	118	Tests.ProgramLogic.Knowledge.Ambient.incr_step	theorem	3 (tests 3)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Ambient	131	Tests.ProgramLogic.Knowledge.Ambient.client_closed	theorem	0		D	keep	default	
 Tests.ProgramLogic.Knowledge.Callback	25	Tests.ProgramLogic.Knowledge.Callback.exchange	def	6 (tests 6)		D	keep	default	
-Tests.ProgramLogic.Knowledge.Callback	28	Tests.ProgramLogic.Knowledge.Callback.skip	def	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Knowledge.Callback	31	Tests.ProgramLogic.Knowledge.Callback.demo	def	5 (tests 5)			keep	default	
+Tests.ProgramLogic.Knowledge.Callback	28	Tests.ProgramLogic.Knowledge.Callback.skip	def	3 (tests 3)			merge	rule	declared here, used by `Formula/Client.lean` only, declared again in `Examples/Callback.lean`: one declaration (E21)
+Tests.ProgramLogic.Knowledge.Callback	31	Tests.ProgramLogic.Knowledge.Callback.demo	def	5 (tests 5)			merge	rule	declared here, used by `Formula/Client.lean` only, declared again in `Examples/Callback.lean`: one declaration (E21)
 Tests.ProgramLogic.Knowledge.Callback	37	Tests.ProgramLogic.Knowledge.Callback.CellU	abbrev	28 (tests 28)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Callback	40	Tests.ProgramLogic.Knowledge.Callback.CellGF	abbrev	27 (tests 27)			keep	default	
 Tests.ProgramLogic.Knowledge.Callback	44	Tests.ProgramLogic.Knowledge.Callback.WProp	abbrev	24 (tests 24)			keep	default	
@@ -3330,10 +3330,10 @@ Tests.ProgramLogic.Knowledge.Callback	66	Tests.ProgramLogic.Knowledge.Callback.t
 Tests.ProgramLogic.Knowledge.Callback	74	Tests.ProgramLogic.Knowledge.Callback.tasks_atRank	theorem	4 (tests 4)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Callback	81	Tests.ProgramLogic.Knowledge.Callback.isTask	def	13 (tests 13)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Callback	84	Tests.ProgramLogic.Knowledge.Callback.taskInterp	abbrev	5 (tests 5)			keep	default	
-Tests.ProgramLogic.Knowledge.Callback	89	Tests.ProgramLogic.Knowledge.Callback.handle	abbrev	2 (tests 2)		D	keep	default	
-Tests.ProgramLogic.Knowledge.Callback	94	Tests.ProgramLogic.Knowledge.Callback.handle_acc	theorem	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Knowledge.Callback	100	Tests.ProgramLogic.Knowledge.Callback.isTask_pwp	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.Callback	105	Tests.ProgramLogic.Knowledge.Callback.exchange_isTask	theorem	0		D	keep	default	
+Tests.ProgramLogic.Knowledge.Callback	89	Tests.ProgramLogic.Knowledge.Callback.handle	abbrev	2 (tests 2)		D	decide	rule	the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21)
+Tests.ProgramLogic.Knowledge.Callback	94	Tests.ProgramLogic.Knowledge.Callback.handle_acc	theorem	1 (tests 1)		D	decide	rule	the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21)
+Tests.ProgramLogic.Knowledge.Callback	100	Tests.ProgramLogic.Knowledge.Callback.isTask_pwp	theorem	1 (tests 1)			decide	rule	the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21)
+Tests.ProgramLogic.Knowledge.Callback	105	Tests.ProgramLogic.Knowledge.Callback.exchange_isTask	theorem	0		D	decide	rule	the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21)
 Tests.ProgramLogic.Knowledge.Callback	125	Tests.ProgramLogic.Knowledge.Callback.both_routes	theorem	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Callback	134	Tests.ProgramLogic.Knowledge.Callback.package	abbrev	6 (tests 6)			keep	default	
 Tests.ProgramLogic.Knowledge.Callback	137	Tests.ProgramLogic.Knowledge.Callback.fits_package	theorem	2 (tests 2)			keep	default	
@@ -3342,40 +3342,40 @@ Tests.ProgramLogic.Knowledge.Callback	153	Tests.ProgramLogic.Knowledge.Callback.
 Tests.ProgramLogic.Knowledge.Callback	158	Tests.ProgramLogic.Knowledge.Callback.outer	abbrev	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Knowledge.Callback	164	Tests.ProgramLogic.Knowledge.Callback.outer_alloc	theorem	0		D	keep	default	
 Tests.ProgramLogic.Knowledge.Callback	168	Tests.ProgramLogic.Knowledge.Callback.outer_run	theorem	0		D	keep	default	
-Tests.ProgramLogic.Knowledge.CallbackDecoder	23	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp	abbrev	5 (tests 5)		D	keep	default	
-Tests.ProgramLogic.Knowledge.CallbackDecoder	28	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_stratified	instance	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Knowledge.CallbackDecoder	31	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredTasks	abbrev	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.CallbackDecoder	35	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp	theorem	2 (tests 2)		D	keep	default	
-Tests.ProgramLogic.Knowledge.CallbackDecoder	44	Tests.ProgramLogic.Knowledge.CallbackDecoder.same_tasks	theorem	0		D	keep	default	
-Tests.ProgramLogic.Knowledge.CallbackDecoder	55	Tests.ProgramLogic.Knowledge.CallbackDecoder.cellInterp_stratified	theorem	0		D	keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	24	Tests.ProgramLogic.Knowledge.KnotFactorial.factorial	def	6 (tests 6)		D	keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	29	Tests.ProgramLogic.Knowledge.KnotFactorial.factorial_succ	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	33	Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp	abbrev	9 (tests 9)		D	keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	37	Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp_decBelow	theorem	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	46	Tests.ProgramLogic.Knowledge.KnotFactorial.cellInv_alloc_self	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	59	Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims	abbrev	5 (tests 5)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	67	Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims_atRank	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	76	Tests.ProgramLogic.Knowledge.KnotFactorial.fact	def	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	79	Tests.ProgramLogic.Knowledge.KnotFactorial.fact_def	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	81	Tests.ProgramLogic.Knowledge.KnotFactorial.main	def	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	87	Tests.ProgramLogic.Knowledge.KnotFactorial.factLt	def	5 (tests 5)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	90	Tests.ProgramLogic.Knowledge.KnotFactorial.factLt_wf	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	92	Tests.ProgramLogic.Knowledge.KnotFactorial.factKnowT	def	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	96	Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT	abbrev	4 (tests 4)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	99	Tests.ProgramLogic.Knowledge.KnotFactorial.factDecT	abbrev	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	103	Tests.ProgramLogic.Knowledge.KnotFactorial.fits_isFactT	theorem	0			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	106	Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT_twp	theorem	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	111	Tests.ProgramLogic.Knowledge.KnotFactorial.twp_load_cell	theorem	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	124	Tests.ProgramLogic.Knowledge.KnotFactorial.fact_isFactT	theorem	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	153	Tests.ProgramLogic.Knowledge.KnotFactorial.main_twp	theorem	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Knowledge.KnotFactorial	185	Tests.ProgramLogic.Knowledge.KnotFactorial.main_total	theorem	0		D	keep	default	
+Tests.ProgramLogic.Knowledge.CallbackDecoder	23	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp	abbrev	5 (tests 5)		D	move	rule	a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2)
+Tests.ProgramLogic.Knowledge.CallbackDecoder	28	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_stratified	instance	1 (tests 1)		D	move	rule	a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2)
+Tests.ProgramLogic.Knowledge.CallbackDecoder	31	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredTasks	abbrev	1 (tests 1)			move	rule	a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2)
+Tests.ProgramLogic.Knowledge.CallbackDecoder	35	Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp	theorem	2 (tests 2)		D	move	rule	a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2)
+Tests.ProgramLogic.Knowledge.CallbackDecoder	44	Tests.ProgramLogic.Knowledge.CallbackDecoder.same_tasks	theorem	0		D	move	rule	a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2)
+Tests.ProgramLogic.Knowledge.CallbackDecoder	55	Tests.ProgramLogic.Knowledge.CallbackDecoder.cellInterp_stratified	theorem	0		D	move	rule	a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2)
+Tests.ProgramLogic.Knowledge.KnotFactorial	24	Tests.ProgramLogic.Knowledge.KnotFactorial.factorial	def	6 (tests 6)		D	decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	29	Tests.ProgramLogic.Knowledge.KnotFactorial.factorial_succ	theorem	1 (tests 1)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	33	Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp	abbrev	9 (tests 9)		D	decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	37	Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp_decBelow	theorem	1 (tests 1)		D	decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	46	Tests.ProgramLogic.Knowledge.KnotFactorial.cellInv_alloc_self	theorem	1 (tests 1)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	59	Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims	abbrev	5 (tests 5)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	67	Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims_atRank	theorem	1 (tests 1)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	76	Tests.ProgramLogic.Knowledge.KnotFactorial.fact	def	3 (tests 3)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	79	Tests.ProgramLogic.Knowledge.KnotFactorial.fact_def	theorem	1 (tests 1)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	81	Tests.ProgramLogic.Knowledge.KnotFactorial.main	def	2 (tests 2)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	87	Tests.ProgramLogic.Knowledge.KnotFactorial.factLt	def	5 (tests 5)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	90	Tests.ProgramLogic.Knowledge.KnotFactorial.factLt_wf	theorem	1 (tests 1)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	92	Tests.ProgramLogic.Knowledge.KnotFactorial.factKnowT	def	3 (tests 3)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	96	Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT	abbrev	4 (tests 4)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	99	Tests.ProgramLogic.Knowledge.KnotFactorial.factDecT	abbrev	3 (tests 3)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	103	Tests.ProgramLogic.Knowledge.KnotFactorial.fits_isFactT	theorem	0			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	106	Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT_twp	theorem	1 (tests 1)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	111	Tests.ProgramLogic.Knowledge.KnotFactorial.twp_load_cell	theorem	2 (tests 2)			decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	124	Tests.ProgramLogic.Knowledge.KnotFactorial.fact_isFactT	theorem	1 (tests 1)		D	decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	153	Tests.ProgramLogic.Knowledge.KnotFactorial.main_twp	theorem	1 (tests 1)		D	decide	rule	the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)
+Tests.ProgramLogic.Knowledge.KnotFactorial	185	Tests.ProgramLogic.Knowledge.KnotFactorial.main_total	theorem	0		D	decide	rule	proves `#120` and concludes termination only (E21)
 Tests.ProgramLogic.Knowledge.Linking	28	Tests.ProgramLogic.Knowledge.Linking.callbackSpec	abbrev	3 (tests 3)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Linking	34	Tests.ProgramLogic.Knowledge.Linking.lower_known	theorem	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Linking	41	Tests.ProgramLogic.Knowledge.Linking.Claim	inductive	7 (tests 7)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Linking	50	Tests.ProgramLogic.Knowledge.Linking.upper	abbrev	3 (tests 3)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Linking	68	Tests.ProgramLogic.Knowledge.Linking.callback_le	theorem	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Knowledge.Linking	77	Tests.ProgramLogic.Knowledge.Linking.upper_twice	theorem	0		D	keep	default	
-Tests.ProgramLogic.Knowledge.Linking	85	Tests.ProgramLogic.Knowledge.Linking.upper_above	theorem	0		D	keep	default	
+Tests.ProgramLogic.Knowledge.Linking	77	Tests.ProgramLogic.Knowledge.Linking.upper_twice	theorem	0		D	decide	rule	the only applications of `Claims.known_le_known` and `Claims.known_consequence`, from claims that are assumed: start the chain and close (E21)
+Tests.ProgramLogic.Knowledge.Linking	85	Tests.ProgramLogic.Knowledge.Linking.upper_above	theorem	0		D	decide	rule	the only applications of `Claims.known_le_known` and `Claims.known_consequence`, from claims that are assumed: start the chain and close (E21)
 Tests.ProgramLogic.Knowledge.Mutual	28	Tests.ProgramLogic.Knowledge.Mutual.isEven	def	7 (tests 7)			keep	default	
 Tests.ProgramLogic.Knowledge.Mutual	31	Tests.ProgramLogic.Knowledge.Mutual.isOdd	def	7 (tests 7)			keep	default	
 Tests.ProgramLogic.Knowledge.Mutual	34	Tests.ProgramLogic.Knowledge.Mutual.even	def	7 (tests 7)			keep	default	
@@ -3386,12 +3386,12 @@ Tests.ProgramLogic.Knowledge.Mutual	79	Tests.ProgramLogic.Knowledge.Mutual.even_
 Tests.ProgramLogic.Knowledge.Mutual	85	Tests.ProgramLogic.Knowledge.Mutual.odd_spec	theorem	2 (tests 2)			keep	default	
 Tests.ProgramLogic.Knowledge.Mutual	93	Tests.ProgramLogic.Knowledge.Mutual.evenSpec	abbrev	1 (tests 1)			keep	default	
 Tests.ProgramLogic.Knowledge.Mutual	96	Tests.ProgramLogic.Knowledge.Mutual.oddSpec	abbrev	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.Mutual	99	Tests.ProgramLogic.Knowledge.Mutual.parity_close	theorem	0		D	keep	default	
+Tests.ProgramLogic.Knowledge.Mutual	99	Tests.ProgramLogic.Knowledge.Mutual.parity_close	theorem	0		D	decide	rule	the only application of `CallSpec.pwp_close_union`, and `CallSpec.pwp_close` proves it: a second part that calls the first, or the plain rule (E20, check C22)
 Tests.ProgramLogic.Knowledge.Mutual	122	Tests.ProgramLogic.Knowledge.Mutual.Claim	inductive	8 (tests 8)		D	keep	default	
 Tests.ProgramLogic.Knowledge.Mutual	129	Tests.ProgramLogic.Knowledge.Mutual.parity	abbrev	4 (tests 4)			keep	default	
 Tests.ProgramLogic.Knowledge.Mutual	142	Tests.ProgramLogic.Knowledge.Mutual.partSpec_le_relative	theorem	2 (tests 2)			keep	default	
-Tests.ProgramLogic.Knowledge.Mutual	160	Tests.ProgramLogic.Knowledge.Mutual.even_valid	theorem	1 (tests 1)		D	keep	default	
-Tests.ProgramLogic.Knowledge.Mutual	169	Tests.ProgramLogic.Knowledge.Mutual.odd_valid	theorem	1 (tests 1)			keep	default	
+Tests.ProgramLogic.Knowledge.Mutual	160	Tests.ProgramLogic.Knowledge.Mutual.even_valid	theorem	1 (tests 1)		D	decide	rule	the document's example of `Claims.valid_of_fupdLe`; monotonicity proves it (E20, check C22)
+Tests.ProgramLogic.Knowledge.Mutual	169	Tests.ProgramLogic.Knowledge.Mutual.odd_valid	theorem	1 (tests 1)			decide	rule	the document's example of `Claims.valid_of_fupdLe`; monotonicity proves it (E20, check C22)
 Tests.ProgramLogic.Knowledge.Mutual	178	Tests.ProgramLogic.Knowledge.Mutual.parity_known	theorem	0		D	keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	25	Tests.ProgramLogic.Knowledge.StoredTask.CellU	inductive	29 (tests 29)		D	keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	30	Tests.ProgramLogic.Knowledge.StoredTask.CellGF	abbrev	27 (tests 27)			keep	default	
@@ -3401,7 +3401,7 @@ Tests.ProgramLogic.Knowledge.StoredTask	39	Tests.ProgramLogic.Knowledge.StoredTa
 Tests.ProgramLogic.Knowledge.StoredTask	43	Tests.ProgramLogic.Knowledge.StoredTask.cellInterp_decBelow	theorem	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	49	Tests.ProgramLogic.Knowledge.StoredTask.cellInv	abbrev	10 (tests 10)			keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	55	Tests.ProgramLogic.Knowledge.StoredTask.cellInv_acc	theorem	3 (tests 3)			keep	default	
-Tests.ProgramLogic.Knowledge.StoredTask	61	Tests.ProgramLogic.Knowledge.StoredTask.floor_cellInv	theorem	0		D	keep	default	
+Tests.ProgramLogic.Knowledge.StoredTask	61	Tests.ProgramLogic.Knowledge.StoredTask.floor_cellInv	theorem	0		D	drop	rule	a limit restated, for which the test imports `Limits/` (E12)
 Tests.ProgramLogic.Knowledge.StoredTask	66	Tests.ProgramLogic.Knowledge.StoredTask.tasks	abbrev	6 (tests 6)			keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	74	Tests.ProgramLogic.Knowledge.StoredTask.tasks_atRank	theorem	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	81	Tests.ProgramLogic.Knowledge.StoredTask.isTask	def	3 (tests 3)		D	keep	default	
@@ -3410,9 +3410,9 @@ Tests.ProgramLogic.Knowledge.StoredTask	89	Tests.ProgramLogic.Knowledge.StoredTa
 Tests.ProgramLogic.Knowledge.StoredTask	106	Tests.ProgramLogic.Knowledge.StoredTask.gwp_run_cell	theorem	1 (tests 1)			keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	115	Tests.ProgramLogic.Knowledge.StoredTask.knot	def	1 (tests 1)			keep	default	
 Tests.ProgramLogic.Knowledge.StoredTask	118	Tests.ProgramLogic.Knowledge.StoredTask.storeSelf	def	1 (tests 1)			keep	default	
-Tests.ProgramLogic.Knowledge.StoredTask	121	Tests.ProgramLogic.Knowledge.StoredTask.knot_isTask	theorem	0		D	keep	default	
-Tests.ProgramLogic.Knowledge.StoredTask	126	Tests.ProgramLogic.Knowledge.StoredTask.storeSelf_isTask	theorem	0		D	keep	default	
-Tests.ProgramLogic.WeakestPre.BackEdge	27	Tests.ProgramLogic.WeakestPre.BackEdge.loop_pwp	theorem	0		D	keep	default	
+Tests.ProgramLogic.Knowledge.StoredTask	121	Tests.ProgramLogic.Knowledge.StoredTask.knot_isTask	theorem	0		D	decide	rule	both assume the handle of the cell and the file never allocates it: allocate and close, or point to `Examples/StoredTask.lean` (E21)
+Tests.ProgramLogic.Knowledge.StoredTask	126	Tests.ProgramLogic.Knowledge.StoredTask.storeSelf_isTask	theorem	0		D	decide	rule	both assume the handle of the cell and the file never allocates it: allocate and close, or point to `Examples/StoredTask.lean` (E21)
+Tests.ProgramLogic.WeakestPre.BackEdge	27	Tests.ProgramLogic.WeakestPre.BackEdge.loop_pwp	theorem	0		D	drop	rule	at an injective context its hypothesis says the program never returns, and the plain bind proves it (E20, check C26); the only user of `pwp_pcoind`
 Tests.ProgramLogic.WeakestPre.HeapLangBasic	29	Tests.ProgramLogic.WeakestPre.HeapLangBasic.seq	def	2 (tests 2)			keep	default	
 Tests.ProgramLogic.WeakestPre.HeapLangBasic	32	Tests.ProgramLogic.WeakestPre.HeapLangBasic.seq_pwp	theorem	0			keep	default	
 Tests.ProgramLogic.WeakestPre.HeapLangBasic	47	Tests.ProgramLogic.WeakestPre.HeapLangBasic.seq_twp	theorem	0			keep	default	
@@ -3423,24 +3423,24 @@ Tests.ProgramLogic.WeakestPre.HeapLangBasic	73	Tests.ProgramLogic.WeakestPre.Hea
 Tests.ProgramLogic.WeakestPre.HeapLangBasic	76	Tests.ProgramLogic.WeakestPre.HeapLangBasic.countUp	def	1 (tests 1)			keep	default	
 Tests.ProgramLogic.WeakestPre.HeapLangBasic	79	Tests.ProgramLogic.WeakestPre.HeapLangBasic.countUp_pwp	theorem	0			keep	default	
 Tests.ProgramLogic.WeakestPre.HeapLangBasic	91	Tests.ProgramLogic.WeakestPre.HeapLangBasic.loop_twp_false	theorem	0		D	keep	default	
-Tests.ProgramLogic.WeakestPre.HeapLangBasic	112	Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown	def	1 (tests 1)			keep	default	
-Tests.ProgramLogic.WeakestPre.HeapLangBasic	116	Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown_twp	theorem	0			keep	default	
-Tests.ProgramLogic.WeakestPre.HeapLangBasic	146	Tests.ProgramLogic.WeakestPre.HeapLangBasic.par	def	1 (tests 1)			keep	default	
-Tests.ProgramLogic.WeakestPre.HeapLangBasic	149	Tests.ProgramLogic.WeakestPre.HeapLangBasic.par_pwp	theorem	0			keep	default	
-Tests.ProgramLogic.WeakestPre.HeapLangBasic	199	Tests.ProgramLogic.WeakestPre.HeapLangBasic.stored_update_run	theorem	0		D	keep	default	
-Tests.ProgramLogic.WeakestPre.HeapLangBasic	225	Tests.ProgramLogic.WeakestPre.HeapLangBasic.load	def	1 (tests 1)			keep	default	
-Tests.ProgramLogic.WeakestPre.HeapLangBasic	228	Tests.ProgramLogic.WeakestPre.HeapLangBasic.load_safe	theorem	0			keep	default	
+Tests.ProgramLogic.WeakestPre.HeapLangBasic	112	Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown	def	1 (tests 1)			merge	rule	the same program and proof as `Tests/Interface/Total.lean` (E21)
+Tests.ProgramLogic.WeakestPre.HeapLangBasic	116	Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown_twp	theorem	0			merge	rule	the same program and proof as `Tests/Interface/Total.lean` (E21)
+Tests.ProgramLogic.WeakestPre.HeapLangBasic	146	Tests.ProgramLogic.WeakestPre.HeapLangBasic.par	def	1 (tests 1)			merge	rule	conditional on a world no file provides; `Tests/Interface/Par.lean` closes the same program (E20, E21)
+Tests.ProgramLogic.WeakestPre.HeapLangBasic	149	Tests.ProgramLogic.WeakestPre.HeapLangBasic.par_pwp	theorem	0			merge	rule	conditional on a world no file provides; `Tests/Interface/Par.lean` closes the same program (E20, E21)
+Tests.ProgramLogic.WeakestPre.HeapLangBasic	199	Tests.ProgramLogic.WeakestPre.HeapLangBasic.stored_update_run	theorem	0		D	move	rule	a test of the model (`invAt_alloc_dep`, `invAt_of_tagAt`), no program: `Tests/Model/Inv/` (E22)
+Tests.ProgramLogic.WeakestPre.HeapLangBasic	225	Tests.ProgramLogic.WeakestPre.HeapLangBasic.load	def	1 (tests 1)			merge	rule	quantified over a world its conclusion does not mention; `Tests/Interface/Adequacy.lean` has the closed form (E20, E21)
+Tests.ProgramLogic.WeakestPre.HeapLangBasic	228	Tests.ProgramLogic.WeakestPre.HeapLangBasic.load_safe	theorem	0			merge	rule	quantified over a world its conclusion does not mention; `Tests/Interface/Adequacy.lean` has the closed form (E20, E21)
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	26	Tests.ProgramLogic.WeakestPre.HiddenLibrary.incr	def	4 (tests 4)			keep	default	
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	29	Tests.ProgramLogic.WeakestPre.HiddenLibrary.read	def	4 (tests 4)		D	keep	default	
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	32	Tests.ProgramLogic.WeakestPre.HiddenLibrary.client	def	3 (tests 3)			keep	default	
-Tests.ProgramLogic.WeakestPre.HiddenLibrary	40	Tests.ProgramLogic.WeakestPre.HiddenLibrary.incrSpec	abbrev	3 (tests 3)			keep	default	
-Tests.ProgramLogic.WeakestPre.HiddenLibrary	53	Tests.ProgramLogic.WeakestPre.HiddenLibrary.readSpec	abbrev	3 (tests 3)			keep	default	
+Tests.ProgramLogic.WeakestPre.HiddenLibrary	40	Tests.ProgramLogic.WeakestPre.HiddenLibrary.incrSpec	abbrev	3 (tests 3)			decide	rule	call specifications written field by field where `CallSpec.triples` at `Unit` gives them: say why, or use it
+Tests.ProgramLogic.WeakestPre.HiddenLibrary	53	Tests.ProgramLogic.WeakestPre.HiddenLibrary.readSpec	abbrev	3 (tests 3)			decide	rule	call specifications written field by field where `CallSpec.triples` at `Unit` gives them: say why, or use it
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	68	Tests.ProgramLogic.WeakestPre.HiddenLibrary.counterSpec	abbrev	3 (tests 3)			keep	default	
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	71	Tests.ProgramLogic.WeakestPre.HiddenLibrary.client_spec	theorem	1 (tests 1)		D	keep	default	
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	97	Tests.ProgramLogic.WeakestPre.HiddenLibrary.WProp	abbrev	3 (tests 3)			keep	default	
-Tests.ProgramLogic.WeakestPre.HiddenLibrary	100	Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames	abbrev	5 (tests 5)			keep	default	
-Tests.ProgramLogic.WeakestPre.HiddenLibrary	103	Tests.ProgramLogic.WeakestPre.HiddenLibrary.clientNames	abbrev	1 (tests 1)			keep	default	
-Tests.ProgramLogic.WeakestPre.HiddenLibrary	106	Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames_infiniteNames	instance	1 (tests 1)			keep	default	
+Tests.ProgramLogic.WeakestPre.HiddenLibrary	100	Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames	abbrev	5 (tests 5)			merge	rule	the even names and their infinity, proved a second time (`Tests/Model/Ghost/Worlds.lean`); a `Namespace` has the instance
+Tests.ProgramLogic.WeakestPre.HiddenLibrary	103	Tests.ProgramLogic.WeakestPre.HiddenLibrary.clientNames	abbrev	1 (tests 1)			merge	rule	the even names and their infinity, proved a second time (`Tests/Model/Ghost/Worlds.lean`); a `Namespace` has the instance
+Tests.ProgramLogic.WeakestPre.HiddenLibrary	106	Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames_infiniteNames	instance	1 (tests 1)			merge	rule	the even names and their infinity, proved a second time (`Tests/Model/Ghost/Worlds.lean`); a `Namespace` has the instance
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	111	Tests.ProgramLogic.WeakestPre.HiddenLibrary.counterBody	abbrev	3 (tests 3)			keep	default	
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	114	Tests.ProgramLogic.WeakestPre.HiddenLibrary.counterInv	abbrev	2 (tests 2)			keep	default	
 Tests.ProgramLogic.WeakestPre.HiddenLibrary	119	Tests.ProgramLogic.WeakestPre.HiddenLibrary.counter_step	theorem	1 (tests 1)		D	keep	default	
@@ -3454,7 +3454,7 @@ Tests.ProgramLogic.WeakestPre.OrdinalHeap	36	Tests.ProgramLogic.WeakestPre.Ordin
 Tests.ProgramLogic.WeakestPre.OrdinalHeap	41	Tests.ProgramLogic.WeakestPre.OrdinalHeap.mark_persistent	instance	1 (tests 1)			keep	default	
 Tests.ProgramLogic.WeakestPre.OrdinalHeap	44	Tests.ProgramLogic.WeakestPre.OrdinalHeap.hasRank_mark	instance	1 (tests 1)			keep	default	
 Tests.ProgramLogic.WeakestPre.OrdinalHeap	48	Tests.ProgramLogic.WeakestPre.OrdinalHeap.counterBody	abbrev	2 (tests 2)			keep	default	
-Tests.ProgramLogic.WeakestPre.OrdinalHeap	52	Tests.ProgramLogic.WeakestPre.OrdinalHeap.hasRank_counterBody	instance	1 (tests 1)			keep	default	
+Tests.ProgramLogic.WeakestPre.OrdinalHeap	52	Tests.ProgramLogic.WeakestPre.OrdinalHeap.hasRank_counterBody	instance	1 (tests 1)			keep	rule	by `hasRank_exists` of `Tests/Model/Ranks/Omega.lean`, which belongs in the library (E3)
 Tests.ProgramLogic.WeakestPre.OrdinalHeap	60	Tests.ProgramLogic.WeakestPre.OrdinalHeap.counter	def	2 (tests 2)			keep	default	
 Tests.ProgramLogic.WeakestPre.OrdinalHeap	63	Tests.ProgramLogic.WeakestPre.OrdinalHeap.mark_alloc	theorem	1 (tests 1)			keep	default	
 Tests.ProgramLogic.WeakestPre.OrdinalHeap	69	Tests.ProgramLogic.WeakestPre.OrdinalHeap.counter_spec	theorem	1 (tests 1)		D	keep	default	

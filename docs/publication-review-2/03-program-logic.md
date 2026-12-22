@@ -9,7 +9,7 @@ How the declarations are used (reach is the dependency closure, declaration by d
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `WeakestPre/Core.lean` | 343 | 27 | 24 | 0 | 2 | 0 | 1 | 0 |
 | `WeakestPre/CallSpec.lean` | 241 | 25 | 18 | 0 | 3 | 4 | 0 | 0 |
-| `WeakestPre/Step.lean` | 325 | 36 | 30 | 0 | 3 | 1 | 0 | 2 |
+| `WeakestPre/Step.lean` | 325 | 36 | 30 | 0 | 5 | 1 | 0 | 0 |
 | `WeakestPre/WeakestPre.lean` | 404 | 50 | 38 | 3 | 1 | 1 | 6 | 1 |
 | `WeakestPre/Call.lean` | 117 | 6 | 4 | 0 | 0 | 0 | 1 | 1 |
 | `WeakestPre/TotalWeakestPre.lean` | 222 | 22 | 18 | 1 | 0 | 0 | 1 | 2 |
@@ -59,12 +59,16 @@ Its eleven declarations are `gwp_sim`, the monotonicity of `gwp`, `pwp` and `twp
 specification. None is reached by the interface, a library or a case study; five are used by
 nothing. `gwp_sim` is advertised in its docstring as the tool for compilers and has one user,
 `gwp_mono_callSpec_persistent`, which has none. The file is on the path because
-`Knowledge/Claims.lean` imports it for `valid_of_fupdLe`, which only `Extensions/` uses. With
-`Model/Inv/FUpdLe.lean` (M5), `wpPre_mono_fupdLe(_post)` in `Core.lean` and
-`wpStep_mono_fupdLe_post`, `wpStep_mono_callSpec`, `wpClo_mono_fupdLe` in `Step.lean`, this is one
-extension — "moving a proof to another bound, decoder or call specification" — and belongs in
-`Extensions/` beside its clients (`Above`, `Import`, `Link`). The name `Simulation` describes one
-of its eleven statements.
+`Knowledge/Claims.lean` imports it for `valid_of_fupdLe`, which only `Extensions/` and two tests
+use (through `Theory.Generated.valid_of_fupdLe` and `Above.import_known`). With
+`Model/Inv/FUpdLe.lean` (M5), `wpPre_mono_fupdLe(_post)` in `Core.lean`,
+`wpStep_mono_fupdLe_post` and `wpClo_mono_fupdLe` in `Step.lean`, and the rules stated with
+`FUpdLe` (`Claims.valid_of_fupdLe`, `Claims.Consistent.valid_fupdLe`, `Claims.known_le_known`;
+`Theory.Generated.valid_of_fupdLe`, `Theory.known_of_fupdLe(_triple)` in `Formula/Calls.lean`),
+this is one extension — "moving a proof to another bound, decoder or call specification" — and
+belongs in `Extensions/` beside its clients (`Above`, `Import`, `Link`). The rules go with the
+file: they are what keeps it on the path. The name `Simulation` describes one of its eleven
+statements.
 
 The lemmas named `…_fupdLe` take the raw hypothesis
 `∀ E₁ E₂ P, fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P`, not the structure `FUpdLe`; the name promises
@@ -75,9 +79,9 @@ the structure.
 `Calls.lean` states 14 rules twice: for a claim with a precondition (`tripleClaim`) and for the
 claim with precondition `True` (`callClaim`), the second derived from the first by `true_sep`
 boilerplate. The census shows that the pairs are not used as pairs:
-`known_consequence_triple` has two users and `known_consequence` none; `known_of_knownRuns` and
-its `_triple` form are used by nothing; `known_cofix_pure_step` and its `_triple` form are each
-used by one test. `TotalCalls.lean` has 2 more pairs, `Extensions/…/Import.lean` 3,
+`known_consequence_triple` has two users and `known_consequence` none; `known_of_knownRuns` is
+used by nothing and its `_triple` form by it alone; `known_cofix_pure_step` is used by one test
+and its `_triple` form by it alone. `TotalCalls.lean` has 2 more pairs, `Extensions/…/Import.lean` 3,
 `HeapLang/Sig/Claims.lean` 6.
 
 State each rule once, for the triple; make the call claim an abbreviation whose rules are obtained
@@ -138,6 +142,14 @@ type of observations `Obs` is nevertheless a parameter of every statement (throu
 One table in the documents — what Iris-Lean's weakest precondition has and this one has not, and
 why — would settle the question a reader has at the first signature.
 
+It also has no second language. Every statement of `ProgramLogic/` is over any `Language` with a
+`ProgramG`, and the package has one instance of `ProgramG` and one of `ProgramRank`, HeapLang's
+(`HeapLang/Basic.lean` ll. 33, 40). The generality is exercised only in that three tests are
+stated for every language (`Tests/ProgramLogic/WeakestPre/BackEdge.lean`, `Nested.lean`,
+`Knowledge/Replacement.lean`). Nothing shows that `ProgramG` and `ProgramRank` are the right
+interface for another language. A toy language of two constructors with its adequacy theorem
+would, and it is the first test of H1 (the interface for any language).
+
 ### P9 (nit)
 
 `Adequacy.lean` lines 156–157: a `with` clause continues on a line that is indented as a new
@@ -157,7 +169,8 @@ documents should say what it is closest to. P7. `CallSpec.triples` and three sma
 by limits only.
 
 ### `WeakestPre/Step.lean` (325)
-§3.1. `fupdClo_eq` and `wpClo_eq` are `rfl` lemmas with no user. `wpStep_empty` is used by limits.
+§3.1. `fupdClo_eq` and `wpClo_eq` are `rfl` lemmas whose one use is a `simp only` in
+`Extensions/ProgramLogic/WeakestPre/Link.lean` (l. 115). `wpStep_empty` is used by limits.
 
 ### `WeakestPre/WeakestPre.lean` (404)
 `gwp` by `Lattice.gpaco`, `pwp` as its instance at no hypothesis, the rules, `gwp_cofix`,
@@ -175,7 +188,7 @@ that `gpaco` is there for `wp_cofix` alone. P4.
 ### `WeakestPre/TotalWeakestPre.lean` (222)
 `twp := lfp (wpPre β d)`, induction, the rules through `wpPre_fp_*`, `twp_gwp`. T4. Six
 proof-mode instances (M1), of which `elimModal_bupd_twp` and `addModal_fupd_twp` are selected by
-nothing.
+nothing and `elimModal_fupd_twp` by `twp_bind`, on the path.
 
 ### `WeakestPre/Simulation.lean` (191)
 P1.

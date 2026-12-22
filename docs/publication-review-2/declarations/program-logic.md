@@ -24,7 +24,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 131 | `Formula.callsClaims` | abbrev | 20 (path 17, tests 1, limits 2) | C | D | keep· |  |
 | 138 | `Formula.callsLicence` | abbrev | 14 (path 11, sig 2, tests 1) | C | D | keep· |  |
 | 142 | `Formula.callsRelative` | abbrev | 22 (path 12, sig 3, tests 6, limits 1) | C | D | keep· |  |
-| 150 | `Formula.triples_le_family_runOne` | theorem | 2 (path 2) | – |  | drop | no user |
+| 150 | `Formula.triples_le_family_runOne` | theorem | 2 (path 2) | – |  | drop | used only by `Formula.Theory.triples_le_knownRuns`, `Formula.triples_le_callsRelative`, dropped too |
 | 172 | `Formula.triples_le_callsRelative` | theorem | 0 | – |  | drop | no user |
 | 186 | `Formula.callsValidity` | def | 25 (path 12, sig 3, tests 10) | C | D | keep· |  |
 | 193 | `Formula.Calls` | class | 81 (path 45, ext 21, sig 1, tests 11, limits 3) | C | D | keep· |  |
@@ -62,14 +62,14 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 436 | `Formula.Theory.known_intro_pure_step` | theorem | 6 (sig 1, tests 4, limits 1) | C | D | keep· |  |
 | 443 | `Formula.Theory.known_cofix_pure_step_triple` | theorem | 1 (path 1) | T | D | merge | one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6) |
 | 450 | `Formula.Theory.known_cofix_pure_step` | theorem | 1 (tests 1) | T | D | merge | one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6) |
-| 458 | `Formula.Theory.Generated.valid_of_fupdLe` | theorem | 3 (path 2, ext 1) | E | D | keep· | Lib/Extensions only |
-| 478 | `Formula.Theory.known_of_fupdLe_triple` | theorem | 2 (path 1, ext 1) | E |  | keep· | Lib/Extensions only |
-| 490 | `Formula.Theory.known_of_fupdLe` | theorem | 1 (tests 1) | T | D | merge | one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6) |
-| 498 | `Formula.Theory.known_of_knownRuns_triple` | theorem | 1 (path 1) | – |  | drop | no user |
+| 458 | `Formula.Theory.Generated.valid_of_fupdLe` | theorem | 3 (path 2, ext 1) | E | D | move | a rule of the comparison of updates, used by extensions only: `Extensions/ProgramLogic/Formula/`, with `FUpdLe.lean` (M5, P1) |
+| 478 | `Formula.Theory.known_of_fupdLe_triple` | theorem | 2 (path 1, ext 1) | E |  | move | a rule of the comparison of updates, used by extensions only: `Extensions/ProgramLogic/Formula/`, with `FUpdLe.lean` (M5, P1) |
+| 490 | `Formula.Theory.known_of_fupdLe` | theorem | 1 (tests 1) | T | D | merge | one of the pair with `known_of_fupdLe_triple`, which goes to `Extensions/ProgramLogic/Formula/` (M5); tests only (P2) |
+| 498 | `Formula.Theory.known_of_knownRuns_triple` | theorem | 1 (path 1) | – |  | drop | used only by `Formula.Theory.known_of_knownRuns`, dropped too |
 | 509 | `Formula.Theory.known_of_knownRuns` | theorem | 0 | – | D | drop | no user |
 | 519 | `Formula.Theory.known_consequence_triple` | theorem | 2 (path 1, sig 1) | C | D | keep· |  |
 | 537 | `Formula.Theory.known_consequence` | theorem | 0 | – | D | drop | no user |
-| 547 | `Formula.Theory.known_gwp_fupdLe_triple` | theorem | 1 (path 1) | – |  | drop | no user |
+| 547 | `Formula.Theory.known_gwp_fupdLe_triple` | theorem | 1 (path 1) | – |  | drop | used only by `Formula.Theory.known_gwp_fupdLe`, dropped too |
 | 559 | `Formula.Theory.known_gwp_fupdLe` | theorem | 0 | – | D | drop | no user |
 | 569 | `Formula.Theory.mixed_elim` | theorem | 2 (tests 2) | T | D | merge | one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6) |
 | 582 | `Formula.gwp_run_triple` | theorem | 4 (path 3, sig 1) | C |  | keep· |  |
@@ -88,8 +88,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 20 | `Formula.callsOnly` | abbrev | 21 (path 2, sig 4, tests 15) | C |  | keep· |  |
 | 32 | `Formula.callsTheory` | abbrev | 8 (path 1, tests 7) | L | D | move | the theory with calls only is a fixture of tests and limits (T6) |
 | 37 | `Formula.callsTheory_calls` | instance | 47 (tests 31, limits 16) | L | D | move | the theory with calls only is a fixture of tests and limits (T6) |
-| 50 | `Formula.callsView` | abbrev | 2 (path 2) | – | D | drop | no user |
-| 62 | `Formula.callsView_valid` | theorem | 1 (path 1) | – | D | drop | no user |
+| 50 | `Formula.callsView` | abbrev | 2 (path 2) | – | D | drop | used only by `Formula.callsView_known`, `Formula.callsView_valid`, dropped too |
+| 62 | `Formula.callsView_valid` | theorem | 1 (path 1) | – | D | drop | used only by `Formula.callsView_known`, dropped too |
 | 69 | `Formula.callsView_known` | theorem | 0 | – | D | drop | no user |
 
 ## `ProgramLogic/Formula/TotalCalls.lean` — 263 lines, 30 declarations
@@ -114,7 +114,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 129 | `Formula.totalCallsClaims` | abbrev | 4 (path 4) | C |  | keep· |  |
 | 137 | `Formula.totalCallsValidity` | def | 10 (path 7, sig 3) | C | D | keep· |  |
 | 142 | `Formula.TotalCalls` | class | 10 (path 7, sig 1, tests 2) | C | D | keep· |  |
-| 154 | `Formula.totalCalls_validityFor` | instance | 0 | – |  | move | goes with the declared families (T8) |
+| 154 | `Formula.totalCalls_validityFor` | instance | 0 | – |  | move | goes with the declared families: `Extensions/` or drop (T8) |
 | 163 | `Formula.totalCallsValidity_preservesFits` | theorem | 1 (path 1) | I |  | decide | reached by the user's side only through the `PreservesFits` obligation (T2) |
 | 168 | `Formula.totalCallsValidity_preservesFitsAll` | instance | 1 (sig 1) | I |  | decide | reached by the user's side only through the `PreservesFits` obligation (T2) |
 | 182 | `Formula.Theory.twp` | abbrev | 4 (path 2, sig 2) | C | D | keep· |  |
@@ -186,9 +186,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 271 | `Claims.valid_consequence` | theorem | 2 (path 2) | C |  | keep· |  |
 | 296 | `Claims.known_consequence` | theorem | 1 (tests 1) | T | D | decide | the flat interface to knowledge: tests, limits and extensions only (T6) |
 | 305 | `Claims.known_gwp_fupdLe` | theorem | 0 | – | D | drop | no user |
-| 315 | `Claims.valid_of_fupdLe` | theorem | 5 (path 3, tests 2) | E | D | decide | the flat interface to knowledge: tests, limits and extensions only (T6) |
-| 335 | `Claims.Consistent.valid_fupdLe` | theorem | 1 (path 1) | T |  | decide | the flat interface to knowledge: tests, limits and extensions only (T6) |
-| 354 | `Claims.known_le_known` | theorem | 1 (tests 1) | T | D | decide | the flat interface to knowledge: tests, limits and extensions only (T6) |
+| 315 | `Claims.valid_of_fupdLe` | theorem | 5 (path 3, tests 2) | E | D | move | a rule of the comparison of updates, used by extensions and tests only: `Extensions/ProgramLogic/Knowledge/`, with `FUpdLe.lean` (M5, P1) |
+| 335 | `Claims.Consistent.valid_fupdLe` | theorem | 1 (path 1) | T |  | move | a rule of the comparison of updates, used by extensions and tests only: `Extensions/ProgramLogic/Knowledge/`, with `FUpdLe.lean` (M5, P1) |
+| 354 | `Claims.known_le_known` | theorem | 1 (tests 1) | T | D | move | a rule of the comparison of updates, used by extensions and tests only: `Extensions/ProgramLogic/Knowledge/`, with `FUpdLe.lean` (M5, P1) |
 
 ## `ProgramLogic/Knowledge/Positions.lean` — 83 lines, 7 declarations
 
@@ -293,8 +293,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 99 | `context_id` | instance | 5 (path 5) | C |  | move | a general fact about languages: Prelude / upstream (P3) |
 | 102 | `context_comp` | theorem | 1 (path 1) | C |  | move | a general fact about languages: Prelude / upstream (P3) |
 | 111 | `wpPre_bind` | theorem | 5 (path 5) | C |  | keep· |  |
-| 140 | `wpPre_mono_fupdLe_post` | theorem | 2 (path 2) | E |  | move | goes with `Simulation.lean` (P1) |
-| 155 | `wpPre_mono_fupdLe` | theorem | 3 (path 2, ext 1) | E |  | move | goes with `Simulation.lean` (P1) |
+| 140 | `wpPre_mono_fupdLe_post` | theorem | 2 (path 2) | E |  | move | goes with `Simulation.lean`: `Extensions/` (P1) |
+| 155 | `wpPre_mono_fupdLe` | theorem | 3 (path 2, ext 1) | E |  | move | goes with `Simulation.lean`: `Extensions/` (P1) |
 | 163 | `wpPre_lift_pure_det_step` | theorem | 2 (path 2) | C |  | keep· |  |
 | 182 | `wpPre_pure_step` | theorem | 5 (path 2, tests 3) | C |  | keep· |  |
 | 191 | `wpPre_pure_step_elim` | theorem | 1 (tests 1) | T |  | keep· | tests only |
@@ -357,18 +357,18 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 54 | `wpPre_wpStep` | theorem | 8 (path 4, ext 1, tests 3) | C |  | keep· |  |
 | 57 | `call_wpStep` | theorem | 3 (path 2, ext 1) | C |  | keep· |  |
 | 60 | `wpStep_empty` | theorem | 1 (limits 1) | L | D | keep· | limits only |
-| 64 | `wpStep_mono_callSpec` | theorem | 2 (path 1, tests 1) | E |  | move | goes with `Simulation.lean` (P1) |
+| 64 | `wpStep_mono_callSpec` | theorem | 2 (path 1, tests 1) | E |  | keep | used by `Claims.valid_pwp` of the flat interface (T6) and by one test |
 | 69 | `wpStep_bind` | theorem | 4 (path 3, ext 1) | C | D | keep· |  |
 | 86 | `wpStep_weaken` | theorem | 3 (path 3) | C | D | keep· |  |
-| 109 | `wpStep_mono_fupdLe_post` | theorem | 1 (path 1) | E |  | move | goes with `Simulation.lean` (P1) |
+| 109 | `wpStep_mono_fupdLe_post` | theorem | 1 (path 1) | E |  | move | goes with `Simulation.lean`: `Extensions/` (P1) |
 | 126 | `bindClo` | def | 14 (path 14) | C |  | keep· |  |
 | 133 | `weakenClo` | def | 14 (path 14) | C | D | keep· |  |
 | 140 | `fupdClo` | def | 13 (path 13) | C |  | keep· |  |
 | 145 | `wpClo` | def | 38 (path 36, ext 2) | C | D | keep· |  |
-| 158 | `bindClo_eq` | theorem | 2 (path 2) | C |  | keep· |  |
-| 163 | `weakenClo_eq` | theorem | 1 (path 1) | C |  | keep· |  |
-| 168 | `fupdClo_eq` | theorem | 0 | – |  | drop | `rfl`; no user |
-| 171 | `wpClo_eq` | theorem | 0 | – |  | drop | `rfl`; no user |
+| 158 | `bindClo_eq` | theorem | 4 (path 3, ext 1) | C |  | keep· |  |
+| 163 | `weakenClo_eq` | theorem | 3 (path 2, ext 1) | C |  | keep· |  |
+| 168 | `fupdClo_eq` | theorem | 1 (ext 1) | E |  | keep | a `rfl` lemma; its one use is a `simp only` of `Extensions/ProgramLogic/WeakestPre/Link.lean` (l. 115), which the kernel does not record |
+| 171 | `wpClo_eq` | theorem | 1 (ext 1) | E |  | keep | a `rfl` lemma; its one use is a `simp only` of `Extensions/ProgramLogic/WeakestPre/Link.lean` (l. 115), which the kernel does not record |
 | 175 | `bindClo_monotone` | theorem | 1 (path 1) | C |  | keep· |  |
 | 181 | `weakenClo_monotone` | theorem | 1 (path 1) | C |  | keep· |  |
 | 185 | `fupdClo_monotone` | theorem | 1 (path 1) | C |  | keep· |  |
@@ -378,7 +378,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 209 | `bindClo_wpClo` | theorem | 2 (path 2) | C |  | keep· |  |
 | 212 | `weakenClo_wpClo` | theorem | 2 (path 2) | C |  | keep· |  |
 | 216 | `fupdClo_wpClo` | theorem | 1 (path 1) | C |  | keep· |  |
-| 219 | `wpClo_mono_fupdLe` | theorem | 1 (path 1) | E |  | move | goes with `Simulation.lean` (P1) |
+| 219 | `wpClo_mono_fupdLe` | theorem | 1 (path 1) | E |  | move | goes with `Simulation.lean`: `Extensions/` (P1) |
 | 235 | `le_gupaco_apply` | theorem | 4 (path 4) | C |  | keep· |  |
 | 239 | `wpStep_le_gupaco_apply` | theorem | 1 (path 1) | C |  | keep· |  |
 | 243 | `wpClo_gupaco_apply` | theorem | 2 (path 2) | C |  | keep· |  |
@@ -425,17 +425,17 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 63 | `twp_value` | theorem | 1 (hl 1) | C | D | keep· |  |
 | 66 | `fupd_twp` | theorem | 5 (path 4, sig 1) | C | D | keep· |  |
 | 69 | `twp_atomic` | theorem | 2 (path 2) | C | D | keep· |  |
-| 81 | `elimModal_fupd_twp` | instance | 4 (path 1, hllib 1, examples 1, tests 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 87 | `elimModal_bupd_twp` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
-| 93 | `elimModal_fupd_twp_atomic` | instance | 3 (examples 2, tests 1) | C | D | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 100 | `addModal_fupd_twp` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
+| 81 | `elimModal_fupd_twp` | instance | 4 (path 1, hllib 1, examples 1, tests 1) | C |  | keep | a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1) |
+| 87 | `elimModal_bupd_twp` | instance | 0 | – |  | test | proof-mode instance that nothing selects: a test, or drop (M1) |
+| 93 | `elimModal_fupd_twp_atomic` | instance | 3 (examples 2, tests 1) | C | D | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 100 | `addModal_fupd_twp` | instance | 0 | – |  | test | proof-mode instance that nothing selects: a test, or drop (M1) |
 | 112 | `twp_strong_mono` | theorem | 3 (path 3) | C | D | keep· |  |
 | 137 | `twp_mono` | theorem | 3 (path 2, sig 1) | C |  | keep· |  |
 | 145 | `twp_wand` | theorem | 9 (path 2, sig 5, tests 2) | C | D | keep· |  |
 | 153 | `twp_bind` | theorem | 1 (hl 1) | C | D | keep· |  |
 | 181 | `twp_fupd` | theorem | 2 (path 1, sig 1) | I |  | keep· | no case study or library reaches it |
-| 188 | `elimAcc_twp_atomic` | instance | 2 (hllib 1, tests 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 197 | `elimAcc_twp_nonatomic` | instance | 1 (tests 1) | T |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 188 | `elimAcc_twp_atomic` | instance | 2 (hllib 1, tests 1) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 197 | `elimAcc_twp_nonatomic` | instance | 1 (tests 1) | T |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
 | 215 | `twp_gwp` | theorem | 1 (sig 1) | C | D | keep· |  |
 
 ## `ProgramLogic/WeakestPre/WeakestPre.lean` — 404 lines, 51 declarations
@@ -465,9 +465,9 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 152 | `gwp_mask_mono` | theorem | 6 (path 1, ext 2, tests 2, limits 1) | E |  | keep· | Lib/Extensions only |
 | 160 | `gwp_fupd` | theorem | 2 (path 1, sig 1) | C |  | keep· |  |
 | 167 | `gwp_wand` | theorem | 8 (path 2, sig 1, tests 5) | C |  | keep· |  |
-| 175 | `elimModal_fupd_gwp` | instance | 22 (hllib 4, examples 5, tests 12, limits 1) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 182 | `elimModal_bupd_gwp` | instance | 7 (hllib 4, examples 1, tests 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 188 | `addModal_fupd_gwp` | instance | 0 | – |  | test | proof-mode instance that nothing selects; belongs in `ProofMode/` (M1) |
+| 175 | `elimModal_fupd_gwp` | instance | 22 (hllib 4, examples 5, tests 12, limits 1) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 182 | `elimModal_bupd_gwp` | instance | 7 (hllib 4, examples 1, tests 2) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 188 | `addModal_fupd_gwp` | instance | 0 | – |  | test | proof-mode instance that nothing selects: a test, or drop (M1) |
 | 195 | `gwp_hyp_mono` | theorem | 4 (path 4) | C |  | keep· |  |
 | 199 | `gwp_mono_callSpec` | theorem | 7 (path 2, ext 1, tests 4) | C |  | keep· |  |
 | 204 | `gwp_of_empty` | theorem | 2 (path 1, tests 1) | C |  | keep· |  |
@@ -490,6 +490,6 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 326 | `gwp_bind_guarded` | theorem | 5 (hl 4, tests 1) | C | D | keep· |  |
 | 359 | `pwp_empty_fp` | theorem | 4 (path 4) | C | D | keep· |  |
 | 366 | `gwp_atomic` | theorem | 2 (path 2) | C | D | keep· |  |
-| 374 | `elimModal_fupd_gwp_atomic` | instance | 43 (hllib 11, examples 11, tests 19, limits 2) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 382 | `elimAcc_gwp_atomic` | instance | 7 (hllib 7) | C |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
-| 391 | `elimAcc_gwp_nonatomic` | instance | 1 (tests 1) | T |  | move | proof-mode instance on the critical path: `ProofMode/` (M1) |
+| 374 | `elimModal_fupd_gwp_atomic` | instance | 43 (hllib 11, examples 11, tests 19, limits 2) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 382 | `elimAcc_gwp_atomic` | instance | 7 (hllib 7) | C |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |
+| 391 | `elimAcc_gwp_nonatomic` | instance | 1 (tests 1) | T |  | move | proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1) |

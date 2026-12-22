@@ -87,9 +87,10 @@ nothing is known.
 proved"), the chain is the better class: it is smaller, it yields a consistent knowledge with the
 same three rules, it knows at least as much and sometimes strictly more, and its optimality theorem
 covers more classes. And no rule of the development needs the larger class: in the whole package the
-constructor `Generated.apply` is used in five places — `Generated.known_le_apply` (where
-`y ⊓ V y ≤ V y` would do), `same_generated`, `Generated.comp`, and `knownAmong_generated` — and in
-no rule of the program logic, no test and no limit.
+constructor `Generated.apply` is used in five places, in four declarations —
+`Generated.known_le_apply` (where `y ⊓ V y ≤ V y` would do), `same_generated` (twice),
+`Generated.comp` and `knownAmong_generated` — and in no rule of the program logic, no test and no
+limit.
 
 I did not find a property that `known` has and `knownC` lacks which any client uses. One that it
 does have: `known V ≤ Vⁿ (known V)` for every `n` (what is known is valid at what is valid at what
@@ -213,7 +214,7 @@ the theory document that nothing depends on the ordinals and why the statements 
 
 There are two ways to know something about a program:
 (a) `Claims.known` (`ProgramLogic/Knowledge/Claims.lean`), a flat family of claims — used by tests
-(6 files), limits (2 files) and `Extensions/`;
+(the eight files of `Tests/ProgramLogic/Knowledge/`, E21), limits (2 files) and `Extensions/`;
 (b) `Theory.known` with the `Calls` fragment (`ProgramLogic/Formula/Calls.lean`) — used by the
 interface, the libraries and every example.
 (b) uses of (a) the structure, its validity and the closing lemmas. The rules of (a) are restated
@@ -303,9 +304,9 @@ as the user's abbreviation.
   remove it. Justify or change.
 - **`Fits` has a redundant hypothesis.** `Fits r P` quantifies over `w` with `✓ w`; a predicate
   holds only at valid elements (`Pred.holds_valid`), so the hypothesis follows from `P.holds w`
-  (checked: `checks/Check1.lean`, C1).
+  (checked: `checks/Check1.lean`, check C1).
 - **`Claims.Consistent` and `Claims.TConsistent`** are `Lattice.Consistent` of the validity,
-  unfolded and defined a second time (checked by `Iff.rfl`: C2, C2′). Make them abbreviations.
+  unfolded and defined a second time (checked by `Iff.rfl`: checks C2 and C2′). Make them abbreviations.
 - **`known V = gfp V` for monotone `V`** (`Lattice.known_generated_eq_gfp`) is the theorem that
   says the construction generalizes coinduction. It is in `Extensions/`, has no user and no test,
   and its name does not describe it. It belongs beside `known`, as `known_eq_gfp_of_monotone`.

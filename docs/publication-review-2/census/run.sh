@@ -13,7 +13,9 @@
 #                           the other examples under #guard_msgs are named too;
 #   3. runs Census.lean on it: census.tsv (one row per declaration) and edges.tsv (used, user, module),
 #      and PropExamples.lean again for shared-aux.tsv (what the deduplication still hides);
-#   4. derives path-closure (closure.py), client-closure (clients.py), unreferenced (unused.py, cited.py).
+#   4. adds the uses of `rfl` theorems by `simp`, which leave no reference in a proof term
+#      (RflTheorems.lean, rfl-edges.py: rfl-edges.tsv);
+#   5. derives path-closure (closure.py), client-closure (clients.py), unreferenced (unused.py, cited.py).
 set -euo pipefail
 repo=$(realpath "$1"); scratch=$2; out=$(realpath "$3"); here=$(cd "$(dirname "$0")" && pwd)
 rm -rf "$scratch"; mkdir -p "$scratch/.lake" "$out"
@@ -31,6 +33,8 @@ build
 cd "$scratch/no-step-index"
 CENSUS_OUT="$out" lake env lean "$here/Census.lean"
 CENSUS_OUT="$out" lake env lean "$here/PropExamples.lean"
+CENSUS_OUT="$out" lake env lean "$here/RflTheorems.lean"
+python3 "$here/rfl-edges.py" "$out" "$scratch/no-step-index"
 python3 "$here/closure.py" "$out" | tee "$out/path-closure.txt"
 python3 "$here/clients.py" "$out" | tee "$out/client-closure.txt"
 python3 "$here/unused.py" "$repo" "$out" "$scratch/no-step-index"

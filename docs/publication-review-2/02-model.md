@@ -12,7 +12,7 @@ How the 989 declarations of `Model/` (syntax declarations excluded) are used —
 | `Model/Logic` | 106 | 75 | 2 | 7 | 9 | 3 | 10 |
 | `Model/Order` | 107 | 71 | 9 | 10 | 1 | 4 | 12 |
 | `Model/Tower` | 169 | 101 | 8 | 2 | 1 | 39 | 18 |
-| `Model/Ghost` | 135 | 27 | 21 | 3 | 3 | 46 | 35 |
+| `Model/Ghost` | 135 | 27 | 21 | 3 | 3 | 47 | 34 |
 | `Model/Inv` | 204 | 119 | 12 | 21 | 14 | 27 | 11 |
 | `Model/Knowledge` | 41 | 14 | 0 | 9 | 3 | 8 | 7 |
 | `Model/Combined` | 9 | 1 | 1 | 2 | 0 | 5 | 0 |
@@ -22,20 +22,52 @@ How the 989 declarations of `Model/` (syntax declarations excluded) are used —
 
 ## 2.1 Findings that span files
 
-### M1 (major). Proof-mode instances and a proof-mode class live in theory files
+### M1 (medium). Proof-mode instances and a proof-mode class live in theory files
 
-The package has `ProofMode/` and the README says the proof-mode support of the general layer is
-there. On the critical path there are nevertheless 33 proof-mode declarations in four files —
+The review guide says that "the notation, the tactics and the proof-mode instances of the general
+layer are in `ProofMode/`" (§1, point 3), and the header of `scripts/check-layers.py` says the
+same. On the critical path there are nevertheless 33 proof-mode declarations in four files —
 `Model/Inv/FUpd.lean` (13 instances, the class `MakeFUpd` and its two instances),
 `Model/Logic/Own.lean` (5), `ProgramLogic/WeakestPre/WeakestPre.lean` (6),
-`ProgramLogic/WeakestPre/TotalWeakestPre.lean` (6) — and more in `Model/Order/Lattice.lean`
-(`asEmpValid_le`) and `Model/Ghost/Saved.lean` (the `combineSep…` and `asFractional…` instances).
-Seven of them are selected by nothing in the package: `addModal_fupd`, `elimAcc_fupd`,
-`intoAnd_ownNamed`, `fromSep_ownNamed`, `elimModal_bupd_twp`, `addModal_fupd_twp`,
-`addModal_fupd_gwp`.
+`ProgramLogic/WeakestPre/TotalWeakestPre.lean` (6) — with the lemma `elimAcc_of_wp` that four of
+them share, and more in `Model/Order/Lattice.lean` (`asEmpValid_le`) and `Model/Ghost/Saved.lean`
+(the `combineSep…` and `asFractional…` instances). In `FUpd.lean` they are 146 of 330 lines.
 
-A reader of the theory should not meet `ElimModal`; a reader of the statement base should not count
-it. Move them to `ProofMode/` (one file per theory file), and give each a test or drop it.
+They are of three kinds, by who selects them (an instance that a proof selects is named in its
+proof term, so the census sees it):
+
+| Selected by | Declarations |
+|---|---:|
+| proofs of the critical path | 5 |
+| the layers above the path only: instance, libraries, examples, tests | 21 (three of them by tests only) |
+| nothing | 7 |
+
+- The five are `elimModal_fupd_fupd`, `fromModal_fupd`, `fromPure_fupd`, `fromSep_fupd` and
+  `elimModal_fupd_twp`: 34 statements of the path are proved in the proof mode at an update
+  (`imod`, `iintro !>`), among them `invAt_acc`, `wpPre_bind`, `gwp_mono`, `twp_bind` and
+  `pwp_strong_adequacy`. These cannot be in `ProofMode/`, which imports the path.
+- The seven that nothing selects: `addModal_fupd`, `elimAcc_fupd`, `intoAnd_ownNamed`,
+  `fromSep_ownNamed`, `elimModal_bupd_twp`, `addModal_fupd_twp`, `addModal_fupd_gwp`.
+- `elimModal_fupd_bound`, which the module docstring of `FUpd.lean` lists as a main statement,
+  is selected by one test.
+
+Upstream has the same shape where it has the same need: the instances of its weakest
+preconditions close the files that define them (`ProgramLogic/WeakestPre.lean` ll. 626–713),
+and those of its masked update are stated once, for the interface `BIFUpdate`, in
+`ProofMode/InstancesUpdates.lean`, below every program logic. The package's `fupd β d E₁ E₂`
+takes a bound and a decoder and is no `BIFUpdate`, so the instances are stated again; the
+docstring of `FUpd.lean` says so.
+
+A reader of the theory should not meet `ElimModal` between two laws, and the documents should
+not say that it is elsewhere. **Recommendation:**
+
+1. the 21 that only the layers above select, with `elimAcc_of_wp`: to `ProofMode/`, one file per
+   theory file. No proof of the path changes, since none names them;
+2. the five that proofs of the path select: in a file of their own directly after the laws they
+   are proved from (`Model/Inv/FUpd.lean`, then its instances, then the files that use them), so
+   that the file of the laws has no proof-mode class in it; and the sentence of the review guide
+   and of the script changed to say which instances are on the path and why;
+3. the seven that nothing selects: a test each, or drop.
 
 ### M2 (major). Negative results are on the critical path
 
@@ -75,7 +107,8 @@ supports it: `fupd_mono_bound`, `wsat_union`, `pend_union`, `wsat_mono_on`, `wsa
 world satisfaction over a *set* of cells, which splits along a disjoint union — is used, at the
 level of declarations, to compare bounds, and comparing bounds is used to put a level above a
 theory. Either the interface offers more than one bound (then show it), or this is an extension:
-move `FUpdLe.lean` there, and say in `WSat.lean` what `wsat_union` is for.
+move `FUpdLe.lean` there, with the six rules of `ProgramLogic/` that are stated with `FUpdLe`
+(P1), and say in `WSat.lean` what `wsat_union` is for.
 
 ### M6 (medium). The order library
 
@@ -146,7 +179,7 @@ that need it. `Pos.ofNat_toNat_sub_one` is in the root namespace.
 - `RegF K := Cells K` (`WSat.lean`) is a second name for one type.
 - `IProp I B GF` (the tower's propositions, `Tower/Fits.lean`) and `iProp B GF` (`IProp.lean`,
   at the ordinals) differ by case; `Iris.IProp GF` is upstream's. With `Sig.iProp` there are four
-  spellings of "the type of propositions" (`checks/Check2.lean`, C5).
+  spellings of "the type of propositions" (`checks/Check2.lean`, check C5).
 - The module docstring of `Tower/World.lean` says the base "holds what no stored proposition
   mentions, such as the heap"; stored propositions do mention the heap. It means: what mentions no
   stored proposition.
@@ -193,7 +226,9 @@ Right and minimal. Three unused lemmas. The tower itself needs well-foundedness 
 ### `Model/Tower/World.lean` (326)
 `Carrier` by well-founded recursion, `World`, the maps between ranks. The construction is the
 mathematical core of the first foundation and is clean; it needs nothing of `GF` (chapter 1,
-§1.2). M7, M12. Four unused lemmas.
+§1.2). M7, M12. Three lemmas serve nothing that is used (`glue_core` and `sect_core`;
+`World.ghost_valid_iff`, through `World.ghostIn_valid_iff`); `ofPred_toPred` serves `repr_lift`
+only.
 
 ### `Model/Tower/Fits.lean` (307)
 `Fits r P`, `repr`, `lift`, and closure under every connective. `fits_iff_exists_lift` — a
@@ -245,7 +280,9 @@ file is not worth 420 lines of the critical path.
 definition. `below_top` unused. M5 for `BoundLe`.
 
 ### `Model/Inv/Cells.lean` (171)
-The cell algebra. Small and clean. T10 (the enabled token at every rank). One unused lemma.
+The cell algebra. Small and clean. T10 (the enabled token at every rank). One lemma
+(`Cell.not_valid_fresh_op_fresh`) serves the negative results of `Model/Inv/Limits.lean` only
+(M2), as `pendAt_apply_fresh` of `WSat.lean` does.
 
 ### `Model/Inv/WSat.lean` (381)
 `InvIn`, `tagAt`, `ownE`, `ownD`, `pend`, `wsat S d`. The proof that opening gives the body itself,

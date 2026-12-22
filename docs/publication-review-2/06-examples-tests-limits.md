@@ -39,17 +39,17 @@ The owner's criterion is "minimal examples". What each file shows that nothing e
 | `LockedCallback` | 164 | nesting and self-reference in one resource | optional capstone |
 | `StoredTask` | 174 | `Callback` with a fork; a knot loop | merge into `Callback` / `LandinsKnot` |
 | `SentHandles` | 158 | a handle that is not persistent moved through a library; `sendLock` is `LockClient` again | `sendJoin` optional; `sendLock` to tests |
-| `TwoLocks` | 129 | ll. 26–39: `LockClient` closed at a second lock; the rest repeats `LockClient` | 14 lines into `LockClient`; drop the rest |
+| `TwoLocks` | 129 | ll. 26–39: `LockClient` closed at a second lock; the rest repeats `LockClient` | 14 lines into `LockClient`; `twoLockSig` (ll. 113–117) to `NestedLocks`, which uses it with `LockedCallback`; drop the rest |
 | `CounterClient`, `ParClient`, `RwLockClient`, `ArrayClient` | 439 | clients of ported Iris-Lean libraries: nothing of this logic | tests |
 | `ReadOnlyCell` | 60 | a law of the heap: nothing of this logic | test |
 
 Ten files, about 1,400 lines, show every capability, against 19 files and 2,728 lines; and in the
 order of the table they read as a course. `docs/two-foundations.md` §6 draws the same line: a case
 study is a program at the interface closed from every state, a test is one mechanism on its
-smallest instance. By that definition the five library clients and the fragments `Callback.keep_*`,
-`Twice.tickClient`, `Twice.aboveClient`, the pair of `TaskQueue/Clients`, `TwoLocks.twoLockClient`
-and `SentHandles.sendLock` are tests. The README's convention is that a module has "its one idea";
-`Twice` has four closed programs.
+smallest instance. By that definition the four library clients, `ReadOnlyCell` and the fragments
+`Callback.keep_*`, `Twice.tickClient`, `Twice.aboveClient`, the pair of `TaskQueue/Clients`,
+`TwoLocks.twoLockClient` and `SentHandles.sendLock` are tests. The README's convention is that a
+module has "its one idea"; `Twice` has four closed programs.
 
 Tests and documents depend on the examples (`Tests/Interface/Printing.lean` pins statements of
 four of them; `Tests/Interface/Extended.lean` imports two; the usage guide copies blocks from
@@ -217,7 +217,9 @@ lead with it. Promote it: state it in the theory's own terms (for a validity `V`
 | | 59 | 10,405 | 371 | 266 | 268 | 32 | 22 |
 
 Checks C16 to C20 are in [`checks/Check5.lean`](checks/Check5.lean) and
-[`checks/c18-stored-update.sh`](checks/c18-stored-update.sh).
+[`checks/c18-stored-update.sh`](checks/c18-stored-update.sh), checks C21 to C26 in
+[`checks/Check6.lean`](checks/Check6.lean), check C27 in
+[`checks/c27-world-by-sums.sh`](checks/c27-world-by-sums.sh).
 
 ### What is strong
 
@@ -230,7 +232,16 @@ Checks C16 to C20 are in [`checks/Check5.lean`](checks/Check5.lean) and
 - The three demonstrations of `Tests/Model/Foundations/` (`Storage`, `TwoClaims`,
   `StoredUpdate`) are the smallest instances of the theory's three ideas, each under 210 lines,
   stated over every rank order.
-<!-- STRONG-MORE -->
+- `Tests/ProgramLogic/WeakestPre/HiddenLibrary.lean` is the model of a test below the interface:
+  a client verified against a call specification at any mask and with no handle, a library that
+  keeps a private invariant in its own names, the two linked, and the result closed by adequacy,
+  in 185 lines and with the tactics.
+- Two negative tests are stated inside the logic and would fail if the logic were wrong:
+  `HeapLangBasic.loop_twp_false` (the total weakest precondition of the diverging loop gives
+  `False`, by induction: it fails if `twp` admits coinduction) and the examples of `Nested.lean`
+  (`¬RankIn (max b r) (.rank b)`).
+- The tests below the interface are stated at every base, ghost state, label family, bound and
+  decoder, which is the generality the library claims and the interface cannot show.
 
 ### E3 (major). `Tests/` is four things under one name
 
@@ -331,7 +342,7 @@ not above the rank). None of the messages is shown to a reader, and none is prot
 **(d) Small.** `update_valid_true` (`StoredUpdate.lean` l. 193) is `Lattice.known_elim_true` at
 one instance, under the heading "What cannot be had"; it is the only user of that lemma.
 
-**Recommendation.** (a) Replace the validity by the one of C16 or state what holds
+**Recommendation.** (a) Replace the validity by the one of check C16 or state what holds
 (`Known true n ↔ False`) and say so in both documents. (b) Either make the demonstration consume
 the fitting (store the update natively: `invP N (update r c)` with its rank inferred, which is
 what `fits_known` buys) or remove the section and say that the combination is not needed here.
@@ -368,8 +379,8 @@ without the formula layer, and say it in the README.
   `Ghost/Worlds.lean` as an example outside `Tests/`, the refusals pinned (E13 c), and one level
   of the formula layer at `Nat` or a sentence that the layer is exercised at the ordinals only.
 - If no: the connective instances, the numerals and `BoundLe` move to `Extensions/Model/Tower/`
-  with their tests, and `Model/` keeps what the formula layer needs (this is M1 and M2 from the
-  other side).
+  with their tests, and `Model/` keeps what the formula layer needs (this is A2, seen from the
+  tests).
 
 ### E15 (medium). What the tests of the model do not test
 
@@ -412,7 +423,7 @@ the others. That repetition is by design; one sentence in each docstring would s
 ### E17 (major). The refusals: 19 of 54 messages are pinned, and the first mistake of a user has the worst one
 
 `Tests/HeapLang/ProofModeErrors.lean` says in its docstring "pinned by their messages, one test
-per refusal", and the usage guide says "`Tests/Interface/Codes.lean` pins each message" (l. 271).
+per refusal", and the usage guide says "`Tests/Interface/Codes.lean` pins each message" (l. 272).
 By a search of each message over `Tests/`:
 
 | Source | Errors a user can reach | Pinned by a test |
@@ -437,7 +448,7 @@ Among the others, and among the pinned ones, these are not fit to publish:
      hl_val(#0)
    ```
 
-   in a tactic proof, which is how the rule is used in the package (31 times), and Lean's
+   in a tactic proof, which is how the rule is used in the package (21 of its 26 uses), and Lean's
    "Application type mismatch … `iProp ?_ ?_` … `Sig.Code ?_`" as a term. The remedy
    (`code(l ↦ v)` or `↑(l ↦ v)`) is in a comment of the test. This is the first rule a user
    applies. It is pinned four times as the expected behaviour (`Codes.lean` ll. 1006–1034,
@@ -538,9 +549,246 @@ bound in a code loses its name when the invariant is opened (`code(∃ f : Val, 
 pattern); after `wp_cofix` the context holds `g' : Conf S.Base S.GF Exp Val → S.iProp` and
 `hg : ∀ a, ⊥ a ⊢ g' a`, in the types of the model, which the guide does not mention.
 
+What the volume does not buy: no test runs `wp_if_true`, `wp_if_false` or a unary operation (no
+program of the package has one), `wp_unop`, `wp_binop` and `wp_case` run only inside `wp_op` and
+`wp_match`, the allocation of an array at the total weakest precondition is never run (it works:
+checked), and the tests of the interface apply 4 of the 15 rules of known claims (the reader's
+count).
+
 **Recommendation.** Keep four statement pins, six abbreviation pins, and five traces on local
 examples of ten lines with named binders (after `wp_start`, after `iinv`, after `wp_cofix`, after
 `wp_apply` of a triple, after `Sig.known_intro_pure_step`). The two directories go from 4,446 to
 about 3,000 lines and, with one test per message (E17), cover more.
 
-<!-- TESTS-PROGRAMLOGIC -->
+### E20 (major). Five tests of the program logic do not need the rule they are the test of
+
+`Tests/ProgramLogic/` has no `#guard_msgs` and 36 `example`s; its 146 named theorems are small
+developments. For the rules of the five rows below, all but the last among the README's main
+theorems, the test is the only application in the package or the example the documents give, and
+it applies the rule where a plainer rule does.
+
+| Rule | Its one application | What the application shows | Check |
+|---|---|---|---|
+| `Theory.withdraw`, `Theory.deposit` (replacement with bridges) | `Formula/Decorator.lean` ll. 90–106, `withdraw_wp` and `deposit_wp`, each under a hypothesis called a bridge | the bridge of `withdraw_wp` is false: at `f := λ _, !#l` it is what `Limits/ProgramLogic/PlainNotKnownTask.not_known_of_plain` refutes, so the theorem applies to nothing. The bridge of `deposit_wp` at `f` holds exactly when the output claim is known from nothing, and then the conclusion holds of anything | C21 |
+| `CallSpec.pwp_close_union` (two specifications closed together, the second against the first) | `Knowledge/Mutual.lean` ll. 100–118, `parity_close` | neither part takes its step against the other (both steps are steps against `∅`, weakened), so `CallSpec.pwp_close` at the union proves the statement | C22 |
+| `Claims.valid_of_fupdLe` (a first step imported from another bound, decoder, mask and specification) | `Mutual.even_valid`, `odd_valid`, which `docs/two-foundations.md` gives as the example of the rule | applied at the same bound, decoder, mask and postcondition, with `J₀ := ∅`: the statement is the monotonicity of a step in its call specification | C22 |
+| `CallSpec.pwp_link` (linking with a hidden library) | `WeakestPre/HiddenLibrary.lean` l. 173 | a good test (above), in the simplest case: the residual specification is `∅`, so the side condition that distinguishes linking from closing (`CallSpec.Frames`) is `Frames.empty`. `Frames.union`, `Frames.family`, `Frames.sep_spec` and the main theorem `gwp_mono_callSpec_persistent` have no user | census |
+| `gwp_bind_guarded` (a return to the head of a loop under the hypothesis of coinduction) | `WeakestPre/BackEdge.lean`, "a test of `gwp_bind_guarded`" | the hypothesis asks that `e₀`, not a value, returns only values `v` with `ctx (ofVal v) = ctx e₀`; at an injective context (every evaluation context of HeapLang) there is no such value, the program never returns, and the plain bind proves the statement. The docstring concedes "no `e₀` here returns". The rule is exercised, with programs that return, by the four tactic lemmas that apply it | C26 |
+
+Around these:
+- **No bridge is proved in the package.** The other applications of replacement are at polarities
+  that need none (`Formula/CellList.lean` ll. 50, 54; `Knowledge/Replacement.lean` ll. 28, 41),
+  where the conclusion is monotonicity with `known_plain`, or under an assumed bridge
+  (`Knowledge/Replacement.lean` l. 32). The library's supplier of bridges,
+  `Claims.plain_known_of_fupdLe` (a main theorem), has no user. It does supply one: at the family
+  of `Knowledge/Ambient.lean`, whose decoder and conditions do not read the knowledge, a wand
+  between two claims is deposited with nothing assumed (check C24). `Moves.comp` (a main theorem)
+  is applied nowhere.
+- **`CallSpec.pwp_close_family`** has no application at all; its row in the document's table has
+  no example.
+- **Two statements are conditional on a world that no file provides.** `HeapLangBasic.par_pwp`
+  (ll. 149–152) takes the interpretation `D`, the labels `c` and the meaning of the labels `hc`
+  as hypotheses and has no instance; `Tests/Interface/Par.lean` proves the same program closed.
+  `HeapLangBasic.load_safe` concludes `Adequate (load l) σ …`, a statement about executions,
+  under a ghost state and a decoder that the caller must supply.
+
+**Why it matters.** With E13 (the model) this makes eight tests whose statement is weaker than
+its title. For a reviewer of the theory the consequence is sharper than for the tests: replacement
+with bridges, staged closing and linking against a residual specification are presented as
+results (the README's list; the tables of positions and of linking in `docs/two-foundations.md`)
+and have no instance in which the hypothesis that makes them results does work.
+
+**Recommendation.** For each rule: an instance that needs it, or the rule leaves the list of
+main theorems (and, for the rules of `Extensions/`, X5 decides whether it stays in the package).
+Concretely: a deposit with a proved
+bridge (check C24) in place of the assumed ones; `odd` as a wrapper that calls `even` for
+`pwp_close_union`; a second library linked after the first for `Frames`; delete `BackEdge.lean`
+or replace it by a loop whose body returns; state `par_pwp` with `invP` and close it, or keep the
+interface's test.
+
+### E21 (major). The tests below the interface are the last users of a layer, and repeat the case studies
+
+**The claims layer.** `ProgramLogic/Knowledge/` is on the critical path. Its second half (what is
+known for a family of claims: `Claims.Generated`, `known`, `known_intro`, `known_cofix`,
+`known_cofix_map`, `known_consequence`, `known_le_known`, `tknown…`, all of `Positions.lean`,
+`AtRank.fits_known`) is used by the eight files of `Tests/ProgramLogic/Knowledge/`, by two files
+of `Limits/` and by one extension. Nothing in `HeapLang/`, `Lib/`, `ProofMode/`, `Examples/` or
+`Tests/Interface/` uses it: the formula layer takes from `Claims` the validity, the licence and
+the closing lemmas, and states what is known again (T6). The one statement that connects the two
+routes, `Formula.callsView_known` (`ProgramLogic/Formula/CallsAlone.lean` l. 69: "a library
+written over a family of claims runs on the calls alone"), has no user and no test. Within the
+half, 14 statements are used by nothing, tests included: `known_of_fupdLe`,
+`plain_known_of_fupdLe`, `negative_elim`, `mixed_intro`, `mixed_elim`, `known_gwp_fupdLe`,
+`pwp_of_claim`, `valid_of_wpPre`, `tknown_cofix`, `tvalid_elim`, `withdraw_persistent`,
+`deposit_persistent`, `Generated.positive`, `Generated.negative`.
+
+Total correctness is tested at one layer each: the total claims of a family (`Claims.tknown`,
+`tknown_intro`, `tknown_total`) by `Knowledge/KnotFactorial.lean` alone, and the total calls of
+the formula layer (`ProgramLogic/Formula/TotalCalls.lean`) by no test below the interface; they
+are reached through `Sig.known_twp…` by one library and one case study
+(`HeapLang/Lib/LandinsKnot.lean`, `Examples/EvenOdd.lean`), and `Tests/Interface/Total.lean`
+names no total claim (T4; H20 for what the library's use is worth).
+
+So the question these eight files put is about the theory: is `Claims.known` published? If it
+is (the documents present it as the general statement, `docs/consistent-knowledge.md` §2), it
+wants one test in which a result proved for a family of claims arrives at a formula world through
+`callsView_known`, and its tests closed (below). If the formula layer is the route, the half and
+its tests go together and `ProgramLogic/Knowledge/` shrinks to what `Calls.lean` uses.
+
+**The same stories at two or three layers.** No file says which other file tells its story.
+
+| Story | Below the interface | At the interface |
+|---|---|---|
+| the callback that stores itself (`exchange`, `skip`, `demo`) | `Knowledge/Callback.lean`; `Formula/Client.lean` | `Examples/Callback.lean` |
+| a task stored in the cell it opens | `Knowledge/StoredTask.lean` | `Examples/StoredTask.lean` |
+| factorial by Landin's knot | `Knowledge/KnotFactorial.lean` | `HeapLang/Lib/LandinsKnot.lean`, `Examples/LandinsKnot.lean` |
+| a library against an operation, closed | `Knowledge/Ambient.lean`; `Formula/Ambient.lean` | `Tests/Interface/Linking.lean` (a copy, E18) |
+| `par`, `countdown`, `load`, the diverging loop | `WeakestPre/HeapLangBasic.lean` | `Tests/Interface/Par.lean`, `Total.lean`, `Adequacy.lean`; `HeapLang/Lib/Diverge.lean` |
+
+What only the lower versions have is real and should be what they are kept for: a label family
+that is not a formula's, with no native label (`StoredTask`); the two routes of storage on one
+body with the ghost state allocated (`Callback.both_routes`, `save_both`: the only application of
+`storable_and_fits_known`, which is the pair of its two hypotheses at what is known, chapter 2;
+`CallbackDecoder.lean` is the only application of `same_known_of_fitsAll`, T2);
+the laws of the heap applied without the tactics; a statement at every theory with the calls,
+instantiated at three worlds (`Client`, `Link`, `MixedLink`).
+
+**Half of the files about programs stop before a closed statement.** Twelve statements in ten
+files end in `Adequate` or in termination. Ten files that are about programs have none:
+`Formula/Positions`, `Decorator`, `CellList`, `PrivateReader`, `Knowledge/StoredTask` (both
+theorems assume the handle of the cell, and the file never allocates it), `Callback` (declares
+`demo` at l. 32 and never verifies it), `Mutual` (closes two specifications for an arbitrary
+program and gives none), `Ambient`, `Linking` (assumes the claims it starts from),
+`WeakestPre/BackEdge`. `KnotFactorial.main_total` proves `#120` and concludes termination only.
+The package's own definition of a test is "one mechanism of a layer on its smallest instance";
+an entailment between hypotheses has no instance.
+
+**Recommendation.** Decide the claims layer (with T6 and X5). Keep below the interface what the
+interface cannot say, one file per mechanism, each ending in a closed statement and each naming
+its case study; drop the lower copy where it adds nothing (`HeapLangBasic` sections 4 and 6,
+`Formula/Client.demo_closed`, `Tests/Interface/Linking.lean`).
+
+### E22 (medium). The worlds of the formula tests are assembled by hand, and library content sits in them
+
+- **Three worlds by hand.** `Formula/World.lean` (ll. 27–122), `MixedWorld.lean` (ll. 24–91) and
+  `Link.lean` (ll. 63–138) each write a slot type, the fragments by cases, the memberships as
+  `⟨slot, rfl⟩`, the algebras by cases and the installations as `⟨rfl⟩`. `docs/two-foundations.md`
+  (ll. 1219–1223) says of exactly these lines that a world of sums "writes none of these lines",
+  and the interface (`stdNodes`, `stdAlgebras`) and `Tests/Model/Formula/Sums.lean` do it so. No
+  file of `Tests/ProgramLogic/` uses `⊕ₛ`. Checked (C27): `World.lean` by the sums elaborates with
+  `Handles level` found by instance search and its three examples unchanged; in a copy of the
+  package the seven tests and three limits that use it build unchanged, and only `MixedWorld`,
+  which takes its `Bool` slots, wants the same rewrite. `MixedWorld` may stay as the one case by
+  hand that the document quotes; `Link.lean`'s point (a third party's fragment is one more
+  summand) is made by a sum.
+- **A fitting lemma of the library is an instance in a test.** A theory of the calls against a
+  call specification `J` asks `J.PreservesFits`. The library has the instances for `∅` and `∪`
+  (`ProgramLogic/WeakestPre/Fits.lean` ll. 51–57) and none for `CallSpec.triples`, with which
+  every specification of the package is written; `Formula/Ambient.lean` ll. 32–34 proves it for
+  one specification. Every other theory of the package, the interface's included, is against
+  `∅`: with the library alone a user cannot instantiate "a theory against an ambient
+  specification" at any other. The general statement is three lines (check C25).
+- **A test declares into the library's namespace.** `Formula/Link.lean` ll. 45–59 declares
+  `Formula.Code.and` and `Formula.Code.read_and` "as the pattern of a third party's fragment"
+  (an exception listed in the README): importing the test changes what `Code.and` means.
+  `Tests/Model/Formula/Sums.lean` shows the pattern in its own namespace (`guard`).
+- **Tests of the model under `Tests/ProgramLogic/`**: `Formula/NativeLeaves.lean` (no program;
+  readings of a level), `Knowledge/CallbackDecoder.lean`, `HeapLangBasic.stored_update_run`
+  (omits the language; the only test of `invAt_alloc_dep` and `invAt_of_tagAt`).
+- **The style of before the tactics.** 36 applications of a law of the heap by `iapply` in 11
+  files (`wp_bind; iapply gwp_load $$ Hl; iintro Hl`) and no `wp_apply`, while `HiddenLibrary.lean`
+  shows that `wp_alloc`, `wp_load`, `wp_store` and `iinv` work at `pwp β (dec D) J ⊥ E`. In
+  `HeapLangBasic.lean` the raw laws are the subject; elsewhere they are noise.
+
+**Recommendation.** One fixture with the HeapLang world of the calls built by sums and the level
+above it (with E3); `CallSpec.PreservesFits` for `triples` and `family` in the library; `and` in
+the test's namespace; the three model tests to `Tests/Model/`; the tactics where the law is not
+the subject.
+
+### E23 (minor). Names and citations in the tests of the program logic
+
+- "Link" names four things: instantiating a client proved at an abstract level (`Formula/Link`,
+  `MixedLink`), a lower family known in the family above (`Knowledge/Linking`, by
+  `Claims.known_le_known`), `CallSpec.pwp_link` (`WeakestPre/HiddenLibrary`), and
+  `CallSpec.pwp_close` at a signature (`Tests/Interface/Linking`). The README uses the word for
+  `pwp_link` only.
+- `Formula/Client.exchange_safe` and `Link.exchange_safe` are the safety of `demo`; "counter" is
+  three different programs in `WeakestPre/`; `Formula/World.lean` says "formula tier", the only
+  use of the word; `Nested.lean` says "predicativity limit", likewise.
+- `Formula/Positions.lean` has two named theorems with one statement (`wrapper_run_plain`,
+  `wrapper_run_known`, ll. 68–75), kept by two entries of `scripts/naming-allow.txt`; neither name
+  is used. Two `example`s under one comment need no exception.
+- `docs/two-foundations.md` cites tests for what they do not show: `Mutual.even_valid` for
+  `Claims.valid_of_fupdLe` and `Mutual.parity_close` for the staged closing (E20);
+  `Examples.EvenOdd.parity_known` and `Examples.Reentrant.step_known` under
+  `Claims.known_cofix_map`, which they do not apply (they apply the interface's rule, a copy at
+  the formula layer).
+
+## 6.4 `Tests/` file by file
+
+Every file with its role and a verdict. The declarations are in
+[`declarations/tests.md`](declarations/tests.md); five files hold `example`s only and have no row
+there (`Model/Inv/Namespaces`, `ProgramLogic/Formula/MixedLink`, `ProgramLogic/Knowledge/Replacement`,
+`Interface/Printing`, `HeapLang/ProofModeErrors`).
+
+| File (under `Tests/`) | Lines | What it is | Verdict |
+|---|---:|---|---|
+| `Model/Ranks/Naturals` | 34 | library content: `instance : Rank Nat` and two numerals; no test | move to the library (E3, E14) |
+| `Model/Ranks/Omega` | 33 | two lemmas at `ω` that three tests use; no test | move: the general lemma into `Model/Tower/HasRank.lean` (E3) |
+| `Model/Ranks/RankInference` | 364 | the regression table of rank inference at `Nat`, the ordinals and an abstract order; 14 negative tests | keep; pin the refusals by message (E13c); the negative theorem to `Limits/` (E3) |
+| `Model/Inv/Tower` | 175 | invariants allocated, nested and opened through the lemmas, across `ω` | keep; the title says "in the proof mode" and no `iinv` is used (E15) |
+| `Model/Inv/Namespaces` | 60 | namespaces and `solve_ndisj` at the model | keep |
+| `Model/Ghost/OneShot` | 90 | a resource algebra with nine facts; imported by two tests and a limit | move to `Lib/` (E3) |
+| `Model/Ghost/BaseNames` | 96 | ghost names in the base; a second token library | keep the test; merge the token into `Lib/Token` (E3) |
+| `Model/Ghost/Worlds` | 194 | four closed worlds at `Nat`, each run to soundness | keep (the evidence that the model does not need the ordinals) |
+| `Model/Ghost/Saved` | 173 | saved propositions at `Nat`; the development `AuthPtr` | decide with M3 |
+| `Model/Ghost/Libraries` | 169 | the five libraries of `Lib/` in one base, under invariants | keep; it tests `Lib/`, not the model (X4) |
+| `Model/Foundations/Storage` | 110 | worked case: stratification alone | move to the examples of the model (E3) |
+| `Model/Foundations/TwoClaims` | 37 | worked case: knowledge alone | move (E3) |
+| `Model/Foundations/StoredUpdate` | 210 | worked case: the two together | move; decide the fitting section, which nothing uses (E13b, T2, check C18) |
+| `Model/Knowledge/Strata` | 44 | the one test of knowledge in strata | repair: the tested stratum is empty (E13a, check C16) |
+| `Model/Formula/TruthLibrary` | 67 | the template of a third party's library of claims; no `example` | move to the examples of the model (E3) |
+| `Model/Formula/SmallWorlds` | 181 | instance search, injections, a toy theory, quantifiers over data | keep |
+| `Model/Formula/Sums` | 248 | the test of sums; three one-fragment libraries that `Tests/Interface/Extended.lean` imports | keep; the libraries to a fixture (E3) |
+| `Model/Formula/UpdateWorld` | 121 | the smallest world with stored updates; imported by a limit | keep the tests; the world to a fixture (E3) |
+| `Model/Formula/ThirdParty` | 127 | two libraries of claims in one theory; `storedUpdate_seq` | keep; the lemma to the library (E3) |
+| `ProgramLogic/Formula/World` | 140 | fixture: the world of seven tests and three limits, assembled by hand | move to a fixture; build by sums (E3, E22, check C27) |
+| `ProgramLogic/Formula/NativeLeaves` | 166 | readings of a level; no program | move to `Tests/Model/Formula/` (E22) |
+| `ProgramLogic/Formula/Client` | 135 | `Examples/Callback.lean` at every theory with the calls; closed | decide: keep for what it adds and say so (E21) |
+| `ProgramLogic/Formula/Link` | 196 | the client at a second world; declares `Formula.Code.and` | keep; the world by a sum, `and` in its own namespace (E22) |
+| `ProgramLogic/Formula/MixedWorld` | 124 | fixture: a world with calls and stored updates, by hand | keep as the one world by hand that the document quotes (E22) |
+| `ProgramLogic/Formula/MixedLink` | 35 | the client at the mixed world: two `example`s | merge into `Link.lean` |
+| `ProgramLogic/Formula/Integration` | 137 | the only program proof that runs a stored update; closed; two limits | keep; the two limits to `Limits/` (E12) |
+| `ProgramLogic/Formula/CellList` | 59 | replacement at a positive polarity over a list of cells | keep; it is monotonicity, say so (E20) |
+| `ProgramLogic/Formula/Positions` | 105 | the table of positions on a wrapper; not closed | keep; close it; one statement has two names (E21, E23) |
+| `ProgramLogic/Formula/Decorator` | 189 | replacement with bridges on a decorator | drop the two bridged theorems (E20, check C21); keep the program part |
+| `ProgramLogic/Formula/PrivateReader` | 78 | fixture of `ImportReader`: a reader with a private invariant, in a world that is not a formula's | keep |
+| `ProgramLogic/Formula/ImportReader` | 140 | import into the level above; closed; the level above is a fixture of `Formula/Ambient` | keep (the convincing test of `import_plain`) |
+| `ProgramLogic/Formula/Ambient` | 168 | a theory against an ambient specification; `import_known`; closed twice | keep; the fitting instance to the library (E22, check C25) |
+| `ProgramLogic/Knowledge/StoredTask` | 145 | a task stored in the cell it opens, at the claims layer; never allocated | decide with the claims layer (E21) |
+| `ProgramLogic/Knowledge/KnotFactorial` | 191 | total claims of a family: the only test of `Claims.tknown` | decide with the claims layer; the closing drops the result (E21) |
+| `ProgramLogic/Knowledge/Callback` | 185 | the two routes of storage; the callback at the claims layer, not closed | keep the two routes; decide the rest (E21) |
+| `ProgramLogic/Knowledge/CallbackDecoder` | 64 | two decoders that know the same; no program | move to `Tests/Model/` (E22) |
+| `ProgramLogic/Knowledge/Mutual` | 187 | two parts that call each other, as operations and as claims; no client | restate: both rules are applied where they are not needed (E20, check C22) |
+| `ProgramLogic/Knowledge/Ambient` | 139 | a library against an operation, closed against the calls; fixture of three files | keep (the original of `Tests/Interface/Linking.lean`) |
+| `ProgramLogic/Knowledge/Linking` | 101 | a lower family known above; a consequence; from assumed claims | decide with the claims layer; start the chain (E21) |
+| `ProgramLogic/Knowledge/Replacement` | 50 | three `example`s of the position rules as cases of replacement | keep; a bridge is assumed (E20, check C24) |
+| `ProgramLogic/WeakestPre/HeapLangBasic` | 247 | the laws without the tactics, coinduction, "no `twp` of a loop"; three programs redone at the interface | keep sections 1 to 3; merge the rest (E20, E21) |
+| `ProgramLogic/WeakestPre/BackEdge` | 49 | "a test of `gwp_bind_guarded`" with no instance | drop (E20, check C26) |
+| `ProgramLogic/WeakestPre/HiddenLibrary` | 185 | linking with a hidden library; closed | keep (the model of a test); add a second library (E20) |
+| `ProgramLogic/WeakestPre/Nested` | 97 | the rank of a weakest precondition stored in an invariant; negative examples | keep |
+| `ProgramLogic/WeakestPre/OrdinalHeap` | 114 | an invariant of rank `ω` on a program; closed | keep; say that the marks are artificial |
+| `Interface/Adequacy` | 95 | four of the six adequacy statements | keep; the helpers beside the statements (E18) |
+| `Interface/ClaimFamily` | 67 | a family of triple claims known together: the only use of its rule | keep (E5a for why the bodies are written twice) |
+| `Interface/Codes` | 1086 | the forms of `code(…)`, their meanings, the refusals | keep; 48 pins of one mechanism to 6; one test per message (E17, E19) |
+| `Interface/Extended` | 195 | three extended signatures: the only values of `extAsks`, `rank`; a closing missing | decide (E18, check C20) |
+| `Interface/Iterate` | 66 | a triple of the argument applied under the hypotheses of coinduction | keep |
+| `Interface/Linking` | 82 | `Tests/ProgramLogic/Knowledge/Ambient.lean` at the base of a signature | drop, or an example once the interface has the words (E18) |
+| `Interface/Lock` | 46 | two derived rules of `Lock` with no user; no test | decide: into `HeapLang/Lib/Lock.lean` or remove |
+| `Interface/Par` | 79 | a cell shared with a forked thread through an invariant | keep |
+| `Interface/Printing` | 1407 | how forms, statements and goals print | keep; 38 statement pins to 4, three copied proofs to five small traces (E19) |
+| `Interface/Saved` | 102 | saved propositions and stored updates at a signature: the only users of their rules | decide with M3 (E18) |
+| `Interface/Total` | 54 | a total triple by induction | move to `Examples/` (E18) |
+| `Interface/Var` | 131 | a ghost constructor of the user, in the words of the model | decide; the library part to `Lib/` or `Examples/` (E18) |
+| `HeapLang/ProofMode` | 854 | the tactics at `gwp`, `pwp` and `twp` on small programs | keep; add the tactics that no test runs (E19) |
+| `HeapLang/ProofModeErrors` | 182 | refusals of the tactics, pinned | keep; one test per message (E17) |

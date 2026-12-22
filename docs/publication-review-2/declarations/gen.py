@@ -19,7 +19,7 @@ Columns
 import csv, collections, pathlib, re, sys
 ROOT = pathlib.Path(sys.argv[1]).resolve(); CEN = pathlib.Path(sys.argv[2]).resolve(); OUT = pathlib.Path(sys.argv[3]).resolve()
 sys.path.insert(0, str(OUT))
-from rules import RULES, AREAS, FILE_NOTES
+from rules import RULES, AREAS, FILE_NOTES, DROP_WITH_USER
 
 rows = list(csv.DictReader(open(CEN / 'census.tsv'), delimiter='\t'))
 EX = re.compile(r'(^|\.)ex_[A-Za-z0-9]+_L\d+$')
@@ -116,8 +116,62 @@ for r in rows:
     rc = reach(r['name']); ci = cited(r['name'])
     v, note, dflt = verdict(r, rc, ci)
     table.append(dict(module=r['module'].removeprefix('NoStepIndex.'), line=int(r['line'] or 0), name=pretty(r['name']), kind=r['kind'],
-                      users=users_str(r), nusers=int(r['users']), reach=rc, cited=ci, verdict=v, note=note, default=dflt, part=part(r['module'])))
+                      users=users_str(r), nusers=int(r['users']), reach=rc, cited=ci, verdict=v, note=note, default=dflt, part=part(r['module']),
+                      raw=r['name']))
 table.sort(key=lambda t: (t['module'], t['line']))
+
+# A dropped declaration has no user that stays: every declaration that mentions it is dropped too, or is an `example`
+# (which has no row), or rules.py says in DROP_WITH_USER what its user does instead.  The note of the row says which.
+used_by = collections.defaultdict(set)
+for user, used in uses.items():
+    for u in used:
+        if u != user: used_by[u].add(user)
+row_of = {t['raw']: t for t in table}
+def names(ns):
+    ns = sorted(pretty(n) for n in ns)
+    return ', '.join(f'`{n}`' for n in ns[:3]) + (f' and {len(ns) - 3} more' if len(ns) > 3 else '')
+inconsistent = []
+for t in table:
+    if t['verdict'] != 'drop': continue
+    us = used_by.get(t['raw'], set())
+    named = {u for u in us if u in row_of}; examples = {u for u in us if EX.search(u)}
+    stay = {u for u in named if row_of[u]['verdict'] != 'drop'}
+    if t['name'] in DROP_WITH_USER:
+        t['note'] += '; ' + DROP_WITH_USER[t['name']]
+        continue
+    if stay:
+        inconsistent.append(f"{t['module']}: {t['name']} is dropped and used by " + names(stay))
+        continue
+    more = ''
+    if named: more = 'used only by ' + names(named) + ', dropped too'
+    if examples:
+        files = ', '.join(sorted({'`' + allmod[e].removeprefix('NoStepIndex.').replace('.', '/') + '.lean`' for e in examples}))
+        more += (', and by ' if named else 'used only by ') + f"{len(examples)} `example`{'s' if len(examples) > 1 else ''} of {files}"
+    if more:
+        t['note'] = more if t['note'] == 'no user' else t['note'] + '; ' + more
+unused_exceptions = sorted(set(DROP_WITH_USER) - {t['name'] for t in table if t['verdict'] == 'drop'})
+
+# A declaration that moves up has no user that stays below: when the note of a `move` (or `merge`) row names a
+# directory of the package, every declaration that mentions the row is, after its own move, in a layer that may
+# import that directory.  The layers are those of the package's scripts/check-layers.py, coarsened to one number.
+LAYER = [('Prelude', 0), ('Model', 1), ('IProp', 1), ('ProgramLogic', 2), ('ProofMode', 3), ('Extensions', 3), ('Lib', 3),
+         ('HeapLang/Sig', 5), ('HeapLang/Lib', 6), ('HeapLang', 4), ('Examples', 7), ('Tests', 8), ('Limits', 8)]
+def layer(path):
+    return next(k for pre, k in LAYER if path == pre or path.startswith(pre + '/'))
+DEST = re.compile(r'`((?:' + '|'.join(pre for pre, _ in LAYER) + r')/[^`]*)`')
+def place(t):
+    """Where the declaration is after the review's verdict: the last directory its note names, for a move or a merge."""
+    m = DEST.findall(t['note']) if t['verdict'] in ('move', 'merge') else []
+    return m[-1] if m else t['module'].replace('.', '/')
+for t in table:
+    if t['verdict'] != 'move' or not DEST.search(t['note']): continue
+    below = {u for u in used_by.get(t['raw'], ()) if u in row_of and row_of[u]['verdict'] != 'drop'
+             and layer(place(row_of[u])) < layer(place(t))}
+    if below:
+        inconsistent.append(f"{t['module']}: {t['name']} moves to {place(t)} and is used below it by " + names(below))
+if inconsistent or unused_exceptions:
+    print('\n'.join(inconsistent + [f'DROP_WITH_USER names {n}, which is not a dropped declaration' for n in unused_exceptions]))
+    sys.exit('the verdicts are not consistent: fix rules.py')
 with open(OUT / 'declarations.tsv', 'w') as f:
     w = csv.writer(f, delimiter='\t', lineterminator='\n')
     w.writerow(['module', 'line', 'declaration', 'kind', 'users', 'reach', 'cited', 'verdict', 'by_default', 'note'])

@@ -1372,4 +1372,925 @@ the signatures, the base and the ghost state. The docstring is accurate. Two rol
 with proofs of two and three lines: this is the clearest statement in the package of what a
 library of claims is.
 
-<!-- NOTES-CONTINUE -->
+---
+
+## 16. `Tests/Model/Formula/SmallWorlds.lean` (181 lines)
+
+**Purpose.** Four groups of small tests of `Model/Formula/` with no program, as the docstring
+says: (1) instance search and universe unification at signatures with no slot and one slot
+(l. 24-48); (2) the injections of a fragment installed at two slots (l. 50-82); (3) a toy theory,
+general in the rank order, with the library `truth` of `TruthLibrary.lean` beside claims of pure
+facts (l. 84-161); (4) quantifiers over data in `Type` at a level of any universe (l. 163-176).
+No document cites the file. Its 21 `example`s are all `rfl`, `inferInstance` or a one-line term.
+
+**Inventory.**
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 27 | abbrev | `noSlots` | the signature with no slot | remove | it is `Signature.none` (`Model/Formula/Sum.lean:45`), in scope here through `Binders`; a third copy is `ThirdParty.lean:67` |
+| 29, 31-32 | example | `NativeLabel (Form S noSlots)`, `InvIn (Over (Form S noSlots) RegF) (Form S noSlots)` | found by search at every signature universe | keep | pins `Form.nativeLabel` and that the formulas are a family of labels for `Over` |
+| 35-36 | abbrev | `bigFrag` | a fragment in `Type 1` whose operation holds a `Bound Ordinal.{0}` | keep | shows that operations may hold data of the tower |
+| 39 | abbrev | `bigAsks` | one slot with `bigFrag` | specialize | it is `Signature.single bigFrag` |
+| 42 | abbrev | `BigGF` | the invariants over these formulas | keep | |
+| 44, 46 | example | the same two instances at concrete universes | keep | a universe check; repeats l. 29-32 at an instance |
+| 48 | example | `Level noSlots bigAsks Unit BigGF 0 := Level.ground nofun` | a level exists with no algebra | keep | inhabits `Level` at a concrete world |
+| 55, 58, 61 | abbrev | `flag`, `twice`, `flagAt b` | one fragment at two slots, the installation passed by hand | keep | `flag` is defined again at `Sums.lean:237` |
+| 65-66, 68-70 | example | `Claim.inject a = ⟨b, a⟩`, `Form.put ⟨⟩ kids = .node b ⟨⟩ kids`, by `rfl` | keep | pins that the transport in `inject`/`put` computes at an installation `⟨b, rfl⟩`: what every dispatch law by `rfl` rests on |
+| 72-75 | example | equal injections have equal children | remove or keep | `Claim.inject_injective` under a `congrArg`: restates the lemma |
+| 78-80 | example | two installations of one fragment give distinct claims | keep | the only use of `Claim.inject_ne` (`Model/Formula/Syntax.lean:103`) in the package |
+| 90 | abbrev | `factFrag` | `⟨ULift Prop, fun _ _ => PEmpty⟩` | merge | the library `facts` of `Sums.lean:32-45` again; see finding 2 |
+| 93-97, 100 | inductive, abbrev | `ToySlot`, `toyAsks` | two slots by hand | keep | one by-hand table is worth having; `ThirdParty.lean` is a second |
+| 102, 104 | instance | (anonymous) `FragmentIn truth toyAsks`, `FragmentIn factFrag toyAsks` | | keep | |
+| 111-112 | def | `factValidity` | a fact is valid when it holds | merge | `Sums.factsValidity` |
+| 115-118 | def | `toyTheory` | the table of validities | keep | |
+| 120, 122, 124-127 | instance | (anonymous) `Truth`, `ValidityIn`, `PreservesFits` | | keep | |
+| 130 | abbrev | `factCode φ` | `Code.ask ⟨φ⟩ nofun` | merge | `Sums.factCode`; these two are the only uses of `Code.ask` in the package |
+| 135-137, 139-141 | example | the dispatch laws by `rfl` | keep | pins `Theory.valid` at an injected claim |
+| 144-145 | example | a true fact is known from nothing | keep | pins `Theory.known_inject_intro` |
+| 148-149 | example | a known claim that the claim of a fact is true gives the fact | keep | nesting across two libraries: `truth_elim` then `known_inject_elim` |
+| 151, 154 | example | `Stratified (L.interp (toyTheory L).known)`, `DecBelow (L.dec …) (Rank.succ r)` | keep | pins the instance `Theory.interp_known_stratified` at every rank order |
+| 159-161 | example | l. 151 at `Ordinal.{0}` | keep | universe check |
+| 171-174 | example | `(forallData fun n => existsData fun m => pure (n < m)).pred G = iprop(∀ n, ∃ m, ⌜n < m⌝)` by `rfl` | keep, document | pins that `Code.existsData`/`forallData` elaborate at `Level.{u+1,u}` with data in `Type`; see finding 4 |
+
+**Findings.**
+
+1. **minor (no formula world at a rank order other than the ordinals; a sentence of the
+   document about such a world has no test).** Every concrete level of
+   `Tests/Model/Formula/` is at `(0 : Ordinal.{0})` (12 occurrences; none of the five files
+   imports `Tests/Model/Ranks/Naturals.lean`, whose importers are `Inv/Tower`, `Ghost/Worlds`,
+   `Ranks/RankInference`). The general sections (here l. 106-154, `TruthLibrary`, `Sums`
+   l. 50-108) are stated over `[Rank I]` and instantiated only at the ordinals.
+   `docs/two-foundations.md:1333-1335` says: "The type codes put a type of data one universe
+   below the carrier, so a world at the ranks `Nat` (`Tests/Model/Ranks/Naturals.lean`), a tower
+   in `Type`, gives its own type codes to `Connectives`". The constraint is real
+   (`Model/Formula/Binders.lean:64`: `{I : Type (max d e + 1)}`, so `Ty`, `Code.existsData`,
+   `Code.forallData`, `HasCode.exists` do not apply at `I := Nat`), but no file gives "its own
+   type codes" at `Nat`, and no level at `Nat` exists. Recommendation: one example here, a level
+   at `(0 : Nat)` with `connectives El` for a two-line `El` and one quantified code; or reword
+   the sentence so that it does not point to a test. See C1.
+2. **minor (the library of pure facts is written twice, and this copy breaks the convention
+   that the package states).** `factFrag`/`factValidity`/`factCode` (l. 90, 111-112, 130) and
+   `FactOp`/`facts`/`factsValidity`/`factCode` (`Sums.lean:32-34, 45, 60-61, 97-98`) are one
+   library. The copy here takes `ULift Prop` as its operation type; `Model/Formula/Sum.lean:33-35`
+   says "a library gives its fragment an operation type of its own, so that no other library
+   shares its slot", and `docs/two-foundations.md:1126-1129` repeats it. It works here because
+   the installation is given by hand. Recommendation: one fixture file with the small libraries
+   (`truth`, `facts`, `guard`, `refutations`), used by `SmallWorlds`, `Sums` and `ThirdParty`.
+3. **nit.** l. 153: "Rank inference sees through the decoder of what is known" stands over a
+   `DecBelow` instance. The rank inference that consumes it is tested at
+   `UpdateWorld.lean:64-66` (`HasRank (L.fupdAt (theory L).known E₁ E₂ P) (Rank.succ 0)`); say
+   "the decoder of what is known fits below `Rank.succ r`".
+4. **nit.** l. 171-174 holds by `rfl` whatever the quantifiers are, because the meaning of
+   `Code.existsData` is the stated one (`Code.stated`, `Model/Formula/Binders.lean:87-90`). What
+   the example pins is that the term elaborates with `d := u`, `e := 0`. Say so in its
+   docstring ("elaborates, with the meaning as written"), so that a reader does not take the
+   `rfl` for a check of the meaning.
+
+**To verify with Lean.**
+- Finding 1: a level at `Nat`, after `import NoStepIndex.Tests.Model.Ranks.Naturals`:
+  `abbrev El0 : Type → Unit → Type := fun _ _ => Nat`,
+  `example (L : Level (Signature.single (connectives El0)) Signature.none Unit GF0 (0 : Nat))
+  [Connectives L El0] (G : L.Know) : (Code.exists () fun n => Code.pure (L := L) (n = n)).pred G
+  = iprop(∃ n : Nat, ⌜n = n⌝) := rfl` for a suitable `GF0 : Type → Type`.
+- Row l. 27: replace `noSlots` by `Signature.none` throughout; the file should compile.
+
+**Good.** The injection tests (l. 65-80) and the dispatch laws by `rfl` (l. 135-141) pin exactly
+the computations that every world relies on, in the smallest setting; the toy theory is general
+in the rank order and shows two libraries nesting in eight lines.
+
+---
+
+## 17. `Tests/Model/Formula/Sums.lean` (248 lines)
+
+**Purpose.** The test of `Model/Formula/Sum.lean`: three one-fragment libraries (a node `guard`,
+two kinds of claims `facts` and `refutations`), written generally and declaring their algebra and
+validities; a world at `Ordinal.{0}` whose signatures are sums; then what instance search finds
+there (slots, algebras, validities, fitting, stratification), the laws by `rfl`, the same world
+obtained from the signatures alone (`Level.declared`, `Theory.declared`), and the edge cases (one
+part, no part, one fragment in both parts). The docstring says the same, except that it counts
+"two small libraries" (also the header l. 24) where the file has three fragments, three operation
+types and three declarations, and `Model/Formula/Sum.lean:194` speaks of "the library of the
+fragment `F`".
+
+**Role besides testing.** `Tests/Interface/Extended.lean:6,26,84-102` imports this file for
+`facts` and `factsValidity` (its `factSig`). `docs/two-foundations.md:1224` cites the file for
+`Level.declared`/`Theory.declared`.
+
+**Inventory.**
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 27-39 | structure | `GuardOp`, `FactOp`, `RefutationOp` | an operation type per library, each holding a fact | keep | the convention of `Sum.lean:33-35`, followed |
+| 42, 45, 48 | abbrev | `guard`, `facts`, `refutations` | a node with one child; two fragments of asks with none | move | to a fixture file (C2): `facts` is used by `Tests/Interface/Extended.lean` and re-made in `SmallWorlds.lean:90` |
+| 55-57 | def | `guardAlgebra` | `⌜φ⌝ → child` | keep | the only algebra written by a user in `Tests/Model/`; `Examples/RecursiveMailbox.lean:55` is the other in the package |
+| 60-61, 64-65 | def | `factsValidity`, `refutationsValidity` | valid when the fact holds / does not | move | with the fragments |
+| 69-85 | instance | `guard_algebraFor`, `facts_validityFor`, `refutations_validityFor`, `factsValidity_preservesFitsAll`, `refutationsValidity_preservesFitsAll` | what each library declares | keep | the declarations that `TruthLibrary.lean` lacks (§15, finding 1) |
+| 92-94, 97-98 | abbrev | `guardCode`, `factCode` | the codes | keep | `factCode` is the second definition of that name (`SmallWorlds.lean:130`) |
+| 102-108 | theorem | `guard_fact` | a known fact discharges a guard by it, at every level and theory | keep | a lemma across a library of nodes and one of claims; used once (l. 193) |
+| 115 | abbrev | `El` | `Ty.El` with no added constructor | keep | |
+| 118-138 | abbrev | `nodes`, `asks`, `GF`, `algebras`, `level`, `theory` | the world, written as sums | keep | names shared with `UpdateWorld` and `ThirdParty` (C5) |
+| 143-146 | example | the slot of each fragment, by `rfl` | keep | pins `FragmentIn.left/right/single` and that `⊕ₛ` associates to the right |
+| 149-152 | example | the algebras at the level, `Handles level` | keep | pins `Level.ground_algebraIn`, `AlgebraOf.single/left/right` |
+| 155 | instance | (anonymous) `Connectives level El := ⟨inferInstance⟩` | keep | the documented one line (`Connectives.lean:88-90`) |
+| 158-162 | example | the validities in the theory, its fitting, `Stratified`, `DecBelow` | keep | pins `ValidityOf.*`, `Validities.theory_validityIn`, `Validities.PreservesFitsAll.sum`, `theory_preservesFits` |
+| 165-166 | example | the level of rank `1` above what the theory knows installs the algebras | move | the only uses of `Level.above_algebraIn` (`Extensions/Model/Formula/Above.lean:91`); see finding 3 |
+| 174-176 | example | the reduction law of a guard, by `rfl` | keep | pins that `Level.eval` computes through `Level.ground` and a sum of algebras |
+| 179-183 | example | the dispatch laws of the two slots, by `rfl` | keep | |
+| 186-187 | example | a true fact is known from nothing | remove | the same statement and proof as `SmallWorlds.lean:144-145` |
+| 190-193 | example | `guard_fact` over `p.inv N` gives `p.handle N` | keep | pins the stated meaning of `Code.inv` |
+| 200-204 | abbrev | `declaredLevel`, `declaredTheory` | the world from its signatures alone | keep | with l. 233 the only uses of `Level.declared` and `Theory.declared` in the package |
+| 207 | example | `declaredLevel = level := rfl` | keep | the decisive test: the search writes the family that the user wrote |
+| 209-214 | example, instance | the instances again at the declared level and theory | merge | see finding 1 |
+| 219-225 | example | one part: `Validities.single` installs and fits | keep | |
+| 228-230, 232-234 | example | a part with no fragment; a theory of no ask preserves fitting | keep | pins `AlgebrasFor.none`, `ValiditiesFor.none`, `PreservesFitsAll.none` |
+| 237 | abbrev | `flag` | one operation, one child | merge | the same definition as `SmallWorlds.lean:55` |
+| 240-243 | example | a fragment in both parts is found in the right one | keep | pins the priority that `Sum.lean:33-35` documents |
+
+**Findings.**
+
+1. **minor (the checks at the declared world are satisfied by the hand-written one).**
+   `declaredLevel` is an abbreviation that unfolds to `Level.ground` of the family that the
+   search wrote, and l. 207 proves by `rfl` that it is `level`. So l. 209-214 repeat l. 149-161 on
+   a term that is reducibly the same, and they pass through the earlier instances: the census
+   lists the instance of l. 155 (`Connectives level El`) as used by exactly one declaration, the
+   instance of l. 211 (`Connectives declaredLevel El`), and lists that one as used by nothing.
+   So l. 211 does not show that "the connectives take one line" at a declared level; it shows
+   that the first line already covers it. What the declared world needs beyond l. 207 is one
+   statement about the theory, which the file does not have:
+
+   ```lean
+   example : declaredTheory = theory := rfl
+   ```
+   Recommendation: keep l. 200-207, add this equality, delete l. 209-214; or put the declared
+   world in a section of its own, before the hand-written one, so that its instances are found
+   with nothing else in scope. (To verify with Lean.)
+2. **minor (`Level.declared` and `Theory.declared` have no client).** A search over
+   `no-step-index/NoStepIndex` for `\.declared\b` finds only this file (l. 201, 204, 233). The
+   interface uses the classes directly, with the families as implicit arguments
+   (`HeapLang/Sig/Standard.lean:26-38`, `heapSig`). So the two abbreviations
+   (`Model/Formula/Sum.lean:236-245`) exist for this test and for the sentence of
+   `docs/two-foundations.md:1222-1224`. They are a reasonable user-facing form for a world with
+   no program logic; say in `Sum.lean` who is meant to use them, or remove them and let this
+   file state the test with the classes (`example : AlgebrasFor nodes nodes asks Unit GF 0
+   (algebras 0) := inferInstance`). For the lead's section on `Model/Formula/`.
+3. **minor (a test of `Model/` that imports an extension for two lines, and is itself imported
+   by a test of the interface).** l. 5 imports `Extensions.Model.Formula.Above` for l. 164-166
+   only. Because `Tests/Interface/Extended.lean` imports this file for `facts`, a test of the
+   interface depends on an extension of the model that it does not use. The other parts of
+   `Above.lean` are tested in `Tests/ProgramLogic/Formula/{ImportReader,NativeLeaves,Ambient}`.
+   Recommendation: move l. 164-166 to the test that builds a level above
+   (`Tests/ProgramLogic/Formula/NativeLeaves.lean:138`), and the three libraries to a fixture
+   file; then this file imports `Model/Formula/` only and nothing imports it.
+4. **nit.** "Two small libraries" (l. 10, 24): three. The second sentence of the docstring joins
+   two facts with a colon as if one explained the other ("Each library has an operation type of
+   its own: a fragment in both parts is found in the right one"); the first is why two
+   libraries never share a slot, the second is what happens when one fragment is given twice.
+5. **nit (no negative case).** What a user sees when a library has not declared its validity
+   (`ValiditiesFor` not found: the case of `TruthLibrary`), or when two libraries share an
+   operation type (the case of `SmallWorlds.factFrag` beside another `⟨ULift Prop, …⟩`), is not
+   shown. One `#guard_msgs` block for the first would document the failure; see C4.
+
+**To verify with Lean.**
+- Finding 1: `example : declaredTheory = theory := rfl`; and, with l. 211 deleted,
+  `example : Connectives declaredLevel El := inferInstance`.
+- Finding 5: `#guard_msgs in example (L : Level nodes (Signature.single TruthLibrary.truth) Unit
+  GF' (0 : Ordinal.{0})) : Theory L := Theory.declared L` (expected: failure to synthesize
+  `ValiditiesFor`), to record the message.
+
+**Good.** The slots by `rfl`, `declaredLevel = level := rfl` and the right-part priority are
+sharp tests: each would fail if the instance design changed. The three libraries follow every
+convention the package states, in 60 general lines, and `guard_fact` shows a lemma that spans a
+library of nodes and a library of claims without either knowing the other.
+
+---
+
+## 18. `Tests/Model/Formula/UpdateWorld.lean` (121 lines)
+
+**Purpose.** The smallest world with the library of stored updates
+(`Model/Formula/Updates.lean`): nodes are the handles, asks are the stored updates, the base is
+the one-shot token, the rank order is `Ordinal.{0}`. It checks that the installation and the
+fitting are found, that the dispatch law holds by `rfl`, that a masked update at the decoder of
+what is known has a rank; then a story with a real resource (from the pending token, a stored
+update that allocates the invariant of the token is known; it runs; the invariant is opened and
+the token shot), a rule of consequence, and adequacy at a ground level. The docstring says the
+same ("an invariant of the pending token" is the invariant of `tokState`, pending or shot,
+allocated from the pending token).
+
+**Role besides testing.** It is the world of `Limits/Model/UpdateLimit.lean` (l. 3, 68-87: `nodes`,
+`asks`, `GF`, `theory`) and of the first section of `ThirdParty.lean` (l. 37-47: `allocCell`,
+`cell`, `theory`); it takes the token from `Tests/Model/Ghost/OneShot.lean`.
+`docs/two-foundations.md:1070-1073` cites `allocCell_known` and `allocCell_run` ("A stored update
+is allocated from a real resource and run, the invariant it allocates opened") and l. 1525 the
+file ("the theory of the stored updates alone").
+
+**Inventory.**
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 27, 30, 33, 36 | abbrev | `nodes`, `asks`, `GF`, `WProp` | the world | keep | names shared with `Sums`, `ThirdParty`, `StoredUpdate`, `Saved` (C5) |
+| 41 | abbrev | `theory L` | `(Validities.single (updatesValidity L)).theory` | keep | |
+| 44, 46 | example | `Updates (theory L)`, `(theory L).PreservesFits` | found | keep | pins `ValidityOf.single`, `Validities.theory_validityIn`, `updatesValidity_preservesFitsAll`, `theory_preservesFits` |
+| 51-52 | example | what is known, restricted to the local claims, is `Lattice.known (updatesValidity L).onLocal` | keep | `Theory.restrictLocal_known` at an instance: pins that `Subsingleton asks.Slot` is found; the lemma's other user is `ProgramLogic/Formula/CallsAlone.lean:71` |
+| 55-58 | example | the dispatch law by `rfl` | keep | the statement of `Theory.valid_storedUpdate` (`Updates.lean:92`), proved without it; see finding 4 |
+| 61 | example | `DecBelow (L.dec (theory L).known) (Rank.succ 0)` | merge | third copy of this check with this comment (`SmallWorlds.lean:153-154`, `ThirdParty.lean:97-98`); implied by l. 64-66 |
+| 64-66 | example | `HasRank (L.fupdAt (theory L).known E₁ E₂ P) (Rank.succ 0)` | keep | the one test in `Tests/Model/Formula/` of rank inference through the decoder of what is known (`HasRank.fupd`) |
+| 71 | abbrev | `cell` | the native code of `tokState` | keep | |
+| 76 | def | `allocCell N` | `Code.storedUpdate ⊤ ⊤ (cell.inv N)` | keep | |
+| 78-80 | theorem | `allocCell_known` | `ownBase pending ⊢ (allocCell N).pred known` | keep | pins `Theory.storedUpdate_intro`, `Code.handle_alloc` |
+| 82-93 | theorem | `allocCell_run` | `ownBase pending ⊢ L.fupdAt known ⊤ ⊤ (ownBase shot)` | restate | see finding 1 |
+| 96-103 | example | consequence: `R ∗ storedUpdate E₁ E₂ p ⊢ storedUpdate E₁ E₃ q` if `R ∗ p ⊢ fupd E₂ E₃ q` at every generated knowledge | generalize, move | a rule of the library, anonymous and at one world; see finding 2 |
+| 108-109 | abbrev | `level` | `Level.ground fun _ => handlesAlgebra` | specialize | finding 5 |
+| 111 | instance | (anonymous) `Handles level := ⟨rfl⟩` | | specialize | finding 5 |
+| 114-116 | example | adequacy: a pure consequence of the shot token is true | keep | `fupd_soundness` through a formula world, end to end |
+
+**Findings.**
+
+1. **minor (the stored update of the story is never stored; no test of the library stores
+   one).** `allocCell_run` (l. 86) composes the introduction with the elimination,
+
+   ```lean
+   imod (allocCell_known N).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
+   ```
+   which is the premise of the introduction at the knowledge `(theory L).known`:
+   `or_intro_l.trans (cell.handle_alloc (theory L).known N)` proves the same line with no claim.
+   So the theorem pins that elimination after introduction gives back the premise, which is a
+   sound check of the two rules, but nothing is kept as a claim between two parties. Across the
+   package, a search for `storedUpdate` finds introductions followed by eliminations
+   (`UpdateWorld`, `ThirdParty`, `Limits/Model/UpdateLimit.lean`, `Tests/Interface/Saved.lean:66-76`)
+   and one update returned in the postcondition of a known call
+   (`Tests/ProgramLogic/Formula/Integration.lean:52-58, 80-83, 112`); no code of a stored update
+   is put under a handle. The use that gives the library its name, "an invariant of rank r
+   holds a stored update that opens the invariants of rank r, that one included"
+   (`docs/consistent-knowledge.md:500-502`), is proved only by hand, in
+   `Foundations/StoredUpdate.lean` (`finish_run`), without the library. And the rule that ties
+   that knot for codes, `Code.handle_alloc_self` (`Model/Formula/Invariants.lean:82`), has no test
+   in `Tests/Model/` (its one direct user is `Sig.inv_alloc_self`,
+   `HeapLang/Sig/Invariants.lean:45`, which Landin's knot uses, with a program).
+   Recommendation: state `finish_run` through the library
+   here: nodes `handles ⊕ₛ connectives`, the cell `p := tokState ∗ □ (stored update ⊤ ⊤ of the
+   shot token)`, allocated from its own handle by `p.handle_alloc_self`, run by whoever opens
+   it with `storedUpdate_elim`. Then this file and `Foundations/StoredUpdate.lean` prove one
+   statement twice, by hand and through the library, and each can say so (§13, finding 3).
+2. **minor (two derived rules of the library live in tests, one anonymous, both at fixed
+   universes).** The example of l. 96-103 is a rule of consequence for stored updates. Its proof
+   uses `storedUpdate_intro`, `Generated.storedUpdate_le_valid`, `fupd_frame_left`, `fupd_elim`:
+   nothing of this world. It is the only use of `Theory.Generated.storedUpdate_le_valid`
+   (`Updates.lean:116`) in the package, that is, the only evidence of what the rule "at a
+   generated knowledge" is for. `ThirdParty.storedUpdate_seq` (§19) is the second such rule.
+   Recommendation: state both in `Model/Formula/Updates.lean`, over the variables of that file
+   (every rank order, every theory with `[Updates T]`),
+
+   ```lean
+   theorem Theory.storedUpdate_consequence {R : IProp I B GF} {E₁ E₂ E₃ : NSet Name} {p q : Code L}
+       (h : ∀ G, T.Generated G → R ∗ p.pred G ⊢ L.fupdAt G E₂ E₃ (q.pred G)) :
+       R ∗ T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) ⊢
+         T.known (Claim.inject (Code.storedUpdateClaim E₁ E₃ q))
+   theorem Theory.storedUpdate_seq (E₁ E₂ E₃ : NSet Name) (p : Code L) :
+       T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ (Code.storedUpdate E₂ E₃ p))) ⊢
+         L.fupdAt T.known E₁ E₃ (p.pred T.known)
+   ```
+   and keep one instance of each here.
+3. **minor (a test that is the world of a limit).** `Limits/Model/UpdateLimit.lean` imports this
+   file to state its three examples at `theory L`. The world (l. 27-41, 108-111) is a fixture;
+   see C2.
+4. **nit.** The dispatch law has a named lemma, `Theory.valid_storedUpdate`, which
+   `docs/two-foundations.md:1062` lists as the first rule of the library and l. 1159-1161
+   motivates ("so that no client unfolds its validity"). Nothing uses it (search
+   `valid_storedUpdate`: its definition only); the test proves the law by `rfl` (l. 55-58), which
+   is the stronger check. Add `example … := (theory L).valid_storedUpdate G E₁ E₂ x` beside it,
+   so that the lemma a client is told to use is exercised once.
+5. **nit.** l. 43 says the installation of the updates is found "by the instances of the sums",
+   and the theory is written with `Validities.single` so that it is. The level is written as a
+   bare function (l. 109) and its installation by hand (l. 111), although
+   `Sums.lean:152` shows that `Handles level` is found when the level is
+   `Level.ground (Algebras.single handlesAlgebra)`. Write it so, and replace l. 111 by
+   `example : Handles level := inferInstance`. (To verify with Lean.)
+6. **nit.** l. 63: "has the rank `Rank.succ 0`: a mask has none" is cryptic; "whatever the
+   masks" says it.
+
+**To verify with Lean.**
+- Finding 1: in `allocCell_run`, replace l. 86 by
+  `imod (or_intro_l.trans ((cell (L := L)).handle_alloc (theory L).known N)) $$ Hp with #Hinv`;
+  the proof should go through unchanged.
+- Finding 2: the two statements above in `Updates.lean`, with the proofs of
+  `UpdateWorld.lean:101-103` and `ThirdParty.lean:31`.
+- Finding 5: `abbrev level := Level.ground (Algebras.single handlesAlgebra)` and
+  `example : Handles level := inferInstance`.
+
+**Good.** In 120 lines the file takes a library from its installation to adequacy at a closed
+world, with a real resource; `allocCell_known` is a one-line introduction, which shows how
+light the rules are in use.
+
+---
+
+## 19. `Tests/Model/Formula/ThirdParty.lean` (127 lines)
+
+**Purpose.** Two libraries of claims in one theory: the stored updates of the package and
+`truth` of `TruthLibrary.lean`. Three parts: a lemma over every theory with the stored updates
+(`storedUpdate_seq`, l. 21-33); its instance at the world of `UpdateWorld.lean` (l. 35-47); a
+world with two slots of asks written by hand, and four examples in which the claims of the two
+libraries nest in both directions (l. 49-122). The docstring says the same.
+`docs/two-foundations.md:1163-1169` cites `storedUpdate_seq` for "A lemma proved over every
+theory where a library is installed holds at every theory that installs it", and l. 1765 lists
+the file among "the worlds of the tests".
+
+**Inventory.**
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 24-25 | variable | | `S A : Signature.{1}`, `B : Type`, `GF : Type 1 → Type 1`, `r : Ordinal.{0}` | generalize | finding 1 |
+| 27-31 | theorem | `storedUpdate_seq` | a stored update whose postcondition is a stored update runs both: `⊢ L.fupdAt T.known E₁ E₃ (p.pred T.known)` | generalize, move | a derived rule of `Model/Formula/Updates.lean` (§18, finding 2) |
+| 42-45 | example | `storedUpdate_seq` at `UpdateWorld.theory`, on `allocCell N` | keep | shows the lemma at a first theory |
+| 52-56 | inductive | `AskSlot` | `update`, `truth` | keep or remove | finding 2 |
+| 59-61 | def | `askParts` | the fragment at each slot | keep or remove | a `def`, where `SmallWorlds.toyAsks` writes the same table inline |
+| 64 | abbrev | `asks` | `⟨AskSlot, askParts⟩` | keep or remove | |
+| 67 | abbrev | `nodes` | `⟨Empty, nofun⟩` | remove | `Signature.none` (`Model/Formula/Sum.lean:45`); third copy with `SmallWorlds.noSlots` |
+| 70 | abbrev | `GF` | the invariants over these formulas | keep | |
+| 72, 74 | instance | (anonymous) `FragmentIn updates asks`, `FragmentIn truth asks` | | keep or remove | |
+| 79-81, 84 | def | `validity`, `theory` | the table of validities and its theory | keep or remove | |
+| 86, 88, 90-93 | instance | (anonymous) `Updates (theory L)`, `Truth (theory L)`, `(theory L).PreservesFits` | | keep or remove | |
+| 98 | example | `DecBelow (L.dec (theory L).known) (Rank.succ 0)` | merge | third copy (§18, row l. 61) |
+| 101-104 | example | `storedUpdate (storedUpdate (truth p))` runs to `p` | keep | the lemma at a second theory, composed with the other library's rule |
+| 107-110 | example | `truth (storedUpdate E₁ E₂ p)` gives the update of `p` | keep | nesting the other way |
+| 113-116 | example | a known `truth p` gives the known stored update of it at equal masks | keep | with l. 122 the only uses of `Theory.storedUpdate_of_known` (`Updates.lean:110`) in the package |
+| 119-122 | example | a proposition of rank `0` gives the known stored update of the claim that its native code is true | keep, restate docstring | the only use of `truth_intro`; the docstring (l. 118) leaves the stored update out |
+
+**Findings.**
+
+1. **minor (a lemma "over every theory" that is stated at the universes of one test).**
+   `storedUpdate_seq` is announced as a lemma over every theory with the stored updates (l. 8-9,
+   21) and cited as such by the document. Its variables (l. 24-25) fix `Signature.{1}`,
+   `B : Type`, `GF : Type 1 → Type 1` and `r : Ordinal.{0}`. The proof (l. 31) is two library
+   rules and `fupd_elim`, all general. `TruthLibrary.lean`, the other "written once" file, uses
+   the general variables (`{I : Type u} [Rank I] {S A : Signature.{max u v}} …`). State it over
+   those; better, state it in `Model/Formula/Updates.lean` (§18, finding 2). (To verify with
+   Lean: replace l. 24-25 by the variable block of `Updates.lean:41-42` with
+   `[InvIn GF (Form S A)]`.)
+2. **minor (a third hand-written world of two slots, where one line of sums would do).** The
+   world of l. 52-93 is 42 lines: a slot type, the table of fragments, two memberships, the table
+   of validities, the theory, two installations and the fitting by cases. `SmallWorlds.lean`
+   l. 93-127 is the same construction for `truth` and facts, and
+   `Tests/ProgramLogic/Formula/MixedWorld.lean` the one that the document shows
+   (`docs/two-foundations.md:1170-1213`). One hand-written world shows the tables; the second
+   and third show nothing new. With the two declarations that `TruthLibrary` lacks (§15,
+   finding 1) this world is
+
+   ```lean
+   abbrev asks : Signature.{1} := Signature.single updates ⊕ₛ Signature.single truth
+   abbrev theory (L : Level Signature.none asks Unit GF (0 : Ordinal.{0})) : Theory L := Theory.declared L
+   ```
+   and the test then shows what the file's title promises, a third party's library composed
+   with a library of the package by search.
+3. **nit.** l. 118: "A proposition of rank `0` gives the known claim that its native code is
+   true"; the statement gives the known *stored update* of that claim (l. 120-121). Either drop
+   `Code.storedUpdate ⊤ ⊤` and `storedUpdate_of_known` from the example (then it is `truth_intro`
+   alone, which has no other test), or say "gives the known stored update, at the full mask, of
+   the claim that its native code is true".
+4. **nit.** The file name: see §15, finding 4.
+
+**To verify with Lean.** Finding 1 (the general statement compiles); finding 2 (the two
+`abbrev`s, with the instances `truthValidity_preservesFitsAll` and `truth_validityFor` of §15,
+and the four examples of l. 101-122 unchanged).
+
+**Good.** The four nesting examples are one line each and say exactly what "the libraries do
+not know each other" means: a rule of one library applied under a claim of the other.
+
+---
+
+# Cross-file findings
+
+Sources for this part: the 19 sections above; text searches over `no-step-index/NoStepIndex`
+(each stated where used); the lead's census (`docs/publication-review-2/census/out/census.tsv`)
+and declaration table (`…/declarations/declarations.tsv`, columns `users` and `reach`), used as a
+first filter and confirmed by text search where a name can be searched. Instances cannot be
+searched by name, so for instances the numbers are the census's. I did not use the `verdict`
+column of the lead's table.
+
+## C1. The rank order: general in the statements, exercised at `Nat` by four tests, and the rank inference that the tests specify has no other client
+
+**major (structure and scope of the claim of generality).**
+
+*The facts.* Files stated over `[Rank I]`, and files that mention `Ordinal`, per part (text
+search):
+
+| part | files | over `[Rank I]` | mention `Ordinal` |
+|---|---:|---:|---:|
+| `Model/Tower`, `Model/Ghost`, `Model/Combined`, `Model/Formula` | 21 | 21 | 0 |
+| `Model/Inv` | 10 | 8 | 1 (`Ordinals.lean`) |
+| `ProgramLogic` | 18 | 0 | 17 |
+| `Lib` | 5 | 0 | 1 |
+| `HeapLang` | 35 | 0 | 8 |
+| `Examples` | 19 | 0 | 1 |
+| `Tests/Model` | 19 | 12 | 8 |
+| `Tests/ProgramLogic`, `Tests/Interface`, `Tests/HeapLang` | 40 | 0 | 28 |
+
+(The parts above the program logic are at the ordinals through `iProp B GF`, the abbreviation
+of `IProp.lean:21` for `IProp Ordinal.{0} B GF` in `Type 1`, so few of their files name
+`Ordinal`; none has a rank variable.)
+
+- The only instance of `Rank` besides the ordinals is `instance : Rank Nat` at
+  `Tests/Model/Ranks/Naturals.lean:15`, a global instance in a test that the root module imports
+  (§1).
+- The only files that state anything at `Nat` are `Tests/Model/Inv/Tower.lean`,
+  `Ghost/Worlds.lean`, `Ghost/Saved.lean` and `Ranks/RankInference.lean`.
+- What they show at `Nat`: the tower, the ghost state, the invariants and adequacy close at a
+  rank order with no limit, in `Type` (`Ghost/Worlds.lean:58-189`, four closed worlds with
+  `fupd_soundness`); saved propositions (`Ghost/Saved.lean`); nested `invP` (`Inv/Tower.lean`);
+  numerals in rank inference (`RankInference.lean`). This is real evidence that the model does
+  not depend on the ordinals.
+- What is not shown at `Nat`: any level of the formula layer (§16, finding 1: 12 concrete levels,
+  all at `Ordinal.{0}`; `Ty` and the data quantifiers require `I : Type (max d e + 1)`,
+  `Model/Formula/Binders.lean:64`), and nothing above the model. `Foundations/StoredUpdate.lean`
+  is stated over every rank order and so needs no instance.
+
+So the answer to "is the generality exercised": yes for the model below the formula layer, by
+tests only and at one further instance; no for the formula layer; and by design not above the
+model (`Model/Tower/Rank.lean:6`: "The model is stated at every rank order, the program logic at
+the ordinals").
+
+*The rank inference.* By the lead's reach data, the user's side of the package (examples,
+`HeapLang/`, `Lib/`, limits) reaches, of `Model/Tower/HasRank.lean`, only `HasRank.pure`,
+`HasRank.ownM_base`, `HasRank.bigSepL`, `RankLe.refl/zero/succ_succ` and `RankEq.refl`. Reached by
+tests only: 18 of the 23 instances of `HasRank` in that file (`HasRank.sep` 29 users, `exists`
+14, `ownM_point` 13, `or` 10, `forall` 7, `lift` 7, `wand` 6, `bupd` 6, …),
+`RankLe.succ_right/max_left/le_max_left/le_max_right`,
+`RankEq.max_eq_left/max_eq_right/max_succ_succ`, `HasRank.mono/of_eq/lift_repr_of_le`; all of the
+numerals of `Model/Inv/Ordinals.lean:36-87` (`NatLe`, `OrdNat`, `RankLe.of_ordNat`,
+`RankLe.le_omega`, `RankIn.of_omega`, `RankEq.of_ordNat`); `BoundLe.top/rank/of_rankIn/
+succ_of_rankIn`; `HasRank.fupd` (`Model/Inv/Fits.lean:79`); `invP_alloc`; `intoAcc_invP`,
+`intoAcc_invAt`; `elimModal_fupd_bound`. Reached by nothing: `HasRank.bigSepM`, `HasRank.bigSepS`.
+A text search agrees for what can be searched: `invP` occurs in `Model/Inv/Invariants.lean`,
+`Model/Formula/Invariants.lean` (`native_handle`, itself unused), `ProofMode/` and tests, and
+nowhere in `ProgramLogic/`, `HeapLang/`, `Lib/`, `Examples/`. The reason is the design above the
+model: a user of the interface writes a code, whose leaves need a rank (`Code.ofProp`:
+`[HasRank P s] [RankIn s L.bound]`) and whose connectives are codes (`Code.sep`, `HasCode.sep`),
+so no rank of a compound proposition is ever inferred there.
+
+*Why it matters.* `Ranks/RankInference.lean` (364 lines) and `Inv/Tower.lean` (175) are then
+not regression tests of something the package uses: they are the only specification, and the
+only use, of the model's own user interface (`invP N P` with the rank of `P` inferred). Read as
+a specification, the file's size is justified, and its weaknesses weigh more: no failure
+message is pinned (C4), the caveat that `invP` at two ranks gives two invariants is an
+anonymous example (§3), the instance for a family of unbounded ranks is a lemma in another test
+(§2).
+
+*Recommendation.* (1) Decide and say in the README whether the model with `invP` and rank
+inference is offered to users without the formula layer. If yes: move `instance : Rank Nat` and
+`HasRank.exists_of_le` into the library, give the model-level interface one example outside
+`Tests/` (one closed world of `Ghost/Worlds.lean` is enough), and pin the failures. If no: the
+connective instances, the numerals and `BoundLe` belong in `Extensions/Model/Tower/` with their
+tests, and `Model/` keeps what the formula layer needs. (2) Either add one level at `Nat` or
+state that the formula layer is exercised at the ordinals only
+(`docs/two-foundations.md:1333-1335`).
+
+## C2. `Tests/Model/` holds libraries, fixtures and worked examples that other parts import and that the documents cite as the theory
+
+**major (structure).** Seven of the 19 files contain no `example` (`Ranks/Naturals`,
+`Ranks/Omega`, `Ghost/OneShot`, `Foundations/TwoClaims`, `Foundations/StoredUpdate`,
+`Knowledge/Strata`, `Formula/TruthLibrary`; 515 lines). Eight files are imported by other
+files:
+
+| file | imported by | what is taken | what it is |
+|---|---|---|---|
+| `Ranks/Naturals.lean` | `Inv/Tower`, `Ghost/Worlds`, `Ranks/RankInference` | `instance : Rank Nat`, two `RankLe` instances | library content (§1) |
+| `Ranks/Omega.lean` | `Inv/Tower`, `Ranks/RankInference`, `Tests/ProgramLogic/WeakestPre/OrdinalHeap.lean` | `hasRank_exists`, `ofNat_lt_succ_omega` | a library lemma, over-special (§2) |
+| `Ghost/OneShot.lean` | `Limits/Model/WorldUpdate.lean`, `Foundations/StoredUpdate`, `Formula/UpdateWorld` | the one-shot algebra, `tokState`, its lemmas | a resource algebra with no counterpart in Iris-Lean: `Lib/OneShot.lean` (§6) |
+| `Ghost/BaseNames.lean` | `Inv/Tower` | `tok`, `tok_alloc` | a copy of `Lib/Token` at a general rank order (§7) |
+| `Ghost/Worlds.lean` | `Ghost/Saved` | `TwoGF` and the worlds | a fixture |
+| `Formula/TruthLibrary.lean` | `Formula/SmallWorlds`, `Formula/ThirdParty` | the library `truth` | the documented template of a library (§15) |
+| `Formula/Sums.lean` | `Tests/Interface/Extended.lean` | `facts`, `factsValidity` | a fixture; drags `Extensions/Model/Formula/Above` along (§17) |
+| `Formula/UpdateWorld.lean` | `Limits/Model/UpdateLimit.lean`, `Formula/ThirdParty` | the world, `allocCell`, `cell` | a fixture (§18) |
+
+Two limits and a test of the program logic and one of the interface therefore depend on tests
+of the model. `scripts/check-layers.py` allows it (rows `Tests/Model` and `Limits/Model` are
+`(None, None)`, l. 129, 133).
+
+The documents cite `Tests.Model.*` declarations 40 times as the Lean side of statements of the
+theory (20 in `docs/two-foundations.md`, 20 in `docs/consistent-knowledge.md`), and the files 22
+times: `Foundations/StoredUpdate` 15, `Formula/TruthLibrary` 11, `Foundations/TwoClaims` 9,
+`Foundations/Storage` 9, `Knowledge/Strata` 4, `Formula/UpdateWorld` 3, `Formula/ThirdParty` 3,
+`Ranks/Naturals` 3. A reader who follows a reference of §2.1 of the note on knowledge lands in
+`Tests/`.
+
+*Why it matters.* The owner's criterion is "only the theory … and minimal examples". Under it a
+file is theory, an example, or a test. These files are in the third place and play the first
+two roles; the first thing a reviewer of the package does, deleting `Tests/` to see what the
+theory is, breaks two limits, the worked cases of both documents and the second rank order.
+
+*Recommendation* (one possible layout; the lead's call):
+- into the library: `instance : Rank Nat` (`Model/Tower/Naturals.lean`, or
+  `Extensions/Model/Tower/` if C1 is decided that way); `HasRank.exists_of_le` (general form,
+  §2) in `Model/Tower/HasRank.lean`; the one-shot algebra in `Lib/OneShot.lean`; the two derived
+  rules of stored updates in `Model/Formula/Updates.lean` (§18, finding 2); `Lib/Token` and
+  `Lib/GhostVar` generalized to every rank order, which deletes `tok` (§7);
+- into `Examples/` (a subdirectory for the model, with no program): `Foundations/Storage`,
+  `Foundations/TwoClaims`, `Foundations/StoredUpdate` (the three demonstrations that the
+  documents cite), `Formula/TruthLibrary` (the documented template, completed);
+- one fixture file for the small libraries of the formula tests (`facts`, `guard`,
+  `refutations`, `flag`) and one for the update world, named as fixtures, or the limits import
+  the example instead;
+- `Ghost/Libraries.lean` to a directory of tests of `Lib/` (it tests no declaration of `Model/`,
+  §10); `Knowledge/Strata.lean` beside a test of the core of `Model/Knowledge/` (C4);
+- `scripts/check-layers.py`: forbid `Limits/` and the other test directories to import
+  `Tests/Model/` once the fixtures are out, and give every test of `Tests/Model/{Ranks,Inv,
+  Ghost}` the foundation `ranks` and those of `Knowledge/` the foundation `knowledge` (§11,
+  finding 2: ten files pass the first by their imports, one the second; only three files are
+  checked today).
+
+## C3. Duplication
+
+**minor each; together about 250 lines.** Confirmed by reading both sides.
+
+| what | where | action |
+|---|---|---|
+| comparison of numerals by structural recursion | `Ranks/Naturals.lean:20-28` and `Model/Inv/Ordinals.lean:37-48` | one class (§1) |
+| the fixture `flag` with `hasRank_exists_flag` | `Ranks/RankInference.lean:152-153, 165-167` = `Inv/Tower.lean:103-109` | declare once |
+| `fupd (.rank 3) …` has rank `3` | `Ranks/RankInference.lean:309` = `Inv/Tower.lean:148-150` | remove one |
+| one nested-invariant script, three times | `Inv/Tower.lean:47-55, 75-85, 124-135` | one lemma or one example (§4) |
+| allocate two invariants in sub-namespaces and open both | `Inv/Namespaces.lean:25-36` and `Tests/HeapLang/ProofMode.lean:767-777` | keep the model-level one, with `iinv` (§5) |
+| the token | `Ghost/BaseNames.lean:28-49` re-implements `Lib/Token.lean` | generalize the library (§7) |
+| the run of a closed world, with one resource added | `Ghost/Worlds.lean:58-73` and `91-113` (15 of 20 lines) | factor (§8) |
+| the infinite set of even names | `Ghost/Worlds.lean` (`even`) and `Tests/ProgramLogic/WeakestPre/HiddenLibrary.lean:101-109` (`libNames`) | one fixture |
+| open a cell, shoot the token, close | `Foundations/StoredUpdate.lean:140-148` and `154-164` | one lemma (§13) |
+| the library of pure facts | `Formula/SmallWorlds.lean:90, 111-112, 130` and `Formula/Sums.lean:32-34, 45, 60-61, 97-98` | one fixture (§16) |
+| the signature with no slot | `SmallWorlds.lean:27`, `ThirdParty.lean:67` = `Signature.none` (`Model/Formula/Sum.lean:45`) | use the library's |
+| a hand-written world of two slots | `SmallWorlds.lean:93-127`, `ThirdParty.lean:52-93`, and `Tests/ProgramLogic/Formula/MixedWorld.lean` | keep one (§19) |
+| "Rank inference sees through the decoder": `DecBelow (L.dec T.known) (Rank.succ r)` | `SmallWorlds.lean:153-154`, `Sums.lean:161-162`, `UpdateWorld.lean:60-61`, `ThirdParty.lean:97-98` (and `Stratified (L.interp T.known)` at `SmallWorlds.lean:151`, `Sums.lean:161, 214`) | keep the `HasRank` test of `UpdateWorld.lean:64-66`, which is the use; these checks are among the 14 users of the instance `Theory.interp_known_stratified`, all of which are tests (see the last section) |
+| a true fact is known from nothing | `SmallWorlds.lean:144-145` = `Sums.lean:186-187` | remove one |
+| the instances of the declared world | `Sums.lean:209-214` repeat `149-161` | remove (§17) |
+
+One more repetition is by layer and is not a defect, but no file names the others: the update
+or task stored in the invariant that it opens is proved by hand at the model
+(`Foundations/StoredUpdate.lean`), told without storing through the formula library
+(`Formula/UpdateWorld.lean`), proved for programs with claims at a rank
+(`Tests/ProgramLogic/Knowledge/StoredTask.lean`) and through the interface
+(`Examples/StoredTask.lean`). One sentence in each docstring, saying which layer it is and
+naming the others, would make the four a deliberate series.
+
+## C4. Coverage: what the model's tests do not test
+
+**major.** Four gaps, most important first.
+
+1. **No failure message is pinned.** `#guard_msgs` occurs 0 times in `Tests/Model/` (251 in
+   `Tests/Interface/`, 17 in `Tests/HeapLang/`). The 14 negative tests, all in
+   `Ranks/RankInference.lean`, are `fail_if_success have … := inferInstance` inside
+   `example : True`, which pass for any elaboration error, a typo included (§3). The rank
+   inference is the part of the model where a user meets failures (an unbounded family, a
+   `def` that hides the rank, a bound that is not above the rank, a mask update under the top
+   bound), and the formula layer has two more (a library that declared no validity, two
+   libraries with one operation type; §17, finding 5). None is shown to the reader.
+2. **No test at the level of the model proves a claim by coinduction.** A search for
+   `cofix|coind` in `Tests/Model/` and `Limits/Model/` finds nothing. `Lattice.known_coind`, a
+   main statement of `Model/Knowledge/Knowledge.lean` (l. 14), is used only inside the library.
+   `Theory.known_inject_cofix_map` and `Theory.known_inject_cofix`
+   (`Model/Formula/Theory.lean:113, 127`), the coinduction rules that the author of a library of
+   claims is given, are used by nothing in the package. No validity in `Tests/Model/` uses its
+   injection argument (`valid _ G a` at `TruthLibrary.lean:34`, `SmallWorlds.lean:112`,
+   `Sums.lean:61, 65`), so no library of the tests has claims that refer to one another. The
+   self-reference that the theory is about is first exercised with a program
+   (`Tests/ProgramLogic/Knowledge/Mutual.lean`, `Examples/EvenOdd.lean`). The two demonstrations
+   of `Foundations/` introduce claims by `known_intro` and `known_mem` only (§12, §13). A
+   ten-line test closes the gap (to verify with Lean):
+
+   ```lean
+   structure ChainOp : Type x where
+     index : Nat
+   abbrev chain : Fragment.{x} := ⟨ChainOp, fun _ _ => PEmpty⟩
+   abbrev chainClaim {L : Level S A B GF r} (n : Nat) : L.Local chain := ⟨⟨n⟩, nofun⟩
+   /-- The claim `n` is valid when the claim `n + 1` is known: it names its own claims. -/
+   def chainValidity (L : Level S A B GF r) : Validity L chain where
+     valid ι G a := G (ι (chainClaim (a.op.index + 1)))
+   example (T : Theory L) [FragmentIn chain A] [ValidityIn T (chainValidity L)] (n : Nat) :
+       (emp : IProp I B GF) ⊢ T.known (Claim.inject (chainClaim (L := L) n)) :=
+     T.known_inject_cofix_map (chainValidity L) chainClaim (P := fun _ => emp)
+       (fun _ _ hP n => hP (n + 1)) n
+   ```
+   (in the variables of `TruthLibrary.lean:28-29`; every claim of the chain is known, and no
+   finite unfolding proves it: the proof is the coinduction hypothesis at `n + 1`).
+3. **`iinv` is not tested at the model.** `ProofMode/Invariants.lean` (`intoAcc_invAt`,
+   `intoAcc_invP`) is imported by no file of `Tests/Model/`; `Inv/Tower.lean`, titled
+   "Invariants in the proof mode", opens every invariant by `imod invAt_acc …` (§4). The tests
+   of `iinv` at a bare `fupd` are `Tests/HeapLang/ProofMode.lean:766-777, 811-820`, statements
+   with no construct of HeapLang, in a directory that R4 keeps away from the model's tests.
+4. **The core of `Model/Knowledge/` has one toy and no test of its own.** `Tests/Model/Knowledge/`
+   holds one file, which tests an extension and whose headline theorem is vacuous (§14).
+   `Model/Knowledge/Cut.lean` is exercised by two lines of `Foundations/StoredUpdate.lean`
+   (l. 198-205); `Measure.lean` and `BIKnowledge.known_equiv_forall` by nothing in my scope.
+
+*Declarations of the library whose only users are tests, most of them of my scope* (so the test
+is the whole evidence that the declaration is wanted; census, confirmed by text search for the
+theorems):
+
+| declaration | only user |
+|---|---|
+| `Lattice.known_mem` (`Knowledge.lean:71`), `prop_sInf_iff`, `set_le_iff` (`Order/Lattice.lean:113, 127`) | `Foundations/TwoClaims.lean`, `Knowledge/Strata.lean` |
+| `Lattice.known_elim_true` (`BIKnowledge.lean:25`) | `Foundations/StoredUpdate.lean:193-194` |
+| `fits_known`, `fits_knownAt` (`Combined/KnownFits.lean:46, 60`) | `Foundations/StoredUpdate.lean:98, 198`; and what they give is not used there (§13) |
+| `fits_ownBase`, `HasRank.ownBase` (`Ghost/Base.lean:28, 31`) | `Foundations/StoredUpdate.lean:77, 79-82`; `Formula/UpdateWorld.lean:71`, `Ghost/Saved.lean:70` |
+| `fits_ownBaseNamed` (`Ghost/Named.lean:59`) | `Ghost/BaseNames.lean` |
+| `storable_nativeOnlyInterp_iff` (`Ghost/Labels.lean:136`), `not_fits_saved` (`Ghost/Saved.lean:133`) | `Foundations/Storage.lean` |
+| `WithNative.extend_stratified`, `DecBelow.extend_of_fits` (`Ghost/Labels.lean:169, 174`), `invAt_name` (`Inv/Invariants.lean:55`), `InvIn.right` | `Ghost/Worlds.lean` (and one test of the program logic for `extend_of_fits`) |
+| `savedProp_alloc_native`, `savedProp_agree` | `Ghost/Worlds.lean`, `Ghost/Saved.lean`, `Foundations/Storage.lean`, `Tests/Interface/Saved.lean` |
+| `elimModal_fupd_bound` (`Inv/FUpd.lean:179`) | `Inv/Tower.lean:153-168` |
+| `not_fits_invAt` (`Inv/Limits.lean:71`) | `Ranks/RankInference.lean:98-124` |
+| `Claim.inject_ne` (`Formula/Syntax.lean:103`), `Code.ask` (`Formula/Code.lean:56`) | `Formula/SmallWorlds.lean`, `Formula/Sums.lean` |
+| `Level.declared`, `Theory.declared`, `AlgebrasFor.sum`, `ValiditiesFor.sum` (`Formula/Sum.lean`) | `Formula/Sums.lean` |
+| `Theory.storedUpdate_of_known`, `Theory.Generated.storedUpdate_le_valid` (`Formula/Updates.lean:110, 116`) | `Formula/ThirdParty.lean`, `Formula/UpdateWorld.lean` |
+| `Lattice.knownStrat_generated_consistent`, `Level.above_algebraIn` (extensions) | `Knowledge/Strata.lean`, `Formula/Sums.lean:165-166` |
+
+*Declarations of `Model/` with no test and no use outside their file* (text search over
+`NoStepIndex/` and `scripts/`: the name occurs only in its own file; three of them,
+`fupd_pure_keep`, `WithNative.storable_extend_iff` and `Code.native_handle`, also in the list
+`mainTheorems` of `scripts/Axioms.lean:45, 49, 90`, which is the README's list of main
+theorems: a main theorem with no test and no user). Rules that a user
+is meant to apply, so the absence of a test is a gap: `fupd_pure_keep`, `fupd_pure_forall_keep`
+(`Inv/FUpd.lean:127, 134`);
+`ownBaseNamed_alloc_cofinite`; `saved_alloc_cofinite`, `saved_update_halves`, `saved_agree`,
+`saved_unpersist`, `savedProp_alloc_cofinite`, `savedProp_valid`, `savedProp_unpersist`,
+`savedPred_update`, `savedPred_update_2`, `savedPred_update_halves`, `savedPred_valid`;
+`WithNative.extend_inl`, `WithNative.storable_extend_iff`, `storable_label`,
+`fits_of_storable`, `dec_mk`; `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`,
+`Theory.valid_storedUpdate`, `Theory.generated_restrictLocal`, `Theory.generated_extendLocal`,
+`Code.native_handle`; `Lattice.known_equiv_forall`, `Lattice.known_eq_apply`,
+`Lattice.consistent_iff_exists_knownAt`, `Lattice.knownAt_top`, `Lattice.knownAt_measured_le`.
+Instances with no user in the census, and none in `Tests/Model/` that I could find by reading
+(for instances the census is the only evidence, and see the caveat): `HasRank.bigSepM`,
+`HasRank.bigSepS`, `HasRank.handle`, `updates_validityFor`,
+`Code.Means.native/ite/dite/wand/forall/exists`, `HasCode.or/wand/box/bigSepL/forall`. End
+results that need no user: `exists_consistent_no_upper_bound`, `not_fits_savedProp`,
+`not_fits_fupd_of_rankIn`, `fits_gfp`, `fits_lfp`, `repr_lift`, `lift_inj`,
+`fits_iff_exists_lift`.
+
+A caveat on the census for the lead: it does not see uses inside the tactic blocks of
+`example`s. It counts no user for `savedPred_alloc`, `savedPred_agree`,
+`savedPred_persistent`, `HasRank.savedPred` and `WithNative.extend_inr`, which
+`Ghost/Worlds.lean:97-108, 155, 183` use (the note in the lead's table shows this is known for
+the saved predicates), and none for `elimAcc_fupd`, which `iinv` at a masked update needs
+(`Tests/HeapLang/ProofMode.lean:771`). So "no user" for an instance of the proof mode, or for
+a lemma that a test applies by `imod`, has to be checked by reading before anything is
+removed.
+
+## C5. Names and docstrings
+
+**minor.**
+
+1. Three spellings for an instance of `HasRank`: `HasRank.x` in the library (23 in
+   `Model/Tower/HasRank.lean`, 18 elsewhere: `HasRank.token`, `HasRank.pointsTo`, …);
+   `x_hasRank` in `HeapLang/Lib/` and `Tests/Interface/Var.lean` (6 instances, and the fields
+   of the lock interfaces: `locked_hasRank`); `hasRank_x` in tests (10 declarations, 6 of them
+   in `Tests/Model/`: `hasRank_tok`, `hasRank_exists`, `hasRank_exists_flag` twice,
+   `hasRank_ptrAuth`, `hasRank_mutablePropAuth`). `docs/naming.md:79-88` gives two rules and
+   `HasRank` fits either reading. Choose one and state it.
+2. `flag` is defined five times in `Tests/Model/` with three meanings:
+   `Ranks/RankInference.lean:152` and `Inv/Tower.lean:103` (a point of ghost state),
+   `Ghost/Libraries.lean:51` (a ghost variable), `Formula/SmallWorlds.lean:55` and
+   `Formula/Sums.lean:237` (a fragment). `WProp` three times with three meanings
+   (`Foundations/StoredUpdate.lean:40`, `Ghost/Saved.lean:62`, `Formula/UpdateWorld.lean:36`).
+   `factCode` twice (`SmallWorlds.lean:130`, `Sums.lean:97`).
+3. In `Formula/ThirdParty.lean` the identifiers `nodes`, `asks`, `GF` and `theory` mean those of
+   `UpdateWorld` at l. 39-45 (through `open UpdateWorld`) and the file's own from l. 64 on.
+4. Titles and docstrings that say something else than the file: `Inv/Tower.lean` ("Invariants in
+   the proof mode", no proof-mode instance for invariants in scope; §4);
+   `Knowledge/Strata.lean:9` ("it holds only `0`": it holds nothing; §14);
+   `Foundations/StoredUpdate.lean:13, 190` ("may move a stored claim but not run it", "What
+   cannot be had": a restatement of a library lemma; §13); `Ghost/Saved.lean:153` ("gives back
+   `P` exactly": the equality obtained is not used; §9); `Formula/Sums.lean:10` ("Two small
+   libraries": three; §17); `Formula/ThirdParty.lean:118` (leaves the stored update out; §19);
+   `SmallWorlds.lean:153`, `UpdateWorld.lean:60`, `ThirdParty.lean:97` ("Rank inference sees
+   through …" over a `DecBelow`); the file names `ThirdParty.lean` and `TruthLibrary.lean`
+   (§15).
+5. Three idioms for the ask of a local claim: `Code.ask o p` (two tests),
+   `Code.ofClaim (Claim.inject ⟨o, kids⟩)` (the library, 61 occurrences of
+   `known (Claim.inject`), and the coercion `Code.ofClaim ↑claim` (the documented template,
+   §15). A third party sees all three.
+6. No name, comment or path in the 19 files refers to something that no longer exists: every
+   identifier in backticks in their comments occurs in the code of the package, and every
+   quoted path exists (checked mechanically). I found no legacy of an earlier design in this
+   directory; what is out of place is placement and duplication, not dead code.
+
+---
+
+# Answers to the questions of the task
+
+**1. Do the two foundations stay apart in `Tests/Model/Foundations/`, and is each a useful
+result?**
+
+- `Storage.lean` uses no knowledge: its one import is `Model.Ghost.Saved`, its closure does not
+  reach `Model/Knowledge/`, and no declaration mentions `known` or a validity (§11). It is not
+  a toy and not a result either: it shows the notion `Storable` under three families of labels,
+  with no invariant, no update and no adequacy. The useful result of stratification alone is
+  in the package already and is not presented as such: the closed worlds of
+  `Ghost/Worlds.lean:58-189` (ghost state, saved propositions and predicates in an invariant,
+  adequacy, at `Nat`) and the nested invariants of `Inv/Tower.lean`, which reach no knowledge
+  either.
+- `TwoClaims.lean` uses no rank: its one import is `Model.Knowledge.Knowledge`, and its lattice
+  is `Bool → Prop` (§12). It is a toy, a good one for the definition (a validity with no fixed
+  point, what is known of it) and silent on the proof rule: no coinduction. The useful result
+  of knowledge alone is a mutual recursion proved by `Lattice.known_cofix_map` in an arbitrary
+  BI, three lines (§12, to verify).
+- `StoredUpdate.lean` (the combination) is a real result, general in the rank order, with a
+  closed instance and adequacy. Its weakness is that the theorem of the combination is proved
+  and not consumed (§13, finding 1).
+- The separation is checked by `scripts/check-layers.py` (R6) for these three files only. Ten
+  other files of `Tests/Model/` are free of knowledge and one more is free of ranks, by their
+  imports (table at the top of these notes); nothing checks them.
+
+**2. What does each test pin, and which declarations of `Model/` have no test?** Per test: the
+inventory table of each section (column "why" says what breaks it and what repeats it).
+Duplicates: C3. Library declarations whose only users are tests, and those with no test and no
+use outside their file: C4.
+
+Tests that construct a concrete world or instance, and so show that an abstract interface is
+inhabited (the valuable ones):
+
+| test | what it inhabits |
+|---|---|
+| `Ghost/Worlds.lean:58-73, 91-113, 150-165, 174-189` | four closed worlds at the ranks `Nat`, in `Type`: `Over`, `GhostIn`, `InvIn`, `NativeLabel`, `WithNative.extend`, `InfiniteNames`, each run to a pure conclusion by `fupd_soundness` / `fupd_soundness_of_holds` |
+| `Ranks/Naturals.lean:15` | `Rank` at a second rank order |
+| `Ghost/OneShot.lean` | a `UCMRA` that Iris-Lean does not have, with its updates |
+| `Ghost/Saved.lean:53-144` | a world whose base is a pointer to a saved proposition (a mutable higher-order ghost variable) |
+| `Foundations/Storage.lean:54-63, 89-95` | two more families of labels with `Stratified` interpretations: ghost names as labels (a meaning that does not fit at its own rank), and no label |
+| `Foundations/StoredUpdate.lean:171-188` | a closed world of the combination, with adequacy |
+| `Formula/SmallWorlds.lean:48`, `93-127` | the smallest level (no node, a fragment in `Type 1`); a level of two slots written by hand |
+| `Formula/Sums.lean:112-166, 197-214` | a level and a theory assembled from three libraries, the connectives and the handles, by hand and from the declarations |
+| `Formula/UpdateWorld.lean:104-116` | a level with handles, with adequacy |
+| `Knowledge/Strata.lean` | a stratified validity (but see §14) |
+
+Tests that restate a library lemma or hold by definition (candidates to remove):
+`Formula/SmallWorlds.lean:72-75` (`inject_injective`), `171-174` (`Code.stated`, by `rfl`);
+`Formula/UpdateWorld.lean:55-58` (dispatch, by `rfl`); `Formula/Sums.lean:209-214` (instances
+found by the hand-written world); `Foundations/StoredUpdate.lean:193-194`
+(`update_valid_true := Lattice.known_elim_true c`); the copies of the `DecBelow` check
+(C3); the four `∃ r, HasRank … r` tests of `Ranks/RankInference.lean:42-54, 143-145`, which
+pass at any rank (§3, finding 7).
+
+**3. Theory in the tests.**
+
+General results that belong in the library, stated generally:
+
+| in the tests | general statement | where |
+|---|---|---|
+| `Ranks/Omega.lean:26-27` `hasRank_exists` | `HasRank.exists_of_le {ρ : α → I} [∀ a, HasRank (Ψ a) (ρ a)] (h : ∀ a, ρ a ≤ s) : HasRank (∃ a, Ψ a) s`, and the same for `∀` | `Model/Tower/HasRank.lean` (§2) |
+| `Ranks/Naturals.lean:15-28` | `instance : Rank Nat`; one class for comparing numerals | `Model/Tower/` or `Extensions/Model/Tower/` (§1, C1) |
+| `Ranks/RankInference.lean:104-124` `defaultHandle_ne_weakenedHandle` | `r < s → (∃ i, i ∈ N) → invP N P (r := r) ≠ invP N P (r := s)` | `Limits/Model/` (§3, finding 2) |
+| `Ranks/RankInference.lean:187-196` (anonymous) | `∃ a, Ψ a` fits at no rank `r ≤ ρ a` when `Ψ a` needs ghost state of the rank `ρ a`: with unbounded `ρ`, at no rank below the bound | `Limits/Model/` (§3, finding 6) |
+| `Ghost/OneShot.lean` | the one-shot algebra and its token | `Lib/OneShot.lean` (§6) |
+| `Ghost/BaseNames.lean:28-49` `tok` | `Lib/Token` and `Lib/GhostVar` over `IProp I B GF` | `Lib/` (§7) |
+| `Formula/ThirdParty.lean:27-31` `storedUpdate_seq` | at every level and universe: `Theory.storedUpdate_seq` | `Model/Formula/Updates.lean` (§19) |
+| `Formula/UpdateWorld.lean:96-103` (anonymous) | the rule of consequence of a stored update, `Theory.storedUpdate_consequence` | `Model/Formula/Updates.lean` (§18) |
+| `Formula/TruthLibrary.lean` | complete (two declarations missing, §15) | the documented template: `Examples/` or `Lib/` |
+| (absent) | `¬ ∀ G, Generated (valid r) G → ∀ c, G c ⊢ valid r G c`: the stored update cannot be run at every generated knowledge | beside `Foundations/StoredUpdate.lean:190-194` (§13, finding 2) |
+
+Worked examples that belong in `Examples/` or in the documents: `Foundations/Storage.lean`,
+`Foundations/TwoClaims.lean`, `Foundations/StoredUpdate.lean` (the documents cite them 33
+times), `Formula/TruthLibrary.lean` with one world that uses it, the first closed world of
+`Ghost/Worlds.lean`. `Ghost/Saved.lean:53-144` (`AuthPtr`, a saved proposition that an
+authority may replace) is theory that no document and no other file mentions: an example if it
+is wanted, otherwise remove (§9).
+
+Legacy of an earlier design: none found (C5, item 6).
+
+**4. `Ranks/RankInference.lean`: is the instance design predictable, and is the size
+justified?** Predictable for what it is designed for: a proposition built from the connectives
+over leaves that have a rank gets the simplified maximum, at an abstract rank order as well as
+at `Nat` and the ordinals (the table at l. 212-232, 290-299, 329-358 is the best part of the
+file). Five things fail (§3): a family of unbounded ranks (a manual instance is needed, and the
+lemma for it is in another test); a `def` (its author gives the instance); a comparison that is
+false; a numeral against a successor (`[RankIn 3 β]` gives `BoundLe (.rank (Rank.succ 3)) β`
+and not `BoundLe (.rank 4) β`, l. 253-258, while at the ordinals `Rank.succ 2` is normalised to
+`3`); a mask update under the top bound (no rank, by a theorem of the model). One thing
+succeeds and surprises: `invP N P` is a different proposition at each instance of `HasRank P _`
+in scope (l. 104-124). "With what message" cannot be answered from the file: no message is
+pinned (C4). The size is justified only under the reading of C1 (the file is the specification
+of an interface that nothing else in the package uses); about 40 lines repeat `Inv/Tower.lean`
+or are theory to move, and the file mixes four subjects (split proposed in §3, finding 8).
+
+**5. Is the generality in the rank type exercised?** C1: at `Nat` by four files of
+`Tests/Model/`, for the tower, the ghost state, the invariants and adequacy; not for the
+formula layer; nowhere outside `Tests/Model/`.
+
+---
+
+# Overall judgment
+
+**Is `Tests/Model/` publication-ready? No: correct, and not minimal and not clean.**
+
+What is right. Everything I could check by reading is sound, and I found one statement that is
+vacuous and none that is false. The tests are stated at the generality of the library (12 of
+19 files over every rank order). Several files are models of what a test of a theory should be:
+`Ghost/Worlds.lean` (closed worlds with adequacy), the abstract-rank table of
+`Ranks/RankInference.lean`, the slot tests of `Formula/Sums.lean:143-166`, the 67 lines of
+`Formula/TruthLibrary.lean`, the proof of the knot in `Foundations/StoredUpdate.lean`. Negative
+tests exist. No legacy.
+
+What is not.
+1. **The directory is not a directory of tests.** Eight files are imported as libraries or
+   fixtures, by two limits and two other test directories among others; seven files contain no
+   `example`; the documents cite 40 of its declarations as the theory (C2). Under "only the
+   theory and minimal examples", the reader cannot tell which is which.
+2. **Two of the four demonstrations that the documents rest on say less than their
+   docstrings.** `Knowledge/Strata.lean:37-39` is vacuous (§14). `Foundations/StoredUpdate.lean`
+   proves that what is known fits and uses it for nothing (§13). And the two single-foundation
+   witnesses show definitions where the package has results (answer 1).
+3. **The tests specify an interface that only the tests use, and do not show how it fails.**
+   Rank inference through the connectives, `invP` with an inferred rank, the numerals, and the
+   declared worlds `Level.declared`/`Theory.declared` have no client outside tests (C1, C4);
+   no message is pinned in the whole directory; nothing at this level uses coinduction or
+   `iinv` (C4).
+4. **Repetition**: about 250 lines (C3), and names reused with different meanings (C5).
+
+**The three things to fix first.**
+
+1. **Sort the directory** (C2): library content into the library (`Rank Nat`,
+   `HasRank.exists_of_le`, the one-shot algebra, the two derived rules of stored updates, the
+   token over every rank order); the documented demonstrations and the template library into
+   `Examples/`; fixtures named as fixtures; then make `Limits/` and the other test directories
+   independent of `Tests/Model/` and let the layer check enforce it. Decide C1 at the same
+   time: whether the model with `invP` and rank inference is offered to users.
+2. **Make the demonstrations prove what the documents say** (§14, §13, §11, §12, C4): replace
+   `upper_zero` by a non-vacuous pair of equalities; make `StoredUpdate.lean` store the update
+   one rank up, so that the fitting is consumed, and state the negative half; give each
+   foundation alone a result (a closed world; a coinductive proof); add the model-level test of
+   `Theory.known_inject_cofix_map`; extend R6 to every file that is on one side.
+3. **Pin the failures and remove the repetitions** (C4 item 1, C3, C5): one `#guard_msgs` for
+   each failure class of rank inference and of the declared worlds; delete the duplicates of
+   the table in C3; one name per fixture.
+
+---
+
+# To verify with Lean (consolidated, most important first)
+
+No Lean was run for these notes. Each item points to the section that has the exact text.
+
+1. §14: `example (n : Nat) : ¬Known true n` (the upper knowledge of `Knowledge/Strata.lean` is
+   empty, so `upper_zero` is vacuous); and that the file compiles with the negative conjunct
+   of l. 28 removed.
+2. §13: `Foundations/StoredUpdate.lean` compiles without `Model.Combined.KnownFits` once
+   l. 74-102 and 196-200 are commented out (the fitting is unused); the `HasRank` example that
+   would use it; `not_run_of_generated`.
+3. C4, item 2: the `chain` test of `Theory.known_inject_cofix_map`; §12: the `mutual` example
+   of `Lattice.known_cofix_map` and `known_valid`.
+4. §2: `HasRank.exists_of_le` elaborates and instance search solves `ρ` as the tests need.
+5. §3: the messages of the failure classes (to pin them); the ordinal twin of the pair at
+   l. 253-258; `Rank.succ ω` against `succ ω` (finding 5); the general `invP` at two ranks.
+6. §4: one example of `Inv/Tower.lean` restated with `iinv` after importing
+   `NoStepIndex.ProofMode.Invariants`.
+7. §15, §19: the two declarations missing from the truth library; then the world of
+   `ThirdParty.lean` as `Signature.single updates ⊕ₛ Signature.single truth` with
+   `Theory.declared`, its four examples unchanged.
+8. §17: `example : declaredTheory = theory := rfl`; `Connectives declaredLevel El` found
+   without l. 211; the message when a library declares no validity.
+9. §18: `allocCell_run` without the stored update; `Theory.storedUpdate_consequence` and
+   `Theory.storedUpdate_seq` at every level in `Updates.lean`; `Handles level` by
+   `inferInstance`.
+10. §16: a level at the ranks `Nat` with the connectives; `noSlots` replaced by
+    `Signature.none`.
+11. Small ones: §1 (`RankLe r (r + 2)` at `Nat`), §7 (`Lib/Token` over `IProp I B GF`), §8
+    (`DecBelow` of the extended interpretation), §9 (`e` at `Ghost/Saved.lean:160` is unused),
+    §10 (`monoNat_auth_lb_valid` at l. 112-115, 131, 145).
+
+---
+
+# Outside the scope, for the lead
+
+- `docs/two-foundations.md:1600`: a stray line `>>>`.
+- `docs/two-foundations.md` §6 says that no test uses `fupd_pure_keep`; the README lists it
+  among the main theorems. It has no user in the package (C4).
+- `Lib/GhostVar.lean` and `Lib/GhostMap.lean` are imported only by `Core.lean` and by
+  `Tests/Model/Ghost/Libraries.lean` (§10); `Lib/Token.lean` and `Lib/GhostVar.lean` fix
+  `iProp B GF` although the proofs are general (§7).
+- `Model/Formula/Binders.lean` is titled "# Open type codes".
+- **The conclusion of the combination has no consumer on the user's side** (the package-wide
+  form of §13, finding 1; from the lead's table and census, names confirmed by text search; I
+  did not read `HeapLang/Sig/` in full, so this is for the lead to check). "What is generated
+  fits, so what is known fits" is `fits_generated` (`Model/Combined/KnownFits.lean:40`). In the
+  census it has five users, and every chain of users from it ends in a test:
+  - `fits_known`, `same_known_of_fitsAll` (same file): tests only; `fits_knownAt`,
+    `storable_and_fits_known`: tests only.
+  - `Theory.fits_generated`, then `Theory.fits_known` (`Model/Formula/Theory.lean:163, 166`),
+    then (a) the instance `Theory.interp_known_stratified` (l. 170), whose 14 users are all
+    tests (among them the checks of C3), and (b) the extension `Theory.above`, whose users are
+    tests and `Theory.above_above`, whose one user is a test.
+  - `Claims.AtRank.fits_generated` and `fits_tgenerated`, then `Claims.AtRank.fits_known`
+    (`ProgramLogic/Knowledge/AtRank.lean:64`; 3 users, tests) and `fits_tknown` (1 user, a
+    test).
+
+  At the interface, `Sig.theoryOf_preservesFits` (`HeapLang/Sig/Basic.lean:194`) has 2 users,
+  both in `Tests/Interface/Extended.lean` (l. 39, 65).
+
+  The premise, on the other hand, is carried everywhere: every library of claims proves that
+  its validity preserves fitting (`updatesValidity_preservesFits`, `callsValidity_preservesFits`,
+  …), and `Sig` has the field `extValidities_preservesFits` (`HeapLang/Sig/Basic.lean:231`),
+  which a user who adds a library must fill. The reason, as far as I can see: with the formula
+  layer a claim is stored as syntax, and reading syntax needs no rank; the fitting is needed
+  only to store natively a proposition that mentions what is known (`HasRank.fupd` at the
+  decoder: tests only) and to build the level above (an extension). So no example, no library
+  of `HeapLang/Lib/` and no limit depends on the theorem that the documents present as the
+  point where the two foundations meet. Either an example should consume it (a masked update
+  or a task stored natively, as `Tests/ProgramLogic/Knowledge/StoredTask.lean:85` does with
+  `Claims.AtRank.fits_known`), or the documents should say that the formula layer has made it
+  optional, and then the obligation in `Sig` is a cost with no user.
+- The census counts no user for declarations that are used only inside tactic blocks of
+  `example`s or only by tactics (C4, last paragraph).
+
+End of notes.

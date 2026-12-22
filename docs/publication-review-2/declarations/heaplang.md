@@ -117,14 +117,14 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 38 | `HeapLang.Array.arrayClone` | def | 3 (hllib 1, examples 2) | C |  | keep· |  |
 | 45 | `HeapLang.Array.arrayInitLoop` | def | 3 (hllib 3) | C |  | keep· |  |
 | 52 | `HeapLang.Array.arrayInit` | def | 4 (hllib 2, examples 2) | C | D | keep· |  |
-| 59 | `HeapLang.Array.loc_add_ofNat_succ` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23) |
-| 64 | `HeapLang.Array.loc_add_nat_zero` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23) |
+| 59 | `HeapLang.Array.loc_add_ofNat_succ` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: upstream, or stated for any BI in `Prelude/`; else `HeapLang/Array.lean` (H23) |
+| 64 | `HeapLang.Array.loc_add_nat_zero` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: upstream, or stated for any BI in `Prelude/`; else `HeapLang/Array.lean` (H23) |
 | 73 | `HeapLang.Array.arrayFree_spec` | theorem | 1 (examples 1) | C | D | keep· |  |
 | 95 | `HeapLang.Array.arrayCopyTo_spec` | theorem | 1 (hllib 1) | C |  | keep· |  |
 | 128 | `HeapLang.Array.arrayClone_spec` | theorem | 1 (examples 1) | C | D | keep· |  |
 | 146 | `HeapLang.Array.arrayInitLoop_spec` | theorem | 1 (hllib 1) | C |  | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13) |
 | 190 | `HeapLang.Array.arrayInit_spec` | theorem | 2 (hllib 1, examples 1) | C | D | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13) |
-| 218 | `HeapLang.Array.bigSepL_exists_eq` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23) |
+| 218 | `HeapLang.Array.bigSepL_exists_eq` | private theorem | 1 (hllib 1) | C |  | move | a general lemma, copied from a private lemma of Iris-Lean: upstream, or stated for any BI in `Prelude/`; else `HeapLang/Array.lean` (H23) |
 | 236 | `HeapLang.Array.arrayInit_spec_fmap` | theorem | 0 | – |  | decide | takes the computation at no hypothesis of coinduction: restate with the premise at `WP[g, g]` (H18, check C13); no user; the name says `fmap`, the statement `map` (H24) |
 
 ## `HeapLang/Lib/Assert.lean` — 47 lines, 2 declarations
@@ -177,7 +177,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 33 | `HeapLang.LandinsKnot.landinN` | abbrev | 4 (hllib 3, tests 1) | C |  | keep· |  |
 | 41 | `HeapLang.LandinsKnot.knotInv` | abbrev | 6 (hllib 4, tests 2) | C |  | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
 | 45 | `HeapLang.LandinsKnot.landinsKnot_spec` | theorem | 2 (examples 2) | C | D | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
-| 79 | `HeapLang.LandinsKnot.wp_landinsKnot` | theorem | 0 | – | D | drop | no user; no example shows how to obtain its precondition (H20) |
+| 79 | `HeapLang.LandinsKnot.wp_landinsKnot` | theorem | 0 | – | D | drop | no user (one `#check` of `Tests/Interface/Printing.lean` pins its statement); no example shows how to obtain its precondition (H20) |
 | 121 | `HeapLang.LandinsKnot.knotTotalInv` | abbrev | 1 (hllib 1) | C |  | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
 | 126 | `HeapLang.LandinsKnot.landinsKnot_total_spec` | theorem | 1 (examples 1) | C | D | decide | the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20) |
 

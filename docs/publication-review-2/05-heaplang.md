@@ -162,7 +162,7 @@ binary operation, with result `(BinOp.eval op v₁ v₂).getD v₁`, at priority
 gives the reason for overriding the generic instance `instPureExecBinOp`. But `high` is also above
 `instPureExecEqOp` (`default + 10`), Iris-Lean's instance for `=`, whose result is the literal
 `#(v₁ == v₂)`. The simp set evaluates the `getD` form at two integers and at a location and an
-integer only. Checked with Lean (C6):
+integer only. Checked with Lean (check C6):
 
 ```
 wp_pures  at  if #true = #true then #1 else #2
@@ -194,7 +194,7 @@ and in the docstrings of the step tactics; better, make it a step the user asks 
 
 - **Nested wands are printed twice at each level.** In the scope `Sig`, `delabWandFupdAt`
   (`Sig/Printing.lean` l. 236) is tried at every wand, prints both sides, and fails unless the right
-  side is an update at a knowledge; Lean then prints both sides again. Checked with Lean (C8): a
+  side is an update at a knowledge; Lean then prints both sides again. Checked with Lean (check C8): a
   goal `P -∗ … -∗ Q` with ten wands prints; with eleven it prints `P -∗ ⋯ -∗ ⋯`; with twelve or
   more, `⋯ -∗ ⋯` — the whole goal elided — while the same goal prints in full when the scope is
   closed. The atoms of the check are single letters; with real propositions the limit is reached
@@ -202,12 +202,12 @@ and in the docstrings of the step tactics; better, make it a step the user asks 
   when it does not match; do the same.
 - **A panic.** `delabTheoryKnown` (l. 543) reads argument 10 before it tests the number of
   arguments. Printing the bare constant `Formula.Theory.known` in the scope writes
-  `PANIC at Lean.Expr.getRevArg!` to stderr (C9). The output is right. Test the arity first, as
+  `PANIC at Lean.Expr.getRevArg!` to stderr (check C9). The output is right. Test the arity first, as
   every other delaborator of the file does.
 - **`pp.explicit` is not honoured.** The delaborators of `Sig/Printing.lean` guard `pp.notation`
   only (33 times); those of `code(…)` guard `pp.explicit` too. With `pp.explicit true` a goal shows
   every instance except what `WP e {{ Φ }}` hides — the bound, the decoder, the knowledge — which
-  is what a user who sets the option wants to see (C12). Use one guard for both files.
+  is what a user who sets the option wants to see (check C12). Use one guard for both files.
 
 ### H12 (minor). The signatures of the model are written as numbers
 
@@ -244,13 +244,13 @@ module of helpers.
 
 - **The implicit arguments of a triple cannot be named.** The triple notation writes `G`, `r`, `g`
   in a quotation, so they are hygienic: `#check` shows `{G : S.Know} {r g : …}`, and
-  `spec (G := G₀)` is refused with "Invalid argument name `G`" (C7). Generate the names on purpose,
+  `spec (G := G₀)` is refused with "Invalid argument name `G`" (check C7). Generate the names on purpose,
   or say in the docstring that they are found by unification only.
-- **`inv` is a keyword** where the scope is open: `fun (inv : Nat) => inv` no longer parses (C10).
+- **`inv` is a keyword** where the scope is open: `fun (inv : Nat) => inv` no longer parses (check C10).
   Say it where the form is introduced.
 - **The claim forms are term syntaxes** that exist to be consumed by `known(…)`. Two of them have a
   macro that refuses them elsewhere with a good message; the third, `WP e [{ v, q }] at n`, gives
-  "elaboration function for `NoStepIndex.Sig.termWP___At_` has not been implemented" (C11). A
+  "elaboration function for `NoStepIndex.Sig.termWP___At_` has not been implemented" (check C11). A
   syntax category for what `known(…)` takes removes the three term syntaxes and the refusals, and
   makes a user's own claim form one `syntax` and one rule.
 

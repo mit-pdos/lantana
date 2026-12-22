@@ -349,7 +349,6 @@ storable_label	Model.Ghost.Labels	78	theorem			2F CK
 fits_of_storable	Model.Ghost.Labels	80	theorem			2F CK
 nativeOnlyInterp_stratified	Model.Ghost.Labels	132	instance			
 WithNative.extend_inl	Model.Ghost.Labels	161	theorem	simp		
-WithNative.extend_inr	Model.Ghost.Labels	164	theorem	simp		2F
 WithNative.storable_extend_iff	Model.Ghost.Labels	180	theorem		gate-file:1	README 2F CK comments
 ownBaseNamed_alloc_cofinite	Model.Ghost.Named	73	theorem			
 asFractional_saved	Model.Ghost.Saved	56	instance			
@@ -441,8 +440,6 @@ CallSpec.pwp_close_family	ProgramLogic.WeakestPre.Call	102	theorem			2F CK comme
 HasRank.twp	ProgramLogic.WeakestPre.Fits	142	instance		#cmd:2 elab:16 gate-file:2 macro_rules:1	2F guide iface total comments
 pwp_mono_bound	ProgramLogic.WeakestPre.Simulation	96	theorem			2F
 gwp_mono_callSpec_persistent	ProgramLogic.WeakestPre.Simulation	152	theorem		gate-file:1	README 2F CK guide comments
-fupdClo_eq	ProgramLogic.WeakestPre.Step	168	theorem			
-wpClo_eq	ProgramLogic.WeakestPre.Step	171	theorem			
 elimModal_bupd_twp	ProgramLogic.WeakestPre.TotalWeakestPre	87	instance			
 addModal_fupd_twp	ProgramLogic.WeakestPre.TotalWeakestPre	100	instance			
 «term⊥»	ProgramLogic.WeakestPre.WeakestPre	43	def			

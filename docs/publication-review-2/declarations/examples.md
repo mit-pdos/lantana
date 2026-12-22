@@ -29,8 +29,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 71 | `Examples.Callback.skip_known` | theorem | 2 (examples 2) |  | merge | `runs`, the unit thunk and its claim are defined in three files: one home in a library (E2) |
 | 77 | `Examples.Callback.demo_spec` | theorem | 1 (examples 1) | D | keep· |  |
 | 101 | `Examples.Callback.demo_adequate` | theorem | 0 | D | keep· |  |
-| 106 | `Examples.Callback.keepN` | abbrev | 2 (examples 2) |  | drop | no program, not closed; `keep_run` has no user (E10) |
-| 109 | `Examples.Callback.keep_known` | theorem | 1 (examples 1) |  | drop | no program, not closed; `keep_run` has no user (E10) |
+| 106 | `Examples.Callback.keepN` | abbrev | 2 (examples 2) |  | drop | no program, not closed; `keep_run` has no user (E10); used only by `Examples.Callback.keep_known`, `Examples.Callback.keep_run`, dropped too |
+| 109 | `Examples.Callback.keep_known` | theorem | 1 (examples 1) |  | drop | no program, not closed; `keep_run` has no user (E10); used only by `Examples.Callback.keep_run`, dropped too |
 | 118 | `Examples.Callback.keep_run` | theorem | 0 | D | drop | no program, not closed; `keep_run` has no user (E10) |
 
 ## `Examples/CounterClient.lean` — 71 lines, 5 declarations
@@ -308,7 +308,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 31 | `Examples.TwoLocks.instLockTicketSig` | instance | 3 (examples 3) |  | move | the second closing of `LockClient`: into `LockClient.lean` (E1) |
 | 33 | `Examples.TwoLocks.counterClient_ticket_adequate` | theorem | 0 |  | move | the second closing of `LockClient`: into `LockClient.lean` (E1) |
 | 37 | `Examples.TwoLocks.callbackClient_ticket_adequate` | theorem | 0 |  | move | the second closing of `LockClient`: into `LockClient.lean` (E1) |
-| 45 | `Examples.TwoLocks.twoLockClient` | def | 2 (examples 2) |  | drop | repeats the script of `LockClient` at two locks (E1, E2) |
-| 62 | `Examples.TwoLocks.twoLockClient_spec` | theorem | 1 (examples 1) |  | drop | repeats the script of `LockClient` at two locks (E1, E2) |
-| 115 | `Examples.TwoLocks.twoLockSig` | abbrev | 3 (examples 3) | D | drop | repeats the script of `LockClient` at two locks (E1, E2) |
+| 45 | `Examples.TwoLocks.twoLockClient` | def | 2 (examples 2) |  | drop | repeats the script of `LockClient` at two locks (E1, E2); used only by `Examples.TwoLocks.twoLockClient_adequate`, `Examples.TwoLocks.twoLockClient_spec`, dropped too |
+| 62 | `Examples.TwoLocks.twoLockClient_spec` | theorem | 1 (examples 1) |  | drop | repeats the script of `LockClient` at two locks (E1, E2); used only by `Examples.TwoLocks.twoLockClient_adequate`, dropped too |
+| 115 | `Examples.TwoLocks.twoLockSig` | abbrev | 3 (examples 3) | D | move | the signature of `NestedLocks` and `LockedCallback`: into `NestedLocks.lean` (E1) |
 | 120 | `Examples.TwoLocks.twoLockClient_adequate` | theorem | 0 | D | drop | repeats the script of `LockClient` at two locks (E1, E2) |

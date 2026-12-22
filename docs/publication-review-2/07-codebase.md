@@ -47,7 +47,7 @@ statement of modification.
   names `gpaco`, `gupaco`, `rclo`, `wcompatible` are paco's). `NOTICE` has an entry in that style
   for CRIS ("follows the pattern, no file copied") and none for paco.
 
-### C1 (major). One library holds the theory, the tests, the limits and the case studies
+### A1 (major). One library holds the theory, the tests, the limits and the case studies
 
 `lakefile.toml` declares one `lean_lib`, `NoStepIndex`, and `NoStepIndex.lean` imports every
 module. The usage guide tells a user to `import NoStepIndex`. That import brings 89 files of tests,
@@ -64,7 +64,7 @@ cannot be cloned, built or checked without the repository around it, and its fou
 a directory with those of another development. For a publication the package and its documents
 should stand alone.
 
-### C2 (major). The critical path is larger than what the user's results rest on
+### A2 (major). The critical path is larger than what the user's results rest on
 
 The README defines the critical path as `Model/`, `ProgramLogic/` and `IProp.lean` — 59 files,
 11,377 lines — and says "the interface rests on each of them". That holds of files. Of the 1,389
@@ -74,10 +74,10 @@ declarations of the path:
 |---|---:|
 | a case study or a verified library | 786 |
 | the interface, the HeapLang instance or the proof mode only | 91 |
-| `Lib/` or `Extensions/` only | 87 |
+| `Lib/` or `Extensions/` only | 89 |
 | `Limits/` only | 62 |
-| tests only | 206 |
-| nothing | 157 |
+| tests only | 207 |
+| nothing | 154 |
 
 So 512 declarations of the path (37 %) are not reached from the user's side at all. Eight files of
 the path hold no declaration that a case study or a library reaches (`Model/Inv/FUpdLe`,
@@ -94,7 +94,7 @@ Decide per item with the tables of `declarations/`, then make the claim checkabl
 this review (`census/`, 12 seconds on a built tree) can be a step of the gate — every declaration
 of the path is reached from the interface, or is in a list of results stated for their own sake.
 
-### C3 (medium). The directories depend on each other in ways the layout does not show
+### A3 (medium). The directories depend on each other in ways the layout does not show
 
 - `Limits/` imports three files of `Tests/`, and `Tests/` imports two files of `Limits/` (E12).
 - `Tests/` imports five files of `Examples/` and pins their statements (E1).
@@ -106,7 +106,7 @@ of the path is reached from the interface, or is in a list of results stated for
 A directory of fixtures, no import between `Tests/` and `Limits/`, and no Lean source under
 `docs/`.
 
-### C4 (medium). Names
+### A4 (medium). Names
 
 - **The rule the package cites is not its own.** The README says names follow `docs/naming.md`.
   That file is the naming note of the main development (its examples are that development's), and
@@ -129,34 +129,60 @@ A directory of fixtures, no import between `Tests/` and `Limits/`, and no Lean s
 - **Two things under one name**: `Limits/` and `Model/Inv/Limits.lean`; `Core.lean` twice;
   `Robust`/`robust`; `IProp`/`iProp`.
 
-### C5 (minor). Claims of the README to correct
+### A5 (minor). Claims of the README to correct
 
 - "so that every declaration is public": 27 declarations in 16 files are `private`.
 - "Main theorems" lists 118 statements in 275 of the README's 525 lines. A list of that length is
   an index. A reader needs the six or eight that carry the development: soundness of the update,
   adequacy and termination at the model, consistency and coinduction of what is known, the
-  combination, adequacy of a triple at a signature, and `ne_valid` (E11). Some named headline
-  statements are not what the user's side uses: `Lattice.known_consistent` and
-  `Lattice.Generated.mem` are first reached from `Lib/` and `Extensions/`;
-  `known_eq_sInf`, `known_comp`, `same_known`, `Theory.known_cofix` from tests;
-  `fupd_soundness`, `Claims.known_intro`, `Claims.known_cofix` from limits. That is not a defect
-  of the theorems; it shows that the interface reaches the same facts by other statements (T6).
+  combination, adequacy of a triple at a signature, and `ne_valid` (E11). By the census, the list
+  is also not a list of what the development rests on. 33 of the 118 are end results (the 17
+  closing theorems of the case studies and of the quicksort library, the 16 statements of
+  `Limits/`). The other 85:
+
+  | Reached by | Main theorems | |
+  |---|---:|---|
+  | a case study or a library | 30 | |
+  | the interface, the instance or the proof mode only | 6 | `ReadsNative.read_repr`, `savedProp_alloc`, `invAt_alloc_open`, `fits_fupd`, `Level.fits_eval`, `Theory.storedUpdate_elim` |
+  | `Lib/` or `Extensions/` only | 16 | among them `Lattice.known_consistent`, `Lattice.knownAt_consistent`, `Theory.fits_known`, `Theory.known_plain`, `Claims.valid_of_fupdLe`, the four `withdraw`/`deposit` |
+  | limits only | 3 | `fupd_soundness`, `Claims.known_of_plain`, `Theory.known_wp` |
+  | tests only | 19 | `fits_known`, `fits_knownAt`, `same_known_of_fitsAll`, `storable_and_fits_known`, `Lattice.same_known`, `CallSpec.pwp_close_union`, `CallSpec.pwp_link`, `Claims.known_consequence`, `Claims.known_cofix_map`, `Moves.wand`, `Level.Above.import_plain`, `Level.Above.import_known`, `Theory.restrictLocal_known`, `Sig.storedUpdate_elim`, `Sig.known_cofix_map_pure_step_triple`, `savedProp_agree`, `savedPred_agree`, `storable_nativeOnlyInterp_iff`, `not_fits_ownIn` |
+  | nothing | 11 | `fupd_pure_keep`, `WithNative.storable_extend_iff`, `not_fits_fupd_top`, `Code.native_handle`, `gwp_mono_callSpec_persistent`, `Claims.known_of_fupdLe`, `Claims.plain_known_of_fupdLe`, `Claims.mixed_intro`, `Claims.Generated.positive`, `Moves.comp`, `Sig.inv_acc` |
+
+  That a headline statement is not what the user's side uses is not a defect of the statement:
+  the interface reaches the same facts by other statements (`Lattice.known_consistent` through
+  `Generated.known_le_apply`, T6). But 30 of the 85 have no user outside tests, and for
+  `CallSpec.pwp_close_union`, `CallSpec.pwp_link`, `Theory.withdraw` and `Theory.deposit` the one
+  test applies the rule where its distinguishing hypothesis does no work (E20). The 30 are a list
+  to cut from the README, and the list of what to decide in the theory (T2, T6, X5, M3, P5).
 - The layout table calls `Extensions/` "theory the interface does not use"; by declarations, the
-  path holds as much again (C2).
+  path holds as much again (A2).
 - "Provenance" points to design notes kept as records under `docs/history/`: internal history,
   not for a reader of the publication.
 
-### C6 (minor). The build's settings and the lint
+### A6 (minor). The build's settings and the lint
 
 - `linter.missingDocs = false` in the lakefile, and the README says of docstrings "the linter asks
   for it". The linter meant is Batteries' `docBlame`, run by `scripts/LintAll.lean`; say so.
 - `weak.linter.iris.style.longLine = false` while the gate checks the length itself.
+- The linter settings of `lakefile.toml` are Iris-Lean's, line for line (checked by `diff`); seven
+  linters are off in both (`missingDocs`, `omit`, `loopingSimpArgs`, `unusedDecidableInType`,
+  `docPrime`, `style.setOption`, `style.longLine`). Say in the README which of them the gate
+  replaces (docstrings, line length) and which are off.
+- `set_option synthInstance.checkSynthOrder false in` precedes eight proof-mode instances: four
+  in `Model/Logic/Own.lean` (ll. 307–325), one in `Model/Inv/FUpd.lean` (l. 252), two in
+  `ProofMode/Invariants.lean` (ll. 40, 56), one in `ProofMode/Codes.lean` (l. 31). It is the only
+  check of Lean that a file of the package switches off, and it is Iris-Lean's practice for
+  such instances (59 uses there). Three of the eight give the reason in a comment, the four of
+  `Own.lean` name the upstream instance they follow, and `intoAcc_handle` (`Codes.lean`) says
+  nothing. Five of the eight are on the critical path (M1). The only other option set in a file
+  is `pp.mvars false`, four times in two tests.
 - The 13 expected findings of Batteries' lint are all `unusedArguments` at instance arguments that
   only gate instance search (`invP [HasRank P r]`, `Theory.wpAt [Calls T J]`, `heapSig`, …). That
   is a use of an argument the linter cannot see; an attribute or a comment at each place would say
   it where it is read.
 
-### C7 (medium). The documents
+### A7 (medium). The documents
 
 - **`docs/two-foundations.md`** (1,933 lines). Accurate; long because it is also the reference
   manual: §5, the formula language — "one layer above" in the owner's framing — is 940 lines,
@@ -173,17 +199,20 @@ A directory of fixtures, no import between `Tests/` and `Limits/`, and no Lean s
 - **Related work for the first foundation is missing everywhere** (T11): stratified and
   predicative higher-order separation logics, the later-free and transfinite alternatives.
 - **`docs/no-step-index-usage.md`**: the table of tactics (H15); it tells the user to
-  `import NoStepIndex` (C1); what it promises a user needs (three lines of header) no example
+  `import NoStepIndex` (A1); what it promises a user needs (three lines of header) no example
   achieves (E8).
-- **`docs/no-step-index-interface.md`** is a record of a design process, stale against the code;
-  with `docs/no-step-index-review*.md`, `docs/no-step-index-response.md`, `docs/review-guide.md`
-  and `docs/history/` it is working material of the project, not documentation of the package. I
-  did not read the reviews among them (the owner asked for an independent review); they should
-  not ship.
+- **`docs/no-step-index-interface.md`** is, by its own first paragraph, the record of a design
+  process, and it cites files at paths they no longer have (ll. 754 and 756:
+  `ProgramLogic/WeakestPre/Link.lean` and `ProgramLogic/Formula/Import.lean`, both now under
+  `Extensions/`). With `docs/no-step-index-review*.md`, `docs/no-step-index-response.md`,
+  `docs/review-guide.md` and `docs/history/` it is working material of the project, not
+  documentation of the package, and should not ship. I did not read these documents (the owner
+  asked for an independent review); of this one I read the first paragraph, and one delegated
+  reader consulted it for the history of `Tests/ProgramLogic/` (see the README of this report).
 - **`docs/no-step-index-review-guide.md`** states that a reviewer of the theory reads the critical
-  path and nothing else. See C2.
+  path and nothing else. See A2.
 
-### C8 (minor). One list of contributions to Iris-Lean
+### A8 (minor). One list of contributions to Iris-Lean
 
 The pinned Iris-Lean is the owner's fork. Across the chapters the same remedy recurs: fix it
 upstream and delete it here. Collected:
@@ -209,7 +238,7 @@ cause of most of the restated material.
 ## 7.3 The gate's scripts
 
 `scripts/`: nine programs and two lists, 1,625 lines. I read every line, ran the gate (exit 0,
-[`wip/gate-output.txt`](wip/gate-output.txt)) and ran three of the scripts again on inputs of my
+[`checks/gate-output.txt`](checks/gate-output.txt)) and ran three of the scripts again on inputs of my
 own (below).
 
 What is strong, beyond §7.1: each script's header says what it checks and where it approximates
@@ -222,8 +251,8 @@ check reads 2,952 citations in the comments of the package and its six documents
 
 | Rule | What the script says it shows | What it checks | What escapes |
 |---|---|---|---|
-| R9 (`check-layers.py` ll. 76–79) | "the critical path holds nothing that the interface does not rest on … no file that only a test or an extension uses" | every module of the path is in the import closure of a module of `HeapLang/Sig/` | by declarations, five modules of the path hold nothing that an example, a library, the interface, the instance or the proof mode uses: `Model/Inv/FUpdLe` (10 declarations: `Extensions/` 8, tests 1, limits 1), `Model/Inv/Limits` (10: limits 4, tests 3, nothing 3), `Model/Knowledge/Cut` (10: `Extensions/` 7, nothing 3), `ProgramLogic/Knowledge/Positions` (7: limits 2, nothing 5), `ProgramLogic/WeakestPre/Simulation` (11: `Extensions/` 3, tests 3, nothing 5). C2 |
-| R8 (ll. 69–74) | "So every declaration is public, and every definition unfolds for an importer" | the form of the file: `module`, `public import`, one `@[expose] public section` | 27 `private` declarations in 16 files (C5) |
+| R9 (`check-layers.py` ll. 76–79) | "the critical path holds nothing that the interface does not rest on … no file that only a test or an extension uses" | every module of the path is in the import closure of a module of `HeapLang/Sig/` | by declarations, five modules of the path hold nothing that an example, a library, the interface, the instance or the proof mode uses: `Model/Inv/FUpdLe` (10 declarations: `Extensions/` 8, tests 1, limits 1), `Model/Inv/Limits` (10: limits 4, tests 3, nothing 3), `Model/Knowledge/Cut` (10: `Extensions/` 7, nothing 3), `ProgramLogic/Knowledge/Positions` (7: limits 2, nothing 5), `ProgramLogic/WeakestPre/Simulation` (11: `Extensions/` 3, tests 3, nothing 5). A2 |
+| R8 (ll. 69–74) | "So every declaration is public, and every definition unfolds for an importer" | the form of the file: `module`, `public import`, one `@[expose] public section` | 27 `private` declarations in 16 files (A5) |
 | R4 (ll. 36–41) | "a case study and a test of the interface are stated at a signature" | the file imports `HeapLang/Sig/Basic` | `Tests/Interface/Linking.lean` and `Var.lean` are written in the words of the model (E18) |
 | step 6, "closed theorems" (`Axioms.lean` ll. 32–36) | "statements about executions" | the name contains `safe`, `adequacy` or `soundness` | none of the 32 closing theorems of `Examples/`, which are named `…_adequate` and `…_terminates` (E7); the 22 printed are 13 rules of soundness and adequacy and 9 theorems of `Tests/ProgramLogic/` named `…_safe` |
 | step 3 (`check-citations.py`) | "every declaration … cited … exists" | the components of the citation end the name of some constant of the package or of a dependency | 108 of the 2,952 citations match more than one declaration of the package (44 names: `fits_known` three, `acquire_spec` three, `twp_total` two, `client_closed` a test of the interface and a test of the program logic). A name without `_` or `.` is not looked at |
@@ -232,7 +261,7 @@ None of these is wrong about what it checks. The README repeats four of them in 
 wording (ll. 98, 174, 466, 496).
 
 **Recommendation.** Word the conclusions as what is checked, or strengthen the check: R9 by
-declarations (the census of this review, C2); R8 with a search for `private`; step 3 by asking
+declarations (the census of this review, A2); R8 with a search for `private`; step 3 by asking
 for the namespace when the short name is ambiguous in the package.
 
 ### G2 (minor). What no step checks
@@ -265,7 +294,7 @@ Steps 3, 4, 8 and 9 read `../docs/` (step 9 searches the review guide for the co
 `StatementBase.lean` prints), steps 2 and 3 read `../.lake/packages`, and step 7 runs the
 repository's naming lint, written for the root `Lantana`, through a copy of `Dump.lean` that
 `sed` patches to accept the root `NoStepIndex` (`naming-lint.sh` ll. 23–26; the script exits
-with 2 when the patch no longer applies). With C1: for a publication the package carries its
+with 2 when the patch no longer applies). With A1: for a publication the package carries its
 documents and its lint, and the lint takes the root as an argument.
 
 ### G4 (minor). `naming-dropped.txt` puts the history of the project into the gate
@@ -284,5 +313,5 @@ list served the renaming; in a published package it is a record of old names, an
 - `StatementBase.lean` allows four modules "beside the path" by name (`beside`, l. 30); T3 is
   what that list shows: the closing theorems are stated with the signature, the heap and the
   state of HeapLang, and with 291 definitions.
-- The 13 expected findings of `LintAll.lean` are in C6.
+- The 13 expected findings of `LintAll.lean` are in A6.
 - Every script has the licence header that no Lean file of the package has (B1).

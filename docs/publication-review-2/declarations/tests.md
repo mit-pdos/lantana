@@ -56,7 +56,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
 | 238 | `Tests.Interface.Codes.pointsToZero` | abbrev | 18 (tests 18) |  | keep· |  |
-| 260 | `Tests.Interface.Codes.isLock` | def | 4 (tests 4) | D | drop | a second definition of the handle of `HeapLang/Lib/SpinLock.lean` (E19) |
+| 260 | `Tests.Interface.Codes.isLock` | def | 4 (tests 4) | D | drop | a second definition of the handle of `HeapLang/Lib/SpinLock.lean` (E19); used only by 4 `example`s of `Tests/Interface/Codes.lean` |
 | 585 | `Tests.Interface.Codes.again` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
 | 588 | `Tests.Interface.Codes.nativeCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
 | 591 | `Tests.Interface.Codes.pureCode` | abbrev | 0 |  | merge | fixtures of 48 pins of one mechanism: six cases do (E19) |
@@ -154,7 +154,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
 | 26 | `Tests.Interface.Var.VarF` | abbrev | 18 (tests 18) | D | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
-| 29 | `Tests.Interface.Var.VarF.instUCMRA` | instance | 7 (tests 7) |  | drop | a workaround that is not needed: the files elaborate without it (E18, check C20) |
+| 29 | `Tests.Interface.Var.VarF.instUCMRA` | instance | 7 (tests 7) |  | drop | a workaround that is not needed: the files elaborate without it (E18, check C20); the seven declarations that select it elaborate without it |
 | 38 | `Tests.Interface.Var.auth` | def | 7 (tests 7) |  | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
 | 42 | `Tests.Interface.Var.frag` | def | 5 (tests 5) |  | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
 | 46 | `Tests.Interface.Var.auth_hasRank` | instance | 1 (tests 1) |  | move | a library of a ghost variable, the only worked ghost constructor of a user: `Examples/` or `Lib/` (E18) |
@@ -302,7 +302,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 53 | `Tests.Model.Foundations.StoredUpdate.cellInterp` | def | 16 (tests 16) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
 | 58 | `Tests.Model.Foundations.StoredUpdate.valid` | def | 12 (tests 12) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
 | 62 | `Tests.Model.Foundations.StoredUpdate.update` | def | 8 (tests 8) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
-| 68 | `Tests.Model.Foundations.StoredUpdate.cellInterp_cell` | theorem | 1 (tests 1) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
+| 68 | `Tests.Model.Foundations.StoredUpdate.cellInterp_cell` | theorem | 2 (tests 2) |  | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
 | 71 | `Tests.Model.Foundations.StoredUpdate.cellInterp_self` | theorem | 3 (tests 3) | D | move | a demonstration that the documents cite as the theory: an example of the model, not a test (E3) |
 | 76 | `Tests.Model.Foundations.StoredUpdate.fits_tokState` | theorem | 1 (tests 1) |  | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
 | 79 | `Tests.Model.Foundations.StoredUpdate.fits_post` | theorem | 1 (tests 1) |  | decide | the fitting of what is known is proved and nothing consumes it: the file compiles without it (E13, T2, check C18) |
@@ -475,7 +475,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
 | 29 | `Tests.ProgramLogic.Formula.Ambient.ambient` | abbrev | 15 (tests 15) |  | keep· |  |
-| 32 | `Tests.ProgramLogic.Formula.Ambient.ambient_preservesFits` | instance | 12 (tests 12) |  | keep· |  |
+| 32 | `Tests.ProgramLogic.Formula.Ambient.ambient_preservesFits` | instance | 12 (tests 12) |  | move | the instance at one specification of a lemma the library lacks: `CallSpec.PreservesFits` for `triples` (E22, check C25) |
 | 36 | `Tests.ProgramLogic.Formula.Ambient.plusTwo` | abbrev | 5 (tests 5) |  | keep· |  |
 | 39 | `Tests.ProgramLogic.Formula.Ambient.addTwo` | abbrev | 6 (tests 6) |  | keep· |  |
 | 42 | `Tests.ProgramLogic.Formula.Ambient.twice_known` | theorem | 2 (tests 2) | D | keep· |  |
@@ -512,15 +512,15 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 32 | `Tests.ProgramLogic.Formula.Client.pt` | abbrev | 4 (tests 4) |  | keep· |  |
-| 36 | `Tests.ProgramLogic.Formula.Client.unitClaim` | abbrev | 7 (tests 7) |  | keep· |  |
-| 40 | `Tests.ProgramLogic.Formula.Client.taskCell` | abbrev | 5 (tests 5) |  | keep· |  |
-| 47 | `Tests.ProgramLogic.Formula.Client.exchange_known` | theorem | 3 (tests 3) | D | keep· |  |
-| 70 | `Tests.ProgramLogic.Formula.Client.exchange_run` | theorem | 1 (tests 1) |  | keep· |  |
-| 75 | `Tests.ProgramLogic.Formula.Client.skip_known` | theorem | 1 (tests 1) |  | keep· |  |
-| 80 | `Tests.ProgramLogic.Formula.Client.run_cell` | theorem | 1 (tests 1) |  | keep· |  |
-| 99 | `Tests.ProgramLogic.Formula.Client.demo_closed` | theorem | 1 (tests 1) |  | keep· |  |
-| 125 | `Tests.ProgramLogic.Formula.Client.exchange_safe` | theorem | 3 (tests 3) | D | keep· |  |
+| 32 | `Tests.ProgramLogic.Formula.Client.pt` | abbrev | 4 (tests 4) |  | merge | `World.pt`, `World.task`, `World.makeCell` at an abstract level; `Examples.Callback` at the interface (E21) |
+| 36 | `Tests.ProgramLogic.Formula.Client.unitClaim` | abbrev | 7 (tests 7) |  | merge | `World.pt`, `World.task`, `World.makeCell` at an abstract level; `Examples.Callback` at the interface (E21) |
+| 40 | `Tests.ProgramLogic.Formula.Client.taskCell` | abbrev | 5 (tests 5) |  | merge | `World.pt`, `World.task`, `World.makeCell` at an abstract level; `Examples.Callback` at the interface (E21) |
+| 47 | `Tests.ProgramLogic.Formula.Client.exchange_known` | theorem | 3 (tests 3) | D | decide | `Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21) |
+| 70 | `Tests.ProgramLogic.Formula.Client.exchange_run` | theorem | 1 (tests 1) |  | decide | `Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21) |
+| 75 | `Tests.ProgramLogic.Formula.Client.skip_known` | theorem | 1 (tests 1) |  | decide | `Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21) |
+| 80 | `Tests.ProgramLogic.Formula.Client.run_cell` | theorem | 1 (tests 1) |  | decide | `Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21) |
+| 99 | `Tests.ProgramLogic.Formula.Client.demo_closed` | theorem | 1 (tests 1) |  | decide | `Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21) |
+| 125 | `Tests.ProgramLogic.Formula.Client.exchange_safe` | theorem | 3 (tests 3) | D | rename | the safety of `demo` (E23) |
 
 ## `Tests/ProgramLogic/Formula/Decorator.lean` — 189 lines, 28 declarations
 
@@ -541,11 +541,11 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 80 | `Tests.ProgramLogic.Formula.Decorator.plain_input` | theorem | 2 (tests 2) |  | keep· |  |
 | 83 | `Tests.ProgramLogic.Formula.Decorator.plain_decorated` | theorem | 3 (tests 3) |  | keep· |  |
 | 86 | `Tests.ProgramLogic.Formula.Decorator.contract_plain` | theorem | 2 (tests 2) |  | keep· |  |
-| 90 | `Tests.ProgramLogic.Formula.Decorator.withdraw_wp` | theorem | 0 |  | keep· |  |
-| 98 | `Tests.ProgramLogic.Formula.Decorator.deposit_wp` | theorem | 0 |  | keep· |  |
-| 111 | `Tests.ProgramLogic.Formula.Decorator.outputsWp` | def | 1 (tests 1) |  | keep· |  |
+| 90 | `Tests.ProgramLogic.Formula.Decorator.withdraw_wp` | theorem | 0 |  | drop | the bridge of the first is refuted by a limit, the bridge of the second makes the conclusion trivial (E20, check C21) |
+| 98 | `Tests.ProgramLogic.Formula.Decorator.deposit_wp` | theorem | 0 |  | drop | the bridge of the first is refuted by a limit, the bridge of the second makes the conclusion trivial (E20, check C21) |
+| 111 | `Tests.ProgramLogic.Formula.Decorator.outputsWp` | def | 1 (tests 1) |  | decide | `known_plain` under a wand, proved through a classical case split to exercise `Moves.to_replaceLocal`: say so (E20) |
 | 115 | `Tests.ProgramLogic.Formula.Decorator.contractKnownInput` | abbrev | 2 (tests 2) |  | keep· |  |
-| 119 | `Tests.ProgramLogic.Formula.Decorator.withdraw_known_input` | theorem | 1 (tests 1) |  | keep· |  |
+| 119 | `Tests.ProgramLogic.Formula.Decorator.withdraw_known_input` | theorem | 1 (tests 1) |  | decide | `known_plain` under a wand, proved through a classical case split to exercise `Moves.to_replaceLocal`: say so (E20) |
 | 133 | `Tests.ProgramLogic.Formula.Decorator.contractRun` | abbrev | 2 (tests 2) |  | keep· |  |
 | 137 | `Tests.ProgramLogic.Formula.Decorator.withdraw_run` | theorem | 1 (tests 1) | D | keep· |  |
 | 144 | `Tests.ProgramLogic.Formula.Decorator.decorate` | def | 3 (tests 3) |  | keep· |  |
@@ -562,12 +562,12 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 27 | `Tests.ProgramLogic.Formula.ImportReader.ok` | abbrev | 3 (tests 3) |  | keep· |  |
 | 30 | `Tests.ProgramLogic.Formula.ImportReader.readClaim` | abbrev | 4 (tests 4) |  | keep· |  |
 | 34 | `Tests.ProgramLogic.Formula.ImportReader.known_of_cellInv` | theorem | 0 |  | keep· |  |
-| 40 | `Tests.ProgramLogic.Formula.ImportReader.theoryAt` | abbrev | 16 (tests 16) |  | keep· |  |
-| 44 | `Tests.ProgramLogic.Formula.ImportReader.level1` | abbrev | 23 (tests 23) |  | keep· |  |
-| 49 | `Tests.ProgramLogic.Formula.ImportReader.instConnectivesOrdinalBaseGFLevel1TyNoneEl` | instance | 6 (tests 6) |  | keep· |  |
-| 53 | `Tests.ProgramLogic.Formula.ImportReader.above` | theorem | 6 (tests 6) | D | keep· |  |
-| 57 | `Tests.ProgramLogic.Formula.ImportReader.theory1` | abbrev | 11 (tests 11) |  | keep· |  |
-| 62 | `Tests.ProgramLogic.Formula.ImportReader.wp1` | abbrev | 6 (tests 6) |  | keep· |  |
+| 40 | `Tests.ProgramLogic.Formula.ImportReader.theoryAt` | abbrev | 16 (tests 16) |  | move | a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22) |
+| 44 | `Tests.ProgramLogic.Formula.ImportReader.level1` | abbrev | 23 (tests 23) |  | move | a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22) |
+| 49 | `Tests.ProgramLogic.Formula.ImportReader.instConnectivesOrdinalBaseGFLevel1TyNoneEl` | instance | 6 (tests 6) |  | move | a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22) |
+| 53 | `Tests.ProgramLogic.Formula.ImportReader.above` | theorem | 6 (tests 6) | D | move | a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22) |
+| 57 | `Tests.ProgramLogic.Formula.ImportReader.theory1` | abbrev | 11 (tests 11) |  | move | a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22) |
+| 62 | `Tests.ProgramLogic.Formula.ImportReader.wp1` | abbrev | 6 (tests 6) |  | move | a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22) |
 | 67 | `Tests.ProgramLogic.Formula.ImportReader.readerCellCode` | abbrev | 4 (tests 4) |  | keep· |  |
 | 73 | `Tests.ProgramLogic.Formula.ImportReader.readerCellInv` | abbrev | 3 (tests 3) |  | keep· |  |
 | 76 | `Tests.ProgramLogic.Formula.ImportReader.readerCellInv_alloc` | theorem | 1 (tests 1) |  | keep· |  |
@@ -603,32 +603,32 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 25 | `Tests.ProgramLogic.Formula.Link.conjunction` | abbrev | 7 (tests 7) |  | keep· |  |
 | 32 | `Tests.ProgramLogic.Formula.Link.conjunctionAlgebra` | def | 4 (tests 4) |  | keep· |  |
 | 37 | `Tests.ProgramLogic.Formula.Link.Conjunction` | abbrev | 3 (tests 3) |  | keep· |  |
-| 52 | `Formula.Code.and` | abbrev | 2 (tests 2) | D | keep· |  |
-| 56 | `Formula.Code.read_and` | theorem | 0 |  | keep· |  |
+| 52 | `Formula.Code.and` | abbrev | 2 (tests 2) | D | rename | a test declares into the library's namespace: `Link.and` in its own (E22) |
+| 56 | `Formula.Code.read_and` | theorem | 0 |  | rename | a test declares into the library's namespace: `Link.and` in its own (E22) |
 | 68 | `Tests.ProgramLogic.Formula.Link.optionOps` | def | 11 (tests 11) |  | keep· |  |
 | 74 | `Tests.ProgramLogic.Formula.Link.option` | abbrev | 2 (tests 2) |  | keep· |  |
 | 77 | `Tests.ProgramLogic.Formula.Link.El` | abbrev | 8 (tests 8) | D | keep· |  |
-| 80 | `Tests.ProgramLogic.Formula.Link.NodeSlot` | inductive | 9 (tests 9) |  | keep· |  |
-| 89 | `Tests.ProgramLogic.Formula.Link.nodeParts` | def | 2 (tests 2) |  | keep· |  |
-| 95 | `Tests.ProgramLogic.Formula.Link.nodes` | abbrev | 19 (tests 19) | D | keep· |  |
+| 80 | `Tests.ProgramLogic.Formula.Link.NodeSlot` | inductive | 9 (tests 9) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
+| 89 | `Tests.ProgramLogic.Formula.Link.nodeParts` | def | 2 (tests 2) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
+| 95 | `Tests.ProgramLogic.Formula.Link.nodes` | abbrev | 19 (tests 19) | D | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
 | 98 | `Tests.ProgramLogic.Formula.Link.asks` | abbrev | 16 (tests 16) | D | keep· |  |
 | 101 | `Tests.ProgramLogic.Formula.Link.Base` | abbrev | 14 (tests 14) | D | keep· |  |
 | 104 | `Tests.ProgramLogic.Formula.Link.GF` | abbrev | 14 (tests 14) | D | keep· |  |
 | 107 | `Tests.ProgramLogic.Formula.Link.Raw` | abbrev | 5 (tests 5) |  | keep· |  |
 | 110 | `Tests.ProgramLogic.Formula.Link.CallClaim` | abbrev | 2 (tests 2) |  | keep· |  |
 | 113 | `Tests.ProgramLogic.Formula.Link.Know` | abbrev | 4 (tests 4) | D | keep· |  |
-| 116 | `Tests.ProgramLogic.Formula.Link.instFragmentInConnectivesTyOptionOpsElNodes` | instance | 1 (tests 1) |  | keep· |  |
-| 118 | `Tests.ProgramLogic.Formula.Link.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | keep· |  |
-| 120 | `Tests.ProgramLogic.Formula.Link.instFragmentInConjunctionNodes` | instance | 2 (tests 2) |  | keep· |  |
-| 122 | `Tests.ProgramLogic.Formula.Link.algebras` | def | 1 (tests 1) |  | keep· |  |
+| 116 | `Tests.ProgramLogic.Formula.Link.instFragmentInConnectivesTyOptionOpsElNodes` | instance | 1 (tests 1) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
+| 118 | `Tests.ProgramLogic.Formula.Link.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
+| 120 | `Tests.ProgramLogic.Formula.Link.instFragmentInConjunctionNodes` | instance | 2 (tests 2) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
+| 122 | `Tests.ProgramLogic.Formula.Link.algebras` | def | 1 (tests 1) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
 | 128 | `Tests.ProgramLogic.Formula.Link.level` | abbrev | 10 (tests 10) | D | keep· |  |
-| 131 | `Tests.ProgramLogic.Formula.Link.instConnectivesOrdinalBaseGFLevelTyOptionOpsEl` | instance | 5 (tests 5) |  | keep· |  |
-| 133 | `Tests.ProgramLogic.Formula.Link.instHandlesOrdinalBaseGFLevel` | instance | 1 (tests 1) |  | keep· |  |
-| 135 | `Tests.ProgramLogic.Formula.Link.instConjunctionBaseGFLevel` | instance | 1 (tests 1) |  | keep· |  |
+| 131 | `Tests.ProgramLogic.Formula.Link.instConnectivesOrdinalBaseGFLevelTyOptionOpsEl` | instance | 5 (tests 5) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
+| 133 | `Tests.ProgramLogic.Formula.Link.instHandlesOrdinalBaseGFLevel` | instance | 1 (tests 1) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
+| 135 | `Tests.ProgramLogic.Formula.Link.instConjunctionBaseGFLevel` | instance | 1 (tests 1) |  | merge | the third world assembled by hand: a sum with one more summand makes the file's point (E22) |
 | 137 | `Tests.ProgramLogic.Formula.Link.theory` | abbrev | 1 (tests 1) | D | keep· |  |
 | 146 | `Tests.ProgramLogic.Formula.Link.taskCell` | abbrev | 1 (tests 1) |  | keep· |  |
 | 150 | `Tests.ProgramLogic.Formula.Link.exchange_known` | theorem | 0 | D | keep· |  |
-| 159 | `Tests.ProgramLogic.Formula.Link.exchange_safe` | theorem | 0 | D | keep· |  |
+| 159 | `Tests.ProgramLogic.Formula.Link.exchange_safe` | theorem | 0 | D | rename | the safety of `demo`; one of four declarations of one statement: an `example` (E21, E23) |
 | 184 | `Tests.ProgramLogic.Formula.Link.handleAndClaim` | def | 1 (tests 1) |  | keep· |  |
 | 188 | `Tests.ProgramLogic.Formula.Link.read_handleAndClaim` | theorem | 0 |  | keep· |  |
 
@@ -636,49 +636,49 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 24 | `Tests.ProgramLogic.Formula.MixedWorld.AskSlot` | inductive | 9 (tests 9) |  | keep· |  |
-| 31 | `Tests.ProgramLogic.Formula.MixedWorld.askParts` | def | 2 (tests 2) |  | keep· |  |
-| 36 | `Tests.ProgramLogic.Formula.MixedWorld.asks` | abbrev | 36 (tests 36) | D | keep· |  |
-| 39 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInCallsExpValAsks` | instance | 11 (tests 11) |  | keep· |  |
-| 41 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInUpdatesAsks` | instance | 8 (tests 8) |  | keep· |  |
-| 43 | `Tests.ProgramLogic.Formula.MixedWorld.U` | abbrev | 35 (tests 35) | D | keep· |  |
-| 46 | `Tests.ProgramLogic.Formula.MixedWorld.GF` | abbrev | 33 (tests 33) | D | keep· |  |
-| 49 | `Tests.ProgramLogic.Formula.MixedWorld.WProp` | abbrev | 6 (tests 6) |  | keep· |  |
-| 52 | `Tests.ProgramLogic.Formula.MixedWorld.Raw` | abbrev | 9 (tests 9) |  | keep· |  |
-| 55 | `Tests.ProgramLogic.Formula.MixedWorld.Claim` | abbrev | 1 (tests 1) | D | keep· |  |
-| 58 | `Tests.ProgramLogic.Formula.MixedWorld.CallClaim` | abbrev | 4 (tests 4) |  | keep· |  |
-| 61 | `Tests.ProgramLogic.Formula.MixedWorld.Know` | abbrev | 3 (tests 3) | D | keep· |  |
-| 64 | `Tests.ProgramLogic.Formula.MixedWorld.algebras` | def | 1 (tests 1) |  | keep· |  |
-| 69 | `Tests.ProgramLogic.Formula.MixedWorld.level` | abbrev | 29 (tests 29) | D | keep· |  |
-| 72 | `Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | keep· |  |
-| 74 | `Tests.ProgramLogic.Formula.MixedWorld.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 6 (tests 6) |  | keep· |  |
-| 76 | `Tests.ProgramLogic.Formula.MixedWorld.validity` | def | 4 (tests 4) |  | keep· |  |
-| 81 | `Tests.ProgramLogic.Formula.MixedWorld.theory` | def | 19 (tests 19) | D | keep· |  |
-| 84 | `Tests.ProgramLogic.Formula.MixedWorld.instCallsBaseGFTheoryExpValStateObservationEmptyCollectionCallSpec` | instance | 7 (tests 7) |  | keep· |  |
-| 86 | `Tests.ProgramLogic.Formula.MixedWorld.instUpdatesOrdinalBaseGFTheory` | instance | 3 (tests 3) |  | keep· |  |
-| 88 | `Tests.ProgramLogic.Formula.MixedWorld.instPreservesFitsOrdinalBaseGFTheory` | instance | 2 (tests 2) |  | keep· |  |
-| 93 | `Tests.ProgramLogic.Formula.MixedWorld.known` | abbrev | 8 (tests 8) | D | keep· |  |
-| 96 | `Tests.ProgramLogic.Formula.MixedWorld.wp` | abbrev | 2 (tests 2) | D | keep· |  |
+| 24 | `Tests.ProgramLogic.Formula.MixedWorld.AskSlot` | inductive | 9 (tests 9) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 31 | `Tests.ProgramLogic.Formula.MixedWorld.askParts` | def | 2 (tests 2) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 36 | `Tests.ProgramLogic.Formula.MixedWorld.asks` | abbrev | 36 (tests 36) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 39 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInCallsExpValAsks` | instance | 11 (tests 11) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 41 | `Tests.ProgramLogic.Formula.MixedWorld.instFragmentInUpdatesAsks` | instance | 8 (tests 8) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 43 | `Tests.ProgramLogic.Formula.MixedWorld.U` | abbrev | 35 (tests 35) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 46 | `Tests.ProgramLogic.Formula.MixedWorld.GF` | abbrev | 33 (tests 33) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 49 | `Tests.ProgramLogic.Formula.MixedWorld.WProp` | abbrev | 6 (tests 6) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 52 | `Tests.ProgramLogic.Formula.MixedWorld.Raw` | abbrev | 9 (tests 9) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 55 | `Tests.ProgramLogic.Formula.MixedWorld.Claim` | abbrev | 1 (tests 1) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 58 | `Tests.ProgramLogic.Formula.MixedWorld.CallClaim` | abbrev | 4 (tests 4) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 61 | `Tests.ProgramLogic.Formula.MixedWorld.Know` | abbrev | 3 (tests 3) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 64 | `Tests.ProgramLogic.Formula.MixedWorld.algebras` | def | 1 (tests 1) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 69 | `Tests.ProgramLogic.Formula.MixedWorld.level` | abbrev | 29 (tests 29) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 72 | `Tests.ProgramLogic.Formula.MixedWorld.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 74 | `Tests.ProgramLogic.Formula.MixedWorld.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 6 (tests 6) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 76 | `Tests.ProgramLogic.Formula.MixedWorld.validity` | def | 4 (tests 4) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 81 | `Tests.ProgramLogic.Formula.MixedWorld.theory` | def | 19 (tests 19) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 84 | `Tests.ProgramLogic.Formula.MixedWorld.instCallsBaseGFTheoryExpValStateObservationEmptyCollectionCallSpec` | instance | 7 (tests 7) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 86 | `Tests.ProgramLogic.Formula.MixedWorld.instUpdatesOrdinalBaseGFTheory` | instance | 3 (tests 3) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 88 | `Tests.ProgramLogic.Formula.MixedWorld.instPreservesFitsOrdinalBaseGFTheory` | instance | 2 (tests 2) |  | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 93 | `Tests.ProgramLogic.Formula.MixedWorld.known` | abbrev | 8 (tests 8) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
+| 96 | `Tests.ProgramLogic.Formula.MixedWorld.wp` | abbrev | 2 (tests 2) | D | move | a fixture; may stay as the one world assembled by hand that the document quotes (E22) |
 
 ## `Tests/ProgramLogic/Formula/NativeLeaves.lean` — 166 lines, 15 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 44 | `Tests.ProgramLogic.Formula.NativeLeaves.bigSig` | abbrev | 3 (tests 3) |  | keep· |  |
-| 50 | `Tests.ProgramLogic.Formula.NativeLeaves.FormU` | abbrev | 3 (tests 3) |  | keep· |  |
-| 53 | `Tests.ProgramLogic.Formula.NativeLeaves.FormGF` | abbrev | 1 (tests 1) |  | keep· |  |
-| 87 | `Tests.ProgramLogic.Formula.NativeLeaves.level_interp_native_true` | theorem | 0 | D | keep· |  |
-| 102 | `Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_native_true` | theorem | 0 | D | keep· |  |
-| 107 | `Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_call` | theorem | 0 | D | keep· |  |
-| 114 | `Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_node` | theorem | 0 | D | keep· |  |
-| 129 | `Tests.ProgramLogic.Formula.NativeLeaves.one` | abbrev | 4 (tests 4) |  | keep· |  |
-| 132 | `Tests.ProgramLogic.Formula.NativeLeaves.two` | abbrev | 6 (tests 6) | D | keep· |  |
-| 135 | `Tests.ProgramLogic.Formula.NativeLeaves.zero_lt_two` | theorem | 1 (tests 1) |  | keep· |  |
-| 137 | `Tests.ProgramLogic.Formula.NativeLeaves.levelTwo` | abbrev | 4 (tests 4) |  | keep· |  |
-| 143 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_native_true` | theorem | 0 | D | keep· |  |
-| 147 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_call` | theorem | 0 | D | keep· |  |
-| 153 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below` | theorem | 1 (tests 1) |  | keep· |  |
-| 157 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below_call` | theorem | 0 | D | keep· |  |
+| 44 | `Tests.ProgramLogic.Formula.NativeLeaves.bigSig` | abbrev | 3 (tests 3) |  | drop | `Signature.none` under a name that says the opposite; its users write `Signature.none` |
+| 50 | `Tests.ProgramLogic.Formula.NativeLeaves.FormU` | abbrev | 3 (tests 3) |  | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 53 | `Tests.ProgramLogic.Formula.NativeLeaves.FormGF` | abbrev | 1 (tests 1) |  | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 87 | `Tests.ProgramLogic.Formula.NativeLeaves.level_interp_native_true` | theorem | 0 | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 102 | `Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_native_true` | theorem | 0 | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 107 | `Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_call` | theorem | 0 | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 114 | `Tests.ProgramLogic.Formula.NativeLeaves.ground_interp_node` | theorem | 0 | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 129 | `Tests.ProgramLogic.Formula.NativeLeaves.one` | abbrev | 4 (tests 4) |  | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 132 | `Tests.ProgramLogic.Formula.NativeLeaves.two` | abbrev | 6 (tests 6) | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 135 | `Tests.ProgramLogic.Formula.NativeLeaves.zero_lt_two` | theorem | 1 (tests 1) |  | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 137 | `Tests.ProgramLogic.Formula.NativeLeaves.levelTwo` | abbrev | 4 (tests 4) |  | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 143 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_native_true` | theorem | 0 | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 147 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_call` | theorem | 0 | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 153 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below` | theorem | 1 (tests 1) |  | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
+| 157 | `Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below_call` | theorem | 0 | D | move | a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22) |
 
 ## `Tests/ProgramLogic/Formula/Positions.lean` — 105 lines, 14 declarations
 
@@ -692,12 +692,12 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 41 | `Tests.ProgramLogic.Formula.Positions.isolated` | abbrev | 2 (tests 2) |  | keep· |  |
 | 48 | `Tests.ProgramLogic.Formula.Positions.wrapper_known` | theorem | 3 (tests 3) | D | keep· |  |
 | 59 | `Tests.ProgramLogic.Formula.Positions.wrapper_wp` | theorem | 2 (tests 2) | D | keep· |  |
-| 68 | `Tests.ProgramLogic.Formula.Positions.wrapper_run_plain` | theorem | 0 |  | keep· |  |
-| 72 | `Tests.ProgramLogic.Formula.Positions.wrapper_run_known` | theorem | 0 |  | keep· |  |
+| 68 | `Tests.ProgramLogic.Formula.Positions.wrapper_run_plain` | theorem | 0 |  | merge | two names for one statement, kept by two entries of the naming allow-list: two `example`s (E23) |
+| 72 | `Tests.ProgramLogic.Formula.Positions.wrapper_run_known` | theorem | 0 |  | merge | two names for one statement, kept by two entries of the naming allow-list: two `example`s (E23) |
 | 77 | `Tests.ProgramLogic.Formula.Positions.known_of_isolated` | theorem | 1 (tests 1) | D | keep· |  |
 | 84 | `Tests.ProgramLogic.Formula.Positions.wrapper_run_isolated` | theorem | 0 |  | keep· |  |
 | 89 | `Tests.ProgramLogic.Formula.Positions.wandCode_alloc` | theorem | 0 |  | keep· |  |
-| 95 | `Tests.ProgramLogic.Formula.Positions.wands_of_pt` | theorem | 0 |  | keep· |  |
+| 95 | `Tests.ProgramLogic.Formula.Positions.wands_of_pt` | theorem | 0 |  | drop | the conjunction of `wrapper_known` and `wrapper_wp` behind a reading that `NativeLeaves` tests |
 
 ## `Tests/ProgramLogic/Formula/PrivateReader.lean` — 78 lines, 9 declarations
 
@@ -717,36 +717,36 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 27 | `Tests.ProgramLogic.Formula.World.Base` | abbrev | 183 (tests 145, limits 38) | D | keep· |  |
-| 30 | `Tests.ProgramLogic.Formula.World.El` | abbrev | 47 (tests 34, limits 13) | D | keep· |  |
-| 33 | `Tests.ProgramLogic.Formula.World.nodeParts` | def | 2 (tests 2) |  | keep· |  |
-| 38 | `Tests.ProgramLogic.Formula.World.nodes` | abbrev | 181 (tests 143, limits 38) | D | keep· |  |
-| 41 | `Tests.ProgramLogic.Formula.World.asks` | abbrev | 146 (tests 108, limits 38) | D | keep· |  |
-| 44 | `Tests.ProgramLogic.Formula.World.U` | abbrev | 153 (tests 115, limits 38) | D | keep· |  |
-| 47 | `Tests.ProgramLogic.Formula.World.GF` | abbrev | 151 (tests 113, limits 38) | D | keep· |  |
-| 50 | `Tests.ProgramLogic.Formula.World.WProp` | abbrev | 57 (tests 36, limits 21) |  | keep· |  |
-| 53 | `Tests.ProgramLogic.Formula.World.Raw` | abbrev | 58 (tests 34, limits 24) |  | keep· |  |
-| 56 | `Tests.ProgramLogic.Formula.World.Claim` | abbrev | 5 (tests 4, limits 1) | D | keep· |  |
-| 59 | `Tests.ProgramLogic.Formula.World.CallClaim` | abbrev | 40 (tests 31, limits 9) |  | keep· |  |
-| 62 | `Tests.ProgramLogic.Formula.World.Know` | abbrev | 18 (tests 12, limits 6) | D | keep· |  |
-| 65 | `Tests.ProgramLogic.Formula.World.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | keep· |  |
-| 67 | `Tests.ProgramLogic.Formula.World.instFragmentInConnectivesTyNoneElNodes` | instance | 3 (tests 3) |  | keep· |  |
-| 69 | `Tests.ProgramLogic.Formula.World.algebrasAt` | def | 6 (tests 6) |  | keep· |  |
-| 74 | `Tests.ProgramLogic.Formula.World.level` | abbrev | 115 (tests 82, limits 33) | D | keep· |  |
-| 77 | `Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | keep· |  |
-| 79 | `Tests.ProgramLogic.Formula.World.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 34 (tests 21, limits 13) |  | keep· |  |
-| 81 | `Tests.ProgramLogic.Formula.World.theory` | abbrev | 52 (tests 34, limits 18) | D | keep· |  |
-| 84 | `Tests.ProgramLogic.Formula.World.Generated` | abbrev | 2 (tests 1, limits 1) | D | keep· |  |
-| 87 | `Tests.ProgramLogic.Formula.World.known` | abbrev | 52 (tests 31, limits 21) | D | keep· |  |
-| 90 | `Tests.ProgramLogic.Formula.World.wp` | abbrev | 14 (tests 13, limits 1) | D | keep· |  |
-| 93 | `Tests.ProgramLogic.Formula.World.plain` | abbrev | 17 (tests 9, limits 8) | D | keep· |  |
-| 96 | `Tests.ProgramLogic.Formula.World.plainKnown` | abbrev | 4 (tests 4) | D | keep· |  |
-| 99 | `Tests.ProgramLogic.Formula.World.top` | abbrev | 5 (limits 5) | D | keep· |  |
-| 102 | `Tests.ProgramLogic.Formula.World.tripleClaim` | abbrev | 1 (tests 1) | D | keep· |  |
-| 107 | `Tests.ProgramLogic.Formula.World.callClaim` | abbrev | 8 (tests 5, limits 3) | D | keep· |  |
-| 111 | `Tests.ProgramLogic.Formula.World.task` | abbrev | 6 (tests 3, limits 3) | D | keep· |  |
-| 115 | `Tests.ProgramLogic.Formula.World.pt` | abbrev | 10 (tests 5, limits 5) |  | keep· |  |
-| 119 | `Tests.ProgramLogic.Formula.World.makeCell` | abbrev | 4 (tests 4) |  | keep· |  |
+| 27 | `Tests.ProgramLogic.Formula.World.Base` | abbrev | 183 (tests 145, limits 38) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 30 | `Tests.ProgramLogic.Formula.World.El` | abbrev | 47 (tests 34, limits 13) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 33 | `Tests.ProgramLogic.Formula.World.nodeParts` | def | 2 (tests 2) |  | merge | assembled by hand where the library's sums write none of these lines (E22, check C27) |
+| 38 | `Tests.ProgramLogic.Formula.World.nodes` | abbrev | 181 (tests 143, limits 38) | D | merge | assembled by hand where the library's sums write none of these lines (E22, check C27) |
+| 41 | `Tests.ProgramLogic.Formula.World.asks` | abbrev | 146 (tests 108, limits 38) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 44 | `Tests.ProgramLogic.Formula.World.U` | abbrev | 153 (tests 115, limits 38) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 47 | `Tests.ProgramLogic.Formula.World.GF` | abbrev | 151 (tests 113, limits 38) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 50 | `Tests.ProgramLogic.Formula.World.WProp` | abbrev | 57 (tests 36, limits 21) |  | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 53 | `Tests.ProgramLogic.Formula.World.Raw` | abbrev | 58 (tests 34, limits 24) |  | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 56 | `Tests.ProgramLogic.Formula.World.Claim` | abbrev | 5 (tests 4, limits 1) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 59 | `Tests.ProgramLogic.Formula.World.CallClaim` | abbrev | 40 (tests 31, limits 9) |  | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 62 | `Tests.ProgramLogic.Formula.World.Know` | abbrev | 18 (tests 12, limits 6) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 65 | `Tests.ProgramLogic.Formula.World.instFragmentInHandlesNodes` | instance | 2 (tests 2) |  | merge | assembled by hand where the library's sums write none of these lines (E22, check C27) |
+| 67 | `Tests.ProgramLogic.Formula.World.instFragmentInConnectivesTyNoneElNodes` | instance | 3 (tests 3) |  | merge | assembled by hand where the library's sums write none of these lines (E22, check C27) |
+| 69 | `Tests.ProgramLogic.Formula.World.algebrasAt` | def | 6 (tests 6) |  | merge | assembled by hand where the library's sums write none of these lines (E22, check C27) |
+| 74 | `Tests.ProgramLogic.Formula.World.level` | abbrev | 115 (tests 82, limits 33) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 77 | `Tests.ProgramLogic.Formula.World.instHandlesOrdinalBaseGFLevel` | instance | 0 |  | merge | assembled by hand where the library's sums write none of these lines (E22, check C27) |
+| 79 | `Tests.ProgramLogic.Formula.World.instConnectivesOrdinalBaseGFLevelTyNoneEl` | instance | 34 (tests 21, limits 13) |  | merge | assembled by hand where the library's sums write none of these lines (E22, check C27) |
+| 81 | `Tests.ProgramLogic.Formula.World.theory` | abbrev | 52 (tests 34, limits 18) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 84 | `Tests.ProgramLogic.Formula.World.Generated` | abbrev | 2 (tests 1, limits 1) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 87 | `Tests.ProgramLogic.Formula.World.known` | abbrev | 52 (tests 31, limits 21) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 90 | `Tests.ProgramLogic.Formula.World.wp` | abbrev | 14 (tests 13, limits 1) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 93 | `Tests.ProgramLogic.Formula.World.plain` | abbrev | 17 (tests 9, limits 8) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 96 | `Tests.ProgramLogic.Formula.World.plainKnown` | abbrev | 4 (tests 4) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 99 | `Tests.ProgramLogic.Formula.World.top` | abbrev | 5 (limits 5) | D | move | used by two limits only: beside `generated_top` in `Limits/ProgramLogic/` (E3) |
+| 102 | `Tests.ProgramLogic.Formula.World.tripleClaim` | abbrev | 1 (tests 1) | D | merge | `Code.tripleClaim` and `Code.callClaim` again; other tests at the same level use the library's (E22) |
+| 107 | `Tests.ProgramLogic.Formula.World.callClaim` | abbrev | 8 (tests 5, limits 3) | D | merge | `Code.tripleClaim` and `Code.callClaim` again; other tests at the same level use the library's (E22) |
+| 111 | `Tests.ProgramLogic.Formula.World.task` | abbrev | 6 (tests 3, limits 3) | D | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 115 | `Tests.ProgramLogic.Formula.World.pt` | abbrev | 10 (tests 5, limits 5) |  | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
+| 119 | `Tests.ProgramLogic.Formula.World.makeCell` | abbrev | 4 (tests 4) |  | move | a fixture that seven tests and three limits import: a file named as one (E3, E22) |
 
 ## `Tests/ProgramLogic/Knowledge/Ambient.lean` — 139 lines, 12 declarations
 
@@ -770,8 +770,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
 | 25 | `Tests.ProgramLogic.Knowledge.Callback.exchange` | def | 6 (tests 6) | D | keep· |  |
-| 28 | `Tests.ProgramLogic.Knowledge.Callback.skip` | def | 3 (tests 3) |  | keep· |  |
-| 31 | `Tests.ProgramLogic.Knowledge.Callback.demo` | def | 5 (tests 5) |  | keep· |  |
+| 28 | `Tests.ProgramLogic.Knowledge.Callback.skip` | def | 3 (tests 3) |  | merge | declared here, used by `Formula/Client.lean` only, declared again in `Examples/Callback.lean`: one declaration (E21) |
+| 31 | `Tests.ProgramLogic.Knowledge.Callback.demo` | def | 5 (tests 5) |  | merge | declared here, used by `Formula/Client.lean` only, declared again in `Examples/Callback.lean`: one declaration (E21) |
 | 37 | `Tests.ProgramLogic.Knowledge.Callback.CellU` | abbrev | 28 (tests 28) | D | keep· |  |
 | 40 | `Tests.ProgramLogic.Knowledge.Callback.CellGF` | abbrev | 27 (tests 27) |  | keep· |  |
 | 44 | `Tests.ProgramLogic.Knowledge.Callback.WProp` | abbrev | 24 (tests 24) |  | keep· |  |
@@ -783,10 +783,10 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 74 | `Tests.ProgramLogic.Knowledge.Callback.tasks_atRank` | theorem | 4 (tests 4) | D | keep· |  |
 | 81 | `Tests.ProgramLogic.Knowledge.Callback.isTask` | def | 13 (tests 13) | D | keep· |  |
 | 84 | `Tests.ProgramLogic.Knowledge.Callback.taskInterp` | abbrev | 5 (tests 5) |  | keep· |  |
-| 89 | `Tests.ProgramLogic.Knowledge.Callback.handle` | abbrev | 2 (tests 2) | D | keep· |  |
-| 94 | `Tests.ProgramLogic.Knowledge.Callback.handle_acc` | theorem | 1 (tests 1) | D | keep· |  |
-| 100 | `Tests.ProgramLogic.Knowledge.Callback.isTask_pwp` | theorem | 1 (tests 1) |  | keep· |  |
-| 105 | `Tests.ProgramLogic.Knowledge.Callback.exchange_isTask` | theorem | 0 | D | keep· |  |
+| 89 | `Tests.ProgramLogic.Knowledge.Callback.handle` | abbrev | 2 (tests 2) | D | decide | the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21) |
+| 94 | `Tests.ProgramLogic.Knowledge.Callback.handle_acc` | theorem | 1 (tests 1) | D | decide | the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21) |
+| 100 | `Tests.ProgramLogic.Knowledge.Callback.isTask_pwp` | theorem | 1 (tests 1) |  | decide | the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21) |
+| 105 | `Tests.ProgramLogic.Knowledge.Callback.exchange_isTask` | theorem | 0 | D | decide | the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21) |
 | 125 | `Tests.ProgramLogic.Knowledge.Callback.both_routes` | theorem | 1 (tests 1) | D | keep· |  |
 | 134 | `Tests.ProgramLogic.Knowledge.Callback.package` | abbrev | 6 (tests 6) |  | keep· |  |
 | 137 | `Tests.ProgramLogic.Knowledge.Callback.fits_package` | theorem | 2 (tests 2) |  | keep· |  |
@@ -800,38 +800,38 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 23 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp` | abbrev | 5 (tests 5) | D | keep· |  |
-| 28 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_stratified` | instance | 1 (tests 1) | D | keep· |  |
-| 31 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredTasks` | abbrev | 1 (tests 1) |  | keep· |  |
-| 35 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp` | theorem | 2 (tests 2) | D | keep· |  |
-| 44 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.same_tasks` | theorem | 0 | D | keep· |  |
-| 55 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.cellInterp_stratified` | theorem | 0 | D | keep· |  |
+| 23 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp` | abbrev | 5 (tests 5) | D | move | a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2) |
+| 28 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_stratified` | instance | 1 (tests 1) | D | move | a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2) |
+| 31 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredTasks` | abbrev | 1 (tests 1) |  | move | a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2) |
+| 35 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp` | theorem | 2 (tests 2) | D | move | a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2) |
+| 44 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.same_tasks` | theorem | 0 | D | move | a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2) |
+| 55 | `Tests.ProgramLogic.Knowledge.CallbackDecoder.cellInterp_stratified` | theorem | 0 | D | move | a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2) |
 
 ## `Tests/ProgramLogic/Knowledge/KnotFactorial.lean` — 191 lines, 21 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 24 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factorial` | def | 6 (tests 6) | D | keep· |  |
-| 29 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factorial_succ` | theorem | 1 (tests 1) |  | keep· |  |
-| 33 | `Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp` | abbrev | 9 (tests 9) | D | keep· |  |
-| 37 | `Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp_decBelow` | theorem | 1 (tests 1) | D | keep· |  |
-| 46 | `Tests.ProgramLogic.Knowledge.KnotFactorial.cellInv_alloc_self` | theorem | 1 (tests 1) |  | keep· |  |
-| 59 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims` | abbrev | 5 (tests 5) |  | keep· |  |
-| 67 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims_atRank` | theorem | 1 (tests 1) |  | keep· |  |
-| 76 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fact` | def | 3 (tests 3) |  | keep· |  |
-| 79 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fact_def` | theorem | 1 (tests 1) |  | keep· |  |
-| 81 | `Tests.ProgramLogic.Knowledge.KnotFactorial.main` | def | 2 (tests 2) |  | keep· |  |
-| 87 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factLt` | def | 5 (tests 5) |  | keep· |  |
-| 90 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factLt_wf` | theorem | 1 (tests 1) |  | keep· |  |
-| 92 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factKnowT` | def | 3 (tests 3) |  | keep· |  |
-| 96 | `Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT` | abbrev | 4 (tests 4) |  | keep· |  |
-| 99 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factDecT` | abbrev | 3 (tests 3) |  | keep· |  |
-| 103 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fits_isFactT` | theorem | 0 |  | keep· |  |
-| 106 | `Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT_twp` | theorem | 1 (tests 1) |  | keep· |  |
-| 111 | `Tests.ProgramLogic.Knowledge.KnotFactorial.twp_load_cell` | theorem | 2 (tests 2) |  | keep· |  |
-| 124 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fact_isFactT` | theorem | 1 (tests 1) | D | keep· |  |
-| 153 | `Tests.ProgramLogic.Knowledge.KnotFactorial.main_twp` | theorem | 1 (tests 1) | D | keep· |  |
-| 185 | `Tests.ProgramLogic.Knowledge.KnotFactorial.main_total` | theorem | 0 | D | keep· |  |
+| 24 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factorial` | def | 6 (tests 6) | D | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 29 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factorial_succ` | theorem | 1 (tests 1) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 33 | `Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp` | abbrev | 9 (tests 9) | D | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 37 | `Tests.ProgramLogic.Knowledge.KnotFactorial.cellInterp_decBelow` | theorem | 1 (tests 1) | D | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 46 | `Tests.ProgramLogic.Knowledge.KnotFactorial.cellInv_alloc_self` | theorem | 1 (tests 1) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 59 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims` | abbrev | 5 (tests 5) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 67 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factClaims_atRank` | theorem | 1 (tests 1) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 76 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fact` | def | 3 (tests 3) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 79 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fact_def` | theorem | 1 (tests 1) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 81 | `Tests.ProgramLogic.Knowledge.KnotFactorial.main` | def | 2 (tests 2) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 87 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factLt` | def | 5 (tests 5) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 90 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factLt_wf` | theorem | 1 (tests 1) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 92 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factKnowT` | def | 3 (tests 3) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 96 | `Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT` | abbrev | 4 (tests 4) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 99 | `Tests.ProgramLogic.Knowledge.KnotFactorial.factDecT` | abbrev | 3 (tests 3) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 103 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fits_isFactT` | theorem | 0 |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 106 | `Tests.ProgramLogic.Knowledge.KnotFactorial.isFactT_twp` | theorem | 1 (tests 1) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 111 | `Tests.ProgramLogic.Knowledge.KnotFactorial.twp_load_cell` | theorem | 2 (tests 2) |  | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 124 | `Tests.ProgramLogic.Knowledge.KnotFactorial.fact_isFactT` | theorem | 1 (tests 1) | D | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 153 | `Tests.ProgramLogic.Knowledge.KnotFactorial.main_twp` | theorem | 1 (tests 1) | D | decide | the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6) |
+| 185 | `Tests.ProgramLogic.Knowledge.KnotFactorial.main_total` | theorem | 0 | D | decide | proves `#120` and concludes termination only (E21) |
 
 ## `Tests/ProgramLogic/Knowledge/Linking.lean` — 101 lines, 7 declarations
 
@@ -842,8 +842,8 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 41 | `Tests.ProgramLogic.Knowledge.Linking.Claim` | inductive | 7 (tests 7) | D | keep· |  |
 | 50 | `Tests.ProgramLogic.Knowledge.Linking.upper` | abbrev | 3 (tests 3) | D | keep· |  |
 | 68 | `Tests.ProgramLogic.Knowledge.Linking.callback_le` | theorem | 1 (tests 1) | D | keep· |  |
-| 77 | `Tests.ProgramLogic.Knowledge.Linking.upper_twice` | theorem | 0 | D | keep· |  |
-| 85 | `Tests.ProgramLogic.Knowledge.Linking.upper_above` | theorem | 0 | D | keep· |  |
+| 77 | `Tests.ProgramLogic.Knowledge.Linking.upper_twice` | theorem | 0 | D | decide | the only applications of `Claims.known_le_known` and `Claims.known_consequence`, from claims that are assumed: start the chain and close (E21) |
+| 85 | `Tests.ProgramLogic.Knowledge.Linking.upper_above` | theorem | 0 | D | decide | the only applications of `Claims.known_le_known` and `Claims.known_consequence`, from claims that are assumed: start the chain and close (E21) |
 
 ## `Tests/ProgramLogic/Knowledge/Mutual.lean` — 187 lines, 17 declarations
 
@@ -859,12 +859,12 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 85 | `Tests.ProgramLogic.Knowledge.Mutual.odd_spec` | theorem | 2 (tests 2) |  | keep· |  |
 | 93 | `Tests.ProgramLogic.Knowledge.Mutual.evenSpec` | abbrev | 1 (tests 1) |  | keep· |  |
 | 96 | `Tests.ProgramLogic.Knowledge.Mutual.oddSpec` | abbrev | 1 (tests 1) |  | keep· |  |
-| 99 | `Tests.ProgramLogic.Knowledge.Mutual.parity_close` | theorem | 0 | D | keep· |  |
+| 99 | `Tests.ProgramLogic.Knowledge.Mutual.parity_close` | theorem | 0 | D | decide | the only application of `CallSpec.pwp_close_union`, and `CallSpec.pwp_close` proves it: a second part that calls the first, or the plain rule (E20, check C22) |
 | 122 | `Tests.ProgramLogic.Knowledge.Mutual.Claim` | inductive | 8 (tests 8) | D | keep· |  |
 | 129 | `Tests.ProgramLogic.Knowledge.Mutual.parity` | abbrev | 4 (tests 4) |  | keep· |  |
 | 142 | `Tests.ProgramLogic.Knowledge.Mutual.partSpec_le_relative` | theorem | 2 (tests 2) |  | keep· |  |
-| 160 | `Tests.ProgramLogic.Knowledge.Mutual.even_valid` | theorem | 1 (tests 1) | D | keep· |  |
-| 169 | `Tests.ProgramLogic.Knowledge.Mutual.odd_valid` | theorem | 1 (tests 1) |  | keep· |  |
+| 160 | `Tests.ProgramLogic.Knowledge.Mutual.even_valid` | theorem | 1 (tests 1) | D | decide | the document's example of `Claims.valid_of_fupdLe`; monotonicity proves it (E20, check C22) |
+| 169 | `Tests.ProgramLogic.Knowledge.Mutual.odd_valid` | theorem | 1 (tests 1) |  | decide | the document's example of `Claims.valid_of_fupdLe`; monotonicity proves it (E20, check C22) |
 | 178 | `Tests.ProgramLogic.Knowledge.Mutual.parity_known` | theorem | 0 | D | keep· |  |
 
 ## `Tests/ProgramLogic/Knowledge/StoredTask.lean` — 145 lines, 19 declarations
@@ -879,7 +879,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 43 | `Tests.ProgramLogic.Knowledge.StoredTask.cellInterp_decBelow` | theorem | 1 (tests 1) | D | keep· |  |
 | 49 | `Tests.ProgramLogic.Knowledge.StoredTask.cellInv` | abbrev | 10 (tests 10) |  | keep· |  |
 | 55 | `Tests.ProgramLogic.Knowledge.StoredTask.cellInv_acc` | theorem | 3 (tests 3) |  | keep· |  |
-| 61 | `Tests.ProgramLogic.Knowledge.StoredTask.floor_cellInv` | theorem | 0 | D | keep· |  |
+| 61 | `Tests.ProgramLogic.Knowledge.StoredTask.floor_cellInv` | theorem | 0 | D | drop | a limit restated, for which the test imports `Limits/` (E12) |
 | 66 | `Tests.ProgramLogic.Knowledge.StoredTask.tasks` | abbrev | 6 (tests 6) |  | keep· |  |
 | 74 | `Tests.ProgramLogic.Knowledge.StoredTask.tasks_atRank` | theorem | 1 (tests 1) | D | keep· |  |
 | 81 | `Tests.ProgramLogic.Knowledge.StoredTask.isTask` | def | 3 (tests 3) | D | keep· |  |
@@ -888,14 +888,14 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 106 | `Tests.ProgramLogic.Knowledge.StoredTask.gwp_run_cell` | theorem | 1 (tests 1) |  | keep· |  |
 | 115 | `Tests.ProgramLogic.Knowledge.StoredTask.knot` | def | 1 (tests 1) |  | keep· |  |
 | 118 | `Tests.ProgramLogic.Knowledge.StoredTask.storeSelf` | def | 1 (tests 1) |  | keep· |  |
-| 121 | `Tests.ProgramLogic.Knowledge.StoredTask.knot_isTask` | theorem | 0 | D | keep· |  |
-| 126 | `Tests.ProgramLogic.Knowledge.StoredTask.storeSelf_isTask` | theorem | 0 | D | keep· |  |
+| 121 | `Tests.ProgramLogic.Knowledge.StoredTask.knot_isTask` | theorem | 0 | D | decide | both assume the handle of the cell and the file never allocates it: allocate and close, or point to `Examples/StoredTask.lean` (E21) |
+| 126 | `Tests.ProgramLogic.Knowledge.StoredTask.storeSelf_isTask` | theorem | 0 | D | decide | both assume the handle of the cell and the file never allocates it: allocate and close, or point to `Examples/StoredTask.lean` (E21) |
 
 ## `Tests/ProgramLogic/WeakestPre/BackEdge.lean` — 49 lines, 1 declarations
 
 | Line | Declaration | Kind | Users | D | Verdict | Note |
 |---:|---|---|---|---|---|---|
-| 27 | `Tests.ProgramLogic.WeakestPre.BackEdge.loop_pwp` | theorem | 0 | D | keep· |  |
+| 27 | `Tests.ProgramLogic.WeakestPre.BackEdge.loop_pwp` | theorem | 0 | D | drop | at an injective context its hypothesis says the program never returns, and the plain bind proves it (E20, check C26); the only user of `pwp_pcoind` |
 
 ## `Tests/ProgramLogic/WeakestPre/HeapLangBasic.lean` — 247 lines, 17 declarations
 
@@ -911,13 +911,13 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 76 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.countUp` | def | 1 (tests 1) |  | keep· |  |
 | 79 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.countUp_pwp` | theorem | 0 |  | keep· |  |
 | 91 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.loop_twp_false` | theorem | 0 | D | keep· |  |
-| 112 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown` | def | 1 (tests 1) |  | keep· |  |
-| 116 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown_twp` | theorem | 0 |  | keep· |  |
-| 146 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.par` | def | 1 (tests 1) |  | keep· |  |
-| 149 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.par_pwp` | theorem | 0 |  | keep· |  |
-| 199 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.stored_update_run` | theorem | 0 | D | keep· |  |
-| 225 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.load` | def | 1 (tests 1) |  | keep· |  |
-| 228 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.load_safe` | theorem | 0 |  | keep· |  |
+| 112 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown` | def | 1 (tests 1) |  | merge | the same program and proof as `Tests/Interface/Total.lean` (E21) |
+| 116 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.countdown_twp` | theorem | 0 |  | merge | the same program and proof as `Tests/Interface/Total.lean` (E21) |
+| 146 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.par` | def | 1 (tests 1) |  | merge | conditional on a world no file provides; `Tests/Interface/Par.lean` closes the same program (E20, E21) |
+| 149 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.par_pwp` | theorem | 0 |  | merge | conditional on a world no file provides; `Tests/Interface/Par.lean` closes the same program (E20, E21) |
+| 199 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.stored_update_run` | theorem | 0 | D | move | a test of the model (`invAt_alloc_dep`, `invAt_of_tagAt`), no program: `Tests/Model/Inv/` (E22) |
+| 225 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.load` | def | 1 (tests 1) |  | merge | quantified over a world its conclusion does not mention; `Tests/Interface/Adequacy.lean` has the closed form (E20, E21) |
+| 228 | `Tests.ProgramLogic.WeakestPre.HeapLangBasic.load_safe` | theorem | 0 |  | merge | quantified over a world its conclusion does not mention; `Tests/Interface/Adequacy.lean` has the closed form (E20, E21) |
 
 ## `Tests/ProgramLogic/WeakestPre/HiddenLibrary.lean` — 185 lines, 17 declarations
 
@@ -926,14 +926,14 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 26 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.incr` | def | 4 (tests 4) |  | keep· |  |
 | 29 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.read` | def | 4 (tests 4) | D | keep· |  |
 | 32 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.client` | def | 3 (tests 3) |  | keep· |  |
-| 40 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.incrSpec` | abbrev | 3 (tests 3) |  | keep· |  |
-| 53 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.readSpec` | abbrev | 3 (tests 3) |  | keep· |  |
+| 40 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.incrSpec` | abbrev | 3 (tests 3) |  | decide | call specifications written field by field where `CallSpec.triples` at `Unit` gives them: say why, or use it |
+| 53 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.readSpec` | abbrev | 3 (tests 3) |  | decide | call specifications written field by field where `CallSpec.triples` at `Unit` gives them: say why, or use it |
 | 68 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.counterSpec` | abbrev | 3 (tests 3) |  | keep· |  |
 | 71 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.client_spec` | theorem | 1 (tests 1) | D | keep· |  |
 | 97 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.WProp` | abbrev | 3 (tests 3) |  | keep· |  |
-| 100 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames` | abbrev | 5 (tests 5) |  | keep· |  |
-| 103 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.clientNames` | abbrev | 1 (tests 1) |  | keep· |  |
-| 106 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames_infiniteNames` | instance | 1 (tests 1) |  | keep· |  |
+| 100 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames` | abbrev | 5 (tests 5) |  | merge | the even names and their infinity, proved a second time (`Tests/Model/Ghost/Worlds.lean`); a `Namespace` has the instance |
+| 103 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.clientNames` | abbrev | 1 (tests 1) |  | merge | the even names and their infinity, proved a second time (`Tests/Model/Ghost/Worlds.lean`); a `Namespace` has the instance |
+| 106 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.libNames_infiniteNames` | instance | 1 (tests 1) |  | merge | the even names and their infinity, proved a second time (`Tests/Model/Ghost/Worlds.lean`); a `Namespace` has the instance |
 | 111 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.counterBody` | abbrev | 3 (tests 3) |  | keep· |  |
 | 114 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.counterInv` | abbrev | 2 (tests 2) |  | keep· |  |
 | 119 | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.counter_step` | theorem | 1 (tests 1) | D | keep· |  |
@@ -957,7 +957,7 @@ Columns: **Users** = declarations that mention it, by part (kernel level, `examp
 | 41 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.mark_persistent` | instance | 1 (tests 1) |  | keep· |  |
 | 44 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.hasRank_mark` | instance | 1 (tests 1) |  | keep· |  |
 | 48 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.counterBody` | abbrev | 2 (tests 2) |  | keep· |  |
-| 52 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.hasRank_counterBody` | instance | 1 (tests 1) |  | keep· |  |
+| 52 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.hasRank_counterBody` | instance | 1 (tests 1) |  | keep | by `hasRank_exists` of `Tests/Model/Ranks/Omega.lean`, which belongs in the library (E3) |
 | 60 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.counter` | def | 2 (tests 2) |  | keep· |  |
 | 63 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.mark_alloc` | theorem | 1 (tests 1) |  | keep· |  |
 | 69 | `Tests.ProgramLogic.WeakestPre.OrdinalHeap.counter_spec` | theorem | 1 (tests 1) | D | keep· |  |

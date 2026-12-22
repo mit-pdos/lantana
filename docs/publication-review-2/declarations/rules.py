@@ -2,8 +2,11 @@
     (module regex, name regex, kinds, reaches, verdict, note)
 and the first rule that matches a declaration gives its verdict.  `kinds`/`reaches` restrict the rule to
 declarations of those kinds / with that Reach (`PF` = reached by the user's side only through the
-`PreservesFits` obligation, finding T2); `None` is no restriction.  T…, M…, P…, X…, H…, E…, C… are the findings of
-the report (chapters 1 to 7)."""
+`PreservesFits` obligation, finding T2); `None` is no restriction.  T…, M…, P…, X…, H…, E…, B…, A…, G… are the
+findings of the report (chapters 1 to 7) and C… its checks (`checks/`).
+
+DROP_WITH_USER, at the end, names the dropped declarations that have a user which stays, with what that user does
+instead; gen.py refuses any other."""
 import re
 
 RULES = []
@@ -52,7 +55,8 @@ rule(r'^Model\.Order\.Lattice$', r'bot|«term⊥»', 'keep', 'a second `⊥` is 
 rule(r'^Model\.Tower\.Rank$', r'max_zero_left|max_zero_right|max_lt', 'drop', 'no user')
 rule(r'^Model\.Tower\.World$', r'proj|glue|sect', 'rename', 'generic name in the root namespace of the package: `World.proj` … (M7)')
 rule(r'^Model\.Tower\.World$', r'core_unit', 'move', 'a fact about any algebra: Prelude / upstream (M7, M10)')
-rule(r'^Model\.Tower\.World$', r'ofPred_toPred|glue_core|sect_core|World\.ghost_valid_iff', 'drop', 'no user')
+rule(r'^Model\.Tower\.World$', r'ofPred_toPred', 'keep', 'used by `repr_lift` only, half of the characterization of `Fits`')
+rule(r'^Model\.Tower\.World$', r'glue_core|sect_core|World\.ghost_valid_iff', 'drop', 'no user')
 rule(r'^Model\.Tower\.Fits$', r'repr|lift', 'rename', 'generic name in the root namespace; `lift` shadows `repr`-style names of Lean (M7)')
 rule(r'^Model\.Tower\.Fits$', r'Fits', 'keep', 'the hypothesis `✓ w` is redundant (T10)')
 rule(r'^Model\.Tower\.Fits$', r'fits_iff_exists_lift|lift_inj|repr_lift', 'keep',
@@ -77,23 +81,28 @@ rule(r'^Model\.Ghost\.Named$', r'not_fits_own', 'move', 'a negative result: `Lim
 rule(r'^Model\.Ghost\.Named$', r'ownBaseNamed_alloc_cofinite', 'drop', 'no user')
 rule(r'^Model\.Ghost\.(In|Base|Named)$', r'.*', 'keep', 'law of an ownership predicate that only tests or extensions use (T9)', reaches=['T', 'E', 'L'])
 rule(r'^Model\.Ghost\.Saved$', r'not_fits_saved|not_fits_savedProp', 'move', 'a negative result: `Limits/Model/` (M2)')
-rule(r'^Model\.Ghost\.Saved$', r'savedPred.*|HasRank\.savedPred|fits_savedPred|asFractional_savedPred|FunLabels', 'drop',
+rule(r'^Model\.Ghost\.Saved$', r'savedPred.*|HasRank\.savedPred|fits_savedPred|asFractional_savedPred|FunLabels|exists_funLabel', 'drop',
      'saved predicates: one `example` in one test uses them; a copy of the saved-proposition laws (M3)')
 rule(r'^Model\.Ghost\.Saved$', None, 'move', 'saved propositions have no library and no case study: `Extensions/` (M3)', reaches=['T', '–', 'E', 'L'])
 rule(r'^Model\.Ghost\.Saved$', None, 'move', 'reached only through `Sig.savedProp…`, which no library or example uses: `Extensions/` (M3)', reaches=['I'])
 
 # ---------------------------------------------------------------- Model/Inv
 rule(r'^Model\.Inv\.Bound$', r'below_top', 'drop', 'no user')
-rule(r'^Model\.Inv\.Cells$', r'Cell\.not_valid_fresh_op_fresh', 'drop', 'no user')
+rule(r'^Model\.Inv\.Cells$', r'Cell\.not_valid_fresh_op_fresh', 'keep',
+     'used only by `fresh_wsat` of `Model/Inv/Limits.lean`, a negative result: limits only once that file moves (M2)')
 rule(r'^Model\.Inv\.Cells$', r'Cell', 'keep', 'the enabled token is stored at every rank and used at rank zero (T10)')
-rule(r'^Model\.Inv\.WSat$', r'pendAt_apply_fresh', 'drop', 'no user')
+rule(r'^Model\.Inv\.WSat$', r'pendAt_apply_fresh', 'keep',
+     'used only by `fresh_wsat` of `Model/Inv/Limits.lean`, a negative result: limits only once that file moves (M2)')
 rule(r'^Model\.Inv\.WSat$', r'RegF', 'merge', 'a second name for `Cells`')
 rule(r'^Model\.Inv\.(WSat|Cells|Bound|FUpd)$', r'wsat_union|pend_union|pendAt_union|wsat_mono_on|wsat_congr_on|Cells\.pend_union|fupd_mono_bound|BoundLe(\..*)?|below_mono',
      'keep', 'support of `fupd_mono_bound`, whose clients are in `Extensions/` and tests (M5)', reaches=['E', 'T'])
 rule(r'^Model\.Inv\.Soundness$', r'fupd_soundness|fupd_soundness_mask', 'keep', 'the soundness statement of the first foundation; the program logic uses `fupd_soundness_of_holds`')
 rule(r'^Model\.Inv\.FUpd$', r'fupd_eq', 'drop', '`rfl`; no user')
 rule(r'^Model\.Inv\.FUpd$', r'fupd_pure_keep|fupd_pure_forall_keep', 'drop', "Iris's plain lemmas restricted to pure; no user")
-rule(r'^Model\.Inv\.FUpd$', r'MakeFUpd|makeFUpd_.*', 'move', 'proof-mode class and instances on the critical path: `ProofMode/` (M1)')
+rule(r'^Model\.Inv\.FUpd$', r'MakeFUpd|makeFUpd_.*', 'move',
+     'the class of `frame_fupd` and its instances, which only the layers above the critical path select: `ProofMode/` (M1)')
+rule(r'^Model\.Inv\.FUpd$', r'elimAcc_of_wp', 'move',
+     'the proof shared by the four `elimAcc_…` instances of the weakest preconditions: with them in `ProofMode/` (M1)')
 rule(r'^Model\.Inv\.FUpdLe$', None, 'move', 'the comparison of updates has no client on the user\'s side: `Extensions/` with `Above` (M5)')
 rule(r'^Model\.Inv\.Fits$', r'HasRank\.fupd', 'decide', 'a native update under an invariant: tests only (T2)')
 rule(r'^Model\.Inv\.Invariants$', r'invP.*', 'keep', 'the invariant of a native proposition: the rule of the first foundation; tests and one instance use it')
@@ -108,10 +117,12 @@ rule(r'^Model\.Knowledge\.Knowledge$', r'known_consistent', 'keep', 'the headlin
 rule(r'^Model\.Knowledge\.Knowledge$', r'known_eq_apply|exists_consistent_no_upper_bound', 'keep', 'no user; a statement of the note (Theorem 1, §1.1)')
 rule(r'^Model\.Knowledge\.Knowledge$', None, 'keep', 'a part of Theorem 1 of the note; tests only', reaches=['T'])
 rule(r'^Model\.Knowledge\.Cut$', None, 'move', 'no client on the user\'s side: `Extensions/Model/Knowledge/` (T10)')
-rule(r'^Model\.Knowledge\.Measure$', r'knownAt_measured_le', 'move', 'no user; goes with `Cut.lean` (T10)')
+rule(r'^Model\.Knowledge\.Measure$', r'knownAt_measured_le', 'move', 'no user; goes with `Cut.lean`: `Extensions/Model/Knowledge/` (T10)')
 rule(r'^Model\.Knowledge\.BIKnowledge$', r'known_equiv_forall', 'drop', 'no user')
 rule(r'^Model\.Knowledge\.BIKnowledge$', r'known_cofix|known_cofix_map|known_intro', 'merge', 'the rule at one more layer (T6)')
 rule(r'^Model\.Combined\.KnownFits$', r'storable_and_fits_known', 'drop', 'a pair of its own hypotheses')
+rule(r'^Model\.Combined\.KnownFits$', r'fits_knownAt', 'move',
+     'the combination at a cut: it uses `knownAt` and goes with `Cut.lean`, to `Extensions/Model/Combined/` (T10); one test uses it (T2)')
 rule(r'^Model\.Combined\.KnownFits$', None, 'decide', 'the combination has no consumer on the user\'s side (T2)')
 
 # ---------------------------------------------------------------- Model/Formula
@@ -121,8 +132,8 @@ rule(r'^Model\.Formula\.Single$', r'extendLocal_inject|restrictLocal_extendLocal
 rule(r'^Model\.Formula\.Single$', None, 'move', 'the one-fragment view of a theory: tests only: `Extensions/` (T8)', reaches=['T', 'E', 'L', '–'])
 rule(r'^Model\.Formula\.Sum$', r'AlgebraFor|AlgebrasFor(\..*)?|ValidityFor|ValiditiesFor(\..*)?|Level\.declared|Theory\.declared', 'move',
      'the declared families: one test uses them: `Extensions/` or drop (T8)')
-rule(r'^Model\.Formula\.(Connectives|Invariants|Updates)$', r'.*_algebraFor|.*_validityFor', 'move', 'goes with the declared families (T8)')
-rule(r'^ProgramLogic\.Formula\.TotalCalls$', r'.*_validityFor', 'move', 'goes with the declared families (T8)')
+rule(r'^Model\.Formula\.(Connectives|Invariants|Updates)$', r'.*_algebraFor|.*_validityFor', 'move', 'goes with the declared families: `Extensions/` or drop (T8)')
+rule(r'^ProgramLogic\.Formula\.TotalCalls$', r'.*_validityFor', 'move', 'goes with the declared families: `Extensions/` or drop (T8)')
 rule(r'^Model\.Formula\.Binders$', r'TyOps(\..*)?|Ty\.types|Ty\.arr|Ty\.list|Ty\.app', 'decide', 'open type codes: two tests use them (T8)', reaches=['T', '–'])
 rule(r'^Model\.Formula\.Invariants$', r'Code\.native_handle', 'drop', 'no user')
 rule(r'^Model\.Formula\.Invariants$', r'HasRank\.handle', 'test', 'instance that nothing selects')
@@ -136,9 +147,13 @@ rule(r'^Model\.Formula\.Meaning$', None, 'test', 'instance that no elaboration i
 
 # ---------------------------------------------------------------- ProgramLogic
 rule(r'^ProgramLogic\.WeakestPre\.Core$', r'context_id|context_comp|PureExec\.one_step', 'move', 'a general fact about languages: Prelude / upstream (P3)')
-rule(r'^ProgramLogic\.WeakestPre\.Core$', r'wpPre_mono_fupdLe(_post)?', 'move', 'goes with `Simulation.lean` (P1)')
-rule(r'^ProgramLogic\.WeakestPre\.Step$', r'fupdClo_eq|wpClo_eq', 'drop', '`rfl`; no user')
-rule(r'^ProgramLogic\.WeakestPre\.Step$', r'wpStep_mono_callSpec|wpStep_mono_fupdLe_post|wpClo_mono_fupdLe', 'move', 'goes with `Simulation.lean` (P1)')
+rule(r'^ProgramLogic\.WeakestPre\.Core$', r'wpPre_mono_fupdLe(_post)?', 'move', 'goes with `Simulation.lean`: `Extensions/` (P1)')
+rule(r'^ProgramLogic\.WeakestPre\.Step$', r'fupdClo_eq|wpClo_eq', 'keep',
+     'a `rfl` lemma; its one use is a `simp only` of `Extensions/ProgramLogic/WeakestPre/Link.lean` '
+     '(l. 115), which the kernel does not record')
+rule(r'^ProgramLogic\.WeakestPre\.Step$', r'wpStep_mono_fupdLe_post|wpClo_mono_fupdLe', 'move', 'goes with `Simulation.lean`: `Extensions/` (P1)')
+rule(r'^ProgramLogic\.WeakestPre\.Step$', r'wpStep_mono_callSpec', 'keep',
+     'used by `Claims.valid_pwp` of the flat interface (T6) and by one test')
 rule(r'^ProgramLogic\.WeakestPre\.Simulation$', None, 'move',
      'monotonicity in the bound, the decoder and the call specification: no client on the user\'s side: `Extensions/` (P1)', reaches=['E', 'T', '–', 'L'])
 rule(r'^ProgramLogic\.WeakestPre\.WeakestPre$', r'gwp_acc', 'rename', '`_acc` is the suffix of accessors (`invAt_acc`); this is accumulation (P4)')
@@ -151,6 +166,8 @@ rule(r'^ProgramLogic\.WeakestPre\.TotalWeakestPre$', r'twp', 'decide', 'no call 
 rule(r'^ProgramLogic\.WeakestPre\.Fits$', r'HasRank\.twp|HasRank\.pwp', 'decide', 'a native weakest precondition under an invariant: tests only (T2)')
 rule(r'^ProgramLogic\.Knowledge\.Claims$', r'Consistent', 'merge', '`Lattice.Consistent` of the validity, defined again: an abbreviation (T10)', kinds=['def'])
 rule(r'^ProgramLogic\.Knowledge\.Claims$', r'valid_of_wpPre|pwp_of_claim|Consistent\.wpStep_relative|known_gwp_fupdLe', 'drop', 'no user')
+rule(r'^ProgramLogic\.Knowledge\.Claims$', r'valid_of_fupdLe|Consistent\.valid_fupdLe|known_le_known', 'move',
+     'a rule of the comparison of updates, used by extensions and tests only: `Extensions/ProgramLogic/Knowledge/`, with `FUpdLe.lean` (M5, P1)')
 rule(r'^ProgramLogic\.Knowledge\.Claims$', None, 'decide', 'the flat interface to knowledge: tests, limits and extensions only (T6)', reaches=['T', 'E', 'L'])
 rule(r'^ProgramLogic\.Knowledge\.TotalClaims$', r'TConsistent', 'merge', '`Lattice.Consistent` of the measured validity, defined again (T10)', kinds=['def'])
 rule(r'^ProgramLogic\.Knowledge\.TotalClaims$', r'tvalid_elim|tknown_cofix', 'drop', 'no user')
@@ -160,6 +177,10 @@ rule(r'^ProgramLogic\.Knowledge\.Positions$', r'known_of_fupdLe|plain_known_of_f
 rule(r'^ProgramLogic\.Knowledge\.AtRank$', None, 'decide', 'fitting of claims: reached only through the `PreservesFits` obligation, or by tests (T2)')
 rule(r'^ProgramLogic\.Formula\.Calls$', r'triples_le_callsRelative|triples_le_family_runOne|Theory\.plain_tripleClaim|Theory\.triples_le_knownRuns|'
      r'Theory\.known_of_knownRuns(_triple)?|Theory\.known_consequence|Theory\.known_gwp_fupdLe(_triple)?|pwp_of_tripleClaim(_wand)?', 'drop', 'no user')
+rule(r'^ProgramLogic\.Formula\.Calls$', r'Theory\.Generated\.valid_of_fupdLe|Theory\.known_of_fupdLe_triple', 'move',
+     'a rule of the comparison of updates, used by extensions only: `Extensions/ProgramLogic/Formula/`, with `FUpdLe.lean` (M5, P1)')
+rule(r'^ProgramLogic\.Formula\.Calls$', r'Theory\.known_of_fupdLe', 'merge',
+     'one of the pair with `known_of_fupdLe_triple`, which goes to `Extensions/ProgramLogic/Formula/` (M5); tests only (P2)')
 rule(r'^ProgramLogic\.Formula\.Calls$', None, 'merge', 'one of a pair `X` / `X_triple`, or the rule at one more layer; tests only (P2, T6)', reaches=['T'])
 rule(r'^ProgramLogic\.Formula\.CallsAlone$', r'callsView.*', 'drop', 'no user')
 rule(r'^ProgramLogic\.Formula\.CallsAlone$', None, 'move', 'the theory with calls only is a fixture of tests and limits (T6)', reaches=['L', 'T', 'E'])
@@ -168,8 +189,11 @@ rule(r'^ProgramLogic\.Formula\.TotalCalls$', r'TotalCallOp|TotalCallsLt|totalCal
 
 # ---------------------------------------------------------------- global rules for the critical path
 rule(r'^(Model|ProgramLogic)\.', None, 'decide', 'reached by the user\'s side only through the `PreservesFits` obligation (T2)', reaches=['PF'])
-RULES.append((r'^(Model|ProgramLogic)\.', PMI, ['instance'], ['–'], 'test', 'proof-mode instance that nothing selects; belongs in `ProofMode/` (M1)'))
-RULES.append((r'^(Model|ProgramLogic)\.', PMI, ['instance'], None, 'move', 'proof-mode instance on the critical path: `ProofMode/` (M1)'))
+rule(r'^(Model|ProgramLogic)\.', r'elimModal_fupd_fupd|fromModal_fupd|fromPure_fupd|fromSep_fupd|elimModal_fupd_twp', 'keep',
+     'a proof-mode instance that proofs of the critical path select: it stays below them, in a file or under a heading of its own (M1)')
+RULES.append((r'^(Model|ProgramLogic)\.', PMI, ['instance'], ['–'], 'test', 'proof-mode instance that nothing selects: a test, or drop (M1)'))
+RULES.append((r'^(Model|ProgramLogic)\.', PMI, ['instance'], None, 'move',
+              'proof-mode instance that only the layers above the critical path select: `ProofMode/` (M1)'))
 
 # ---------------------------------------------------------------- Extensions
 rule(r'^Extensions\.Model\.Knowledge\.Monotone$', r'known_generated_eq_gfp', 'move',
@@ -209,12 +233,14 @@ rule(r'^HeapLang\.Lib\.Assert$', r'wp_assert', 'decide', 'at no hypothesis of co
 rule(r'^HeapLang\.Lib\.Array$', r'arrayInit_spec_fmap', 'decide', GUARDED + '; no user; the name says `fmap`, the statement `map` (H24)')
 rule(r'^HeapLang\.Lib\.Array$', r'arrayInitLoop_spec|arrayInit_spec', 'decide', GUARDED)
 rule(r'^HeapLang\.Lib\.Array$', r'loc_add_ofNat_succ|loc_add_nat_zero|bigSepL_exists_eq', 'move',
-     "a general lemma, copied from a private lemma of Iris-Lean: `HeapLang/Array.lean`, `Prelude/` or upstream (H23)")
+     "a general lemma, copied from a private lemma of Iris-Lean: upstream, or stated for any BI in `Prelude/`; else `HeapLang/Array.lean` (H23)")
 rule(r'^HeapLang\.Lib\.Lock$', r'Lock', 'decide', 'the field `newlock_spec_delay_init` fixes the resource before the call (H19, check C14)', kinds=['class'])
 rule(r'^HeapLang\.Lib\.(SpinLock|TicketLock)$', r'newlock_spec', 'decide',
      'the resource is an argument of the theorem, where Iris-Lean quantifies it in the postcondition (H19, check C14)')
 rule(r'^HeapLang\.Lib\.TicketLock$', r'locked', 'decide', 'a `def`, where `SpinLock.locked` is an `abbrev` (H23)', kinds=['def'])
-rule(r'^HeapLang\.Lib\.LandinsKnot$', r'wp_landinsKnot', 'drop', 'no user; no example shows how to obtain its precondition (H20)')
+rule(r'^HeapLang\.Lib\.LandinsKnot$', r'wp_landinsKnot', 'drop',
+     'no user (one `#check` of `Tests/Interface/Printing.lean` pins its statement); no example shows how to obtain its '
+     'precondition (H20)')
 rule(r'^HeapLang\.Lib\.LandinsKnot$', r'landinsKnot_spec|landinsKnot_total_spec|knotInv|knotTotalInv', 'decide',
      'the statement holds with no claim, for arbitrary propositions (check C15); the claims serve a functional that stores the function (H20)')
 rule(r'^HeapLang\.Lib\.RwLock$', r'RwLock', 'decide', 'the handle takes a meaning and an instance, where every other handle is a function of its codes (H21)', kinds=['class'])
@@ -245,7 +271,8 @@ rule(r'^Examples\.LockClient$', r'known_alloc', 'rename', '`X_known` in every ot
 rule(r'^Examples\.EvenOdd$', r'odd_known', 'drop', 'no user (E10)')
 rule(r'^Examples\.Twice$', r'tick', 'drop', 'no user; its docstring is wrong (E10)')
 rule(r'^Examples\.Twice$', r'tickClient.*|twice_known_above|aboveClient.*', 'move', 'test material beside the subject of the file: `Tests/Interface/` (E1)')
-rule(r'^Examples\.TwoLocks$', r'twoLockClient.*|twoLockSig', 'drop', 'repeats the script of `LockClient` at two locks (E1, E2)')
+rule(r'^Examples\.TwoLocks$', r'twoLockSig', 'move', 'the signature of `NestedLocks` and `LockedCallback`: into `NestedLocks.lean` (E1)')
+rule(r'^Examples\.TwoLocks$', r'twoLockClient.*', 'drop', 'repeats the script of `LockClient` at two locks (E1, E2)')
 rule(r'^Examples\.TwoLocks$', None, 'move', 'the second closing of `LockClient`: into `LockClient.lean` (E1)')
 rule(r'^Examples\.SentHandles$', r'sendLock.*|bitCode|lockedCell', 'move', '`LockClient` through a queue: `Tests/Interface/`; `bitCode` is `LockClient.cellBody` again (E1, E2)')
 rule(r'^Examples\.StoredTask$', r'loop.*|trueCode', 'move', 'the knot loop: `Examples/LandinsKnot.lean` (E1)')
@@ -261,7 +288,7 @@ rule(r'^Examples\.', r'.*Sig', 'move', 'a closing signature: beside the library 
 rule(r'^Examples\.', r'inst[A-Z].*', 'decide', 'a global anonymous instance that chooses an implementation: name it in the closing statement, or make it local (E6)', kinds=['instance'])
 
 # ---------------------------------------------------------------- Limits (chapter 6; findings E11, E12)
-rule(r'^Limits\.Model\.NegativeFixpoint$', None, 'move', 'holds in any consistent affine BI: propose upstream (E12, C8)')
+rule(r'^Limits\.Model\.NegativeFixpoint$', None, 'move', 'holds in any consistent affine BI: propose upstream (E12, A8)')
 rule(r'^Limits\.ProgramLogic\.PlainNotKnownTask$', r'ne_valid', 'keep', 'the validity of the calls has no fixed point: a headline of the theory (E11)')
 rule(r'^Limits\.', None, 'keep', 'a result of the directory: stated for its own sake', kinds=['theorem'], reaches=['–'])
 
@@ -307,6 +334,60 @@ rule(r'^Tests\.Interface\.Codes$', r'again|nativeCode|pureCode|claimCode|invCode
      'merge', 'fixtures of 48 pins of one mechanism: six cases do (E19)')
 rule(r'^Tests\.HeapLang\.ProofMode$', r'true_spec|emp_spec|trueByDef|trueByDef_spec', 'merge', 'three tests of one thing (a triple with the precondition `True`) (E19)')
 
+# ---------------------------------------------------------------- Tests/ProgramLogic (chapter 6, §6.3; findings E20 to E23)
+rule(r'^Tests\.ProgramLogic\.Formula\.World$', r'nodeParts|nodes|instFragmentIn.*|algebrasAt|instHandles.*|instConnectives.*', 'merge',
+     'assembled by hand where the library\'s sums write none of these lines (E22, check C27)')
+rule(r'^Tests\.ProgramLogic\.Formula\.World$', r'tripleClaim|callClaim', 'merge', '`Code.tripleClaim` and `Code.callClaim` again; other tests at the same level use the library\'s (E22)')
+rule(r'^Tests\.ProgramLogic\.Formula\.World$', r'top', 'move', 'used by two limits only: beside `generated_top` in `Limits/ProgramLogic/` (E3)')
+rule(r'^Tests\.ProgramLogic\.Formula\.World$', None, 'move', 'a fixture that seven tests and three limits import: a file named as one (E3, E22)')
+rule(r'^Tests\.ProgramLogic\.Formula\.MixedWorld$', None, 'move', 'a fixture; may stay as the one world assembled by hand that the document quotes (E22)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Link$', r'Formula\.Code\.and|Formula\.Code\.read_and', 'rename',
+     'a test declares into the library\'s namespace: `Link.and` in its own (E22)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Link$', r'NodeSlot|nodeParts|nodes|instFragmentIn.*|algebras|instConnectives.*|instHandles.*|instConjunction.*', 'merge',
+     'the third world assembled by hand: a sum with one more summand makes the file\'s point (E22)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Link$', r'exchange_safe', 'rename', 'the safety of `demo`; one of four declarations of one statement: an `example` (E21, E23)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Client$', r'exchange_safe', 'rename', 'the safety of `demo` (E23)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Client$', r'pt|unitClaim|taskCell', 'merge', '`World.pt`, `World.task`, `World.makeCell` at an abstract level; `Examples.Callback` at the interface (E21)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Client$', None, 'decide',
+     '`Examples/Callback.lean` one layer down: keep for what it adds (every theory with the calls, rank 0) and say so, or drop (E21)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Decorator$', r'withdraw_wp|deposit_wp', 'drop',
+     'the bridge of the first is refuted by a limit, the bridge of the second makes the conclusion trivial (E20, check C21)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Decorator$', r'outputsWp|withdraw_known_input', 'decide',
+     '`known_plain` under a wand, proved through a classical case split to exercise `Moves.to_replaceLocal`: say so (E20)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Positions$', r'wrapper_run_plain|wrapper_run_known', 'merge',
+     'two names for one statement, kept by two entries of the naming allow-list: two `example`s (E23)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Positions$', r'wands_of_pt', 'drop', 'the conjunction of `wrapper_known` and `wrapper_wp` behind a reading that `NativeLeaves` tests')
+rule(r'^Tests\.ProgramLogic\.Formula\.NativeLeaves$', r'bigSig', 'drop', '`Signature.none` under a name that says the opposite')
+rule(r'^Tests\.ProgramLogic\.Formula\.NativeLeaves$', None, 'move', 'a test of the model (readings of a level), no program: `Tests/Model/Formula/` (E22)')
+rule(r'^Tests\.ProgramLogic\.Formula\.Ambient$', r'ambient_preservesFits', 'move',
+     'the instance at one specification of a lemma the library lacks: `CallSpec.PreservesFits` for `triples` (E22, check C25)')
+rule(r'^Tests\.ProgramLogic\.Formula\.ImportReader$', r'theoryAt|level1|above|theory1|wp1|instConnectives.*', 'move', 'a fixture (the level above the world), used by `Formula/Ambient.lean` too (E22)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.Mutual$', r'parity_close', 'decide',
+     'the only application of `CallSpec.pwp_close_union`, and `CallSpec.pwp_close` proves it: a second part that calls the first, or the plain rule (E20, check C22)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.Mutual$', r'even_valid|odd_valid', 'decide',
+     'the document\'s example of `Claims.valid_of_fupdLe`; monotonicity proves it (E20, check C22)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.Callback$', r'skip|demo', 'merge', 'declared here, used by `Formula/Client.lean` only, declared again in `Examples/Callback.lean`: one declaration (E21)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.Callback$', r'exchange_isTask|isTask_pwp|handle|handle_acc', 'decide',
+     'the story of `Examples/Callback.lean` at the claims layer, not closed here: close it or keep the two routes of storage only (E21)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.CallbackDecoder$', None, 'move', 'a test of the combination (the only application of `same_known_of_fitsAll`), no program: `Tests/Model/` (E22, T2)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.StoredTask$', r'floor_cellInv', 'drop', 'a limit restated, for which the test imports `Limits/` (E12)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.StoredTask$', r'knot_isTask|storeSelf_isTask', 'decide',
+     'both assume the handle of the cell and the file never allocates it: allocate and close, or point to `Examples/StoredTask.lean` (E21)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.KnotFactorial$', r'main_total', 'decide', 'proves `#120` and concludes termination only (E21)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.KnotFactorial$', None, 'decide', 'the whole evidence for total claims at the claims layer (`Claims.tknown…`): goes or stays with that layer (E21, T4, T6)')
+rule(r'^Tests\.ProgramLogic\.Knowledge\.Linking$', r'upper_twice|upper_above', 'decide',
+     'the only applications of `Claims.known_le_known` and `Claims.known_consequence`, from claims that are assumed: start the chain and close (E21)')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.BackEdge$', None, 'drop',
+     'at an injective context its hypothesis says the program never returns, and the plain bind proves it (E20, check C26); the only user of `pwp_pcoind`')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.HeapLangBasic$', r'par|par_pwp', 'merge', 'conditional on a world no file provides; `Tests/Interface/Par.lean` closes the same program (E20, E21)')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.HeapLangBasic$', r'countdown|countdown_twp', 'merge', 'the same program and proof as `Tests/Interface/Total.lean` (E21)')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.HeapLangBasic$', r'load|load_safe', 'merge', 'quantified over a world its conclusion does not mention; `Tests/Interface/Adequacy.lean` has the closed form (E20, E21)')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.HeapLangBasic$', r'stored_update_run', 'move', 'a test of the model (`invAt_alloc_dep`, `invAt_of_tagAt`), no program: `Tests/Model/Inv/` (E22)')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.HiddenLibrary$', r'libNames|clientNames|libNames_infiniteNames', 'merge',
+     'the even names and their infinity, proved a second time (`Tests/Model/Ghost/Worlds.lean`); a `Namespace` has the instance')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.HiddenLibrary$', r'incrSpec|readSpec', 'decide', 'call specifications written field by field where `CallSpec.triples` at `Unit` gives them: say why, or use it')
+rule(r'^Tests\.ProgramLogic\.WeakestPre\.OrdinalHeap$', r'hasRank_counterBody', 'keep', 'by `hasRank_exists` of `Tests/Model/Ranks/Omega.lean`, which belongs in the library (E3)')
+
 AREAS = [
     ('model.md', '`Prelude/`, `Model/`, `IProp.lean`', lambda m: m.startswith(('Prelude.', 'Model.')) or m == 'IProp'),
     ('program-logic.md', '`ProgramLogic/`', lambda m: m.startswith('ProgramLogic.')),
@@ -317,3 +398,11 @@ AREAS = [
     ('limits.md', '`Limits/`', lambda m: m.startswith('Limits.')),
 ]
 FILE_NOTES = {}
+
+# ---------------------------------------------------------------- dropped, with a user that stays
+DROP_WITH_USER = {
+    'storable_and_fits_known': 'its one user, the test `both_routes`, states the two facts itself',
+    'FunLabels': 'the world `ThreeGF` of that test loses the component',
+    'Tests.Interface.Var.VarF.instUCMRA': 'the seven declarations that select it elaborate without it',
+    'Tests.ProgramLogic.Formula.NativeLeaves.bigSig': 'its users write `Signature.none`',
+}

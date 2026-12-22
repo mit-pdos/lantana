@@ -282,7 +282,7 @@ WithNative	Model.Ghost.Labels	143	abbrev	+tests
 WithNative.nativeLabel	Model.Ghost.Labels	146	instance	+tests
 WithNative.extend	Model.Ghost.Labels	153	def	+tests
 WithNative.extend_inl	Model.Ghost.Labels	161	theorem	never
-WithNative.extend_inr	Model.Ghost.Labels	164	theorem	never
+WithNative.extend_inr	Model.Ghost.Labels	164	theorem	+tests
 WithNative.extend_readsNative	Model.Ghost.Labels	167	instance	+tests
 WithNative.extend_stratified	Model.Ghost.Labels	169	instance	+tests
 DecBelow.extend_of_fits	Model.Ghost.Labels	174	theorem	+tests
@@ -1278,8 +1278,8 @@ fupdClo	ProgramLogic.WeakestPre.Step	140	def	sig
 wpClo	ProgramLogic.WeakestPre.Step	145	def	sig
 bindClo_eq	ProgramLogic.WeakestPre.Step	158	theorem	sig
 weakenClo_eq	ProgramLogic.WeakestPre.Step	163	theorem	sig
-fupdClo_eq	ProgramLogic.WeakestPre.Step	168	theorem	never
-wpClo_eq	ProgramLogic.WeakestPre.Step	171	theorem	never
+fupdClo_eq	ProgramLogic.WeakestPre.Step	168	theorem	+lib,ext
+wpClo_eq	ProgramLogic.WeakestPre.Step	171	theorem	+lib,ext
 bindClo_monotone	ProgramLogic.WeakestPre.Step	175	theorem	sig
 weakenClo_monotone	ProgramLogic.WeakestPre.Step	181	theorem	sig
 fupdClo_monotone	ProgramLogic.WeakestPre.Step	185	theorem	sig
