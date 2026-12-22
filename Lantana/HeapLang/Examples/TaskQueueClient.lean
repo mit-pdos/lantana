@@ -88,14 +88,6 @@ variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [Component (GenMap (GhostVarR OblId)) S.Base]
   {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)} (F : FlagSpec S flagTr tokenTr)
 
-/-- The precondition of a run of a task that discharges `K`, as in `Task.knownRuns`. -/
-abbrev runPre (μ : Measure) (K D : OblIds) (p : Parent) (K' : OblIds) (i : ThreadId) : S.Code :=
-  code(thKids i D ∗ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 1 μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝)
-
-/-- The postcondition of a run of a task that discharges `K`, as in `Task.knownRuns`. -/
-abbrev runPost (K D : OblIds) (p : Parent) (K' : OblIds) (i : ThreadId) (_v : Val) : S.Code :=
-  code(thKids i D ∗ thCarriers i D ∗ Par.kids p (K' \ K))
-
 /-- What a run of the task at `n` holds: `n` units of fuel of the flag's obligation `k` at the
 layer `ℓf`, the flag's token, `k` without children, the flag, and the task queue. -/
 abbrev decrRes (ql : Val) (γ : QueueName) (x : Loc) (k : OblId) (n : Int) : S.iProp :=
@@ -112,24 +104,11 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
   obtain ⟨μs, hset⟩ := F.set_spec
   obtain ⟨μp, hput⟩ := TaskQueue.putTask_spec (S := S)
   refine ⟨1 + (20 + μs + μp), fun ql γ x k n => ?_⟩
-  unfold knownRuns
-  refine forall_intro fun D => forall_intro fun p => forall_intro fun K' => ?_
-  refine Sig.known_cofix_map_pure_step_triple (α := Int × OblIds × Parent × OblIds)
-    (R := fun j => decrRes F ql γ x k j.1) (E := fun _ => ⊤)
-    (e := fun j => hl(v(&decrReentrant) v(&(vArg ql x j.1))))
-    (p := fun j => runPre (1 + (20 + μs + μp)) {k} j.2.1 j.2.2.1 j.2.2.2)
-    (q := fun j => runPost {k} j.2.1 j.2.2.1 j.2.2.2)
-    (fun G _ hself j C i {r g} => ?_)
-    (fun _ => by unfold decrReentrant; exact purePrimStep_of_pureExecCtx trivial) (n, D, p, K')
-  obtain ⟨n, D, p, K'⟩ := j
-  dsimp only
-  iintro %Φ ⟨⟨Fk, Htk, Kk, #Hflag, #IQ⟩, HKi, HD, HF, HP, %hK⟩ HΦ
-  icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF1, HF⟩
-  ihave HF1 := Obl.fuels_init D 1 1 $$ HF1
-  iexists D, ∅
-  isplitl [HD HF1]
-  · iapply stepPre_nil $$ HD HF1
-  iintro ⟨HT, HD, -⟩
+  refine Task.knownRuns_cofix (R := fun n => decrRes F ql γ x k n) (f := fun _ => decrReentrant)
+    (a := fun n => vArg ql x n) (K := fun _ => {k}) (fun G _ hself n i D p K' => ?_)
+    (fun _ => by unfold decrReentrant; exact purePrimStep_of_pureExecCtx trivial) n
+  lwp_start
+  iintro ⟨⟨Fk, Htk, Kk, #Hflag, #IQ⟩, HKi, HD, HF, HP, %hK⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, Fp⟩
   icases (Obl.fuel_add_set _ _ _ _).1 $$ HF with ⟨HF, Fs⟩
   ihave HF := Obl.fuels_init D 20 1 $$ HF
@@ -150,12 +129,8 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
   lwp_pures
   have hn' : n.toNat = 1 + (n - 1).toNat := by omega
   icases (Obl.fuel_add_nat k ℓf hn').1 $$ Fk with ⟨Fk1, Fk⟩
-  ihave Hrun : knownRuns G 1 (1 + (20 + μs + μp)) decrReentrant (vArg ql x (n - 1)) {k} $$
-    [Fk Htk Kk]
-  · unfold knownRuns
-    iintro %D₁ %p₁ %K₁
-    iapply hself (n - 1, D₁, p₁, K₁)
-    dsimp only [decrRes]
+  ihave Hrun := hself (n - 1) $$ [Fk Htk Kk]
+  · dsimp only [decrRes]
     iframe Fk Htk Kk Hflag IQ
   ihave Htask := Task.isTask_intro (ℓ := ℓq) (Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)) $$ Hrun
   ihave Fk1 := (BigSepS.bigSepS_singleton (Φ := fun b => Obl.fuel b ℓf 1)).2 $$ Fk1
