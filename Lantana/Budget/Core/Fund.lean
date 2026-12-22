@@ -313,7 +313,7 @@ theorem seed_paid {ℓ : Layer} (h : L < ℓ) (κ : Cost) :
 
 theorem seed_singleton (k : OblId) (ℓ : Layer) :
     seed {k} ℓ ⊣⊢@{iProp B GF} Obl.fuel k ℓ 1 :=
-  BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g ℓ 1)
+  fund_singleton k 1
 
 theorem seed_pair {k₁ k₂ : OblId} (h : k₁ ≠ k₂) (ℓ : Layer) :
     seed {k₁, k₂} ℓ ⊣⊢@{iProp B GF} Obl.fuel k₁ ℓ 1 ∗ Obl.fuel k₂ ℓ 1 := by
@@ -327,7 +327,7 @@ theorem seed_pair {k₁ k₂ : OblId} (h : k₁ ≠ k₂) (ℓ : Layer) :
 
 theorem seed_union (K₁ K₂ : OblIds) (ℓ : Layer) :
     seed K₁ ℓ ⊢@{iProp B GF} seed K₂ ℓ -∗ seed (K₁ ∪ K₂) ℓ :=
-  wand_intro OblIds.bigSepS_union_2
+  fund_union K₁ K₂ 1
 
 /-! ## New obligations -/
 
