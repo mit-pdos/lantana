@@ -223,8 +223,9 @@ Counted in the census (statements of the package outside tests, examples and lim
 | elimination, in its forms | 46 | 13 | from `Generated.known_le_apply` to `Sig.known_wp` |
 
 Of the 17 coinduction statements, 4 have no user at all and 5 more are used by tests or limits
-only. In `Calls.lean` about 18 rules come in pairs `X_triple` / `X`, the second obtained from the
-first by a precondition `True`.
+only. In `Calls.lean` 14 rules come in pairs `X_triple` / `X`, the second obtained from the
+first by a precondition `True`; there are 11 more such pairs in `TotalCalls.lean`,
+`Extensions/…/Import.lean` and `HeapLang/Sig/Claims.lean`.
 
 The cost is not the lines. It is that a reader cannot tell which statement is *the* rule, and that
 the package's own convention (`docs/naming.md`: "one fact has one name: a lemma is not restated …

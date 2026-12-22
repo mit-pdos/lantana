@@ -20,6 +20,7 @@ RULES.append((None, r'(^|\.)(inst)?[Cc]oe', ['instance'], ['–'], 'keep', 'a co
 RULES.append((r'^(HeapLang\.(Tactics|TacticLemmas|Notation|Printing|Binders|Syntax)|ProofMode\.)', None, ['def', 'abbrev'], ['–'], 'keep',
               'a metaprogram: its use leaves no kernel reference (chapters 4 and 5)'))
 RULES.append((r'^HeapLang\.TacticLemmas$', r'HeapLangSimp\.', None, ['–'], 'keep', 'a lemma of a simp set, closed by `rfl`: its use leaves no kernel reference'))
+RULES.append((r'^HeapLang\.TacticLemmas$', r'^tac_twp_allocN$', None, None, 'test', 'named by the tactic `wp_alloc` (`Tactics.lean` l. 1198); no proof of the package runs that arm, not even a test (H13)'))
 RULES.append((r'^ProofMode\.', r'intoInv_', ['instance'], ['–'], 'keep', 'selected by `iinv` at elaboration time; leaves no kernel reference'))
 
 # ---------------------------------------------------------------- Prelude
