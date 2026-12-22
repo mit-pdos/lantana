@@ -248,8 +248,8 @@ Review accepts two more:
 
 - lowerCamelCase theorem names.  A theorem is named in lowerCamelCase when it is the field of a
   Prop class or structure named after the declaration it gives (`PureExecCtx.pureExecCtx`,
-  `LClaims.AtRank.decBelow`), or a lemma named after the relation it is about
-  (`Model.ModelHistoryWf.isPrefix`, along `List.IsPrefix`); an instance may have no suffix
+  `LClaims.AtRank.decBelow`), or a lemma named after the relation of its hypothesis
+  (`Model.ModelHistoryWf.isPrefix`, from a prefix `h' <+: h`); an instance may have no suffix
   (`PureExecCtx.appR`).
 - Example programs.  In the clients of the examples, lemma names keep the name of the
   program they are about (`HeapLang.Examples.FlagStableClient.flagClient_adequacy`, about the
