@@ -8,5 +8,6 @@ public import Lantana.Budget.HeapLang.Lib.ExtendedInt
 public import Lantana.Budget.HeapLang.Lib.Flag
 public import Lantana.Budget.HeapLang.Lib.FlagSpec
 public import Lantana.Budget.HeapLang.Lib.FlagStable
+public import Lantana.Budget.HeapLang.Lib.TicketLock
 
 /-! # HeapLang: the libraries paid by units, each the twin of a library of `Lantana/HeapLang/Lib` -/
