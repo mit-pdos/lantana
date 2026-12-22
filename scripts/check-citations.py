@@ -21,9 +21,10 @@ which its own check reads. The comments are those of the Lean files of `Lantana/
     contains `_` or `.` or both a lowercase and an uppercase letter; one-word spans in one case
     (`inv`, `GF`, `LEAN_NUM_THREADS`) are not read, nor a projection of a one-letter variable
     (`x.1`, `C.iface`), a hypothesis (`hX`), a placeholder (`Foo`, `isFoo`), a fragment (`_gen`),
-    a file name, or a cell of a table column headed by another development (FOREIGN_COLUMNS: the
-    paper, Rocq). The identifier names a declaration, a namespace or a module when its components are
-    the last ones of such a name, or it is a syntax keyword (a tactic, a notation) or a sort.
+    a file name, or a cell of a table column headed by another development or by the tree before
+    a change (FOREIGN_COLUMNS: the paper, Rocq, `Before`). The identifier names a declaration, a
+    namespace or a module when its components are the last ones of such a name, or it is a syntax
+    keyword (a tactic, a notation) or a sort.
     The names are those of the built tree: the declarations of `Lantana`, its tests and
     Iris-Lean (`scripts/naming/Dump.lean`, as `scripts/naming/lint.sh` runs it), those of
     `import NoStepIndex` with the core and the standard library
@@ -63,8 +64,9 @@ IDENT = re.compile(r"[^\W\d][\w'!?₀-₉]*(?:\.(?:[^\W\d][\w'!?₀-₉]*|\d+))*
 # hypothesis (`hX`); a placeholder (`Foo`, `isFoo`); a word in capitals (`LEAN_NUM_THREADS`).
 NOT_CITATION = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|txt)$|^[^\W\d_]'?_[^\W_]{1,2}$"
                           r"|^[^\W\d_][\d']*\.|^_|^h[A-Z][\w']*$|[Ff]oo|^[A-Z][A-Z\d_]*$")
-# The header cells of the table columns that hold the names of another development.
-FOREIGN_COLUMNS = re.compile(r"^(?:paper|rocq|rocq name|iris|in the paper|in rocq)$", re.I)
+# The header cells of the table columns that hold the names of another development, or of the
+# tree before a change.
+FOREIGN_COLUMNS = re.compile(r"^(?:paper|rocq|rocq name|iris|in the paper|in rocq|before)$", re.I)
 SORTS = {"Prop", "Type", "Sort"}
 PATH = re.compile(r"(?<![\w/.\-:])((?:" + "|".join(re.escape(p) for p in PREFIXES)
                   + r")(?:[\w.\-*]|/|\{[\w.,\-]*\})*)")
