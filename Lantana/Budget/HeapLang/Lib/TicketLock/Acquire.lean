@@ -82,7 +82,6 @@ theorem acquire_end (i : ThreadId) (D : OblIds) (γ : TicketLockName) (dq₁ dq�
   iintro Hpre HΦ
   lwp_apply TicketLock.acquire_end i D γ dq₁ dq₂ ℓ d.unit curr R G my gu κu hgu $$ [$Hpre] with
     %κu' ⟨HT, %hκu, HD, HK, Kk, Fk, AL, CF, LT, HR⟩
-  ihave Fk := (Budget.unit_singleton κu' d).2 $$ Fk
   iapply HΦ $$ %κu'
   unfold acqPost
   iframe HT HD HK Kk Fk AL CF LT HR

@@ -232,8 +232,7 @@ theorem main_pre (hi : ∀ f : S.Idx, (FairChoices.choice f).thread ≠ 0) :
     iapply IntoGuarAt.into_guar
   iframe Hfr
   iintro Hfr
-  ihave Fkr := (Budget.seed_singleton kr _).2 $$ Fkr
-  imod Budget.seed_unit (L := ω) (by layer_lt) nondetDepth $$ Fkr with HB
+  imod Budget.seed_unit (D := {kr}) (L := ω) (by layer_lt) nondetDepth $$ Fkr with HB
   imodintro
   iapply Sig.glwp_mupd
   iapply nondet_spec ω Ordinal.le_rfl 0 {kr} hi [] $$ [$HT $HD $HB $HK]

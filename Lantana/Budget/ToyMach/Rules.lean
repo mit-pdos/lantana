@@ -189,12 +189,8 @@ theorem billIs_insert_new {j : ThreadId} {K : OblIds} {E : NSet Name} (ℓ : Lay
   icases (Obl.fuel_add k ℓ _ _).mp $$ Hf with ⟨Hκ, H1⟩
   imodintro
   iexists k
-  iframe Hb Hk Hkk Ha Hw
-  isplitr
-  · ipureintro
-    exact hk
-  isplitl [H1]
-  · iapply (Budget.seed_singleton k ℓ).2 $$ H1
-  · iapply (Budget.paid_singleton k κ).2 $$ Hκ
+  iframe Hb Hk Hkk Ha Hw H1 Hκ
+  ipureintro
+  exact hk
 
 end Lantana.ToyMach.Budgeted

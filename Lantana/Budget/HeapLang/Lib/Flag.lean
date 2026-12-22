@@ -69,7 +69,6 @@ theorem init_spec (L : Layer) (i : ThreadId) (D : OblIds) (ℓ : Layer) (d : Dep
   lwp_value
   imod isFlag_init l p K D' ℓ d.unit $$ Hle Hl HK HD' with
     ⟨%k, %hk, HK, HD', Hkk, Hf, Htk, #Hflag⟩
-  ihave Hf := (Budget.unit_singleton k d).2 $$ Hf
   imodintro
   iapply HΦ $$ %l %k
   iframe HT HD HK HD' Hkk Hf Htk Hflag
@@ -96,7 +95,6 @@ theorem init_thread_spec (L : Layer) (i : ThreadId) (D : OblIds) (ℓ : Layer) (
   imod isFlag_init l (.thread i) K D ℓ d.unit $$ [] Hl HK HD with
     ⟨%k, %hk, HK, HD, Hkk, Hf, Htk, #Hflag⟩
   · iapply Par.le_thread
-  ihave Hf := (Budget.unit_singleton k d).2 $$ Hf
   imodintro
   iapply HΦ $$ %l %k
   iframe HT HD HK Hkk Hf Htk Hflag

@@ -102,7 +102,6 @@ theorem decrReentrant_spec (FB : FlagSpec.Budgeted F) (ql : Val) (γ : QueueName
   · dsimp only [decrRes]
     iframe Fk Htk Kk Hflag IQ
   ihave Htask := Task.isTask_intro (ℓ := ℓq) (Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)) $$ Hrun
-  ihave Fk1 := (Budget.seed_singleton k ℓf).2 $$ Fk1
   gas_unit HB : putTaskDepth
   lwp_apply TaskQueue.Budgeted.putTask_spec 1 Ordinal.zero_lt_one G i D ql decrReentrant
       (vArg ql x (n - 1)) γ ℓq p K' {k} $$ [$HD $HB $HKi $HP $Fk1 $Htask $IQ] with
@@ -165,8 +164,6 @@ theorem main_spec (FB : FlagSpec.Budgeted F) (L : Layer) (h : ℓf < L) (i : Thr
   gas_choose glwp_chooseNat hi with %n
   gas_pures
   imod Budget.pay (.steps (n : Int).toNat) trivial $$ HUk with Fk
-  ihave Fk := (Budget.paid_singleton k _).1 $$ Fk
-  ieval (dsimp only [Budget.Cost.measure]) at Fk
   ihave Hrun := decrReentrant_spec F FB ql γ x k n $$ [Fk Htk Hkk]
   · unfold decrRes
     iframe Fk Htk Hkk Hflag IQ

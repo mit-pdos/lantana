@@ -166,9 +166,7 @@ example (d d' : Depth) : paid D L (.call d) ⊢@{iProp B GF} unit D L d' := by
   iintro HB
   iexact HB
 
-/-- The fuel of one obligation `k` passes for a unit, a seed and a law's fund of the bill `{k}`.
-The law is given the bill: unification, which finds a law's bill, does not take the fuel of `k`
-for a fund of `{k}`. -/
+/-- The fuel of one obligation `k` passes for a unit, a seed and a law's fund of the bill `{k}`. -/
 example (k : OblId) (d : Depth) : Obl.fuel k L d.unit ⊢@{iProp B GF} unit {k} L d := by
   iintro HF
   iexact HF
@@ -178,6 +176,8 @@ example (k : OblId) (ℓ : Layer) (P : iProp B GF) :
   iintro ⟨HF, HP⟩
   iframe HF HP
 
+/-- A law takes the fuel of `k` once it is given the bill: the proof mode's synthesis does not try
+an instance that fixes an argument still unknown, and `fuel_isFund` fixes the bill to `{k}`. -/
 example (k : OblId) (ℓ : Layer) (h : L < ℓ) (d : Depth) :
     Obl.fuel k ℓ 1 ⊢@{iProp B GF} |==> unit {k} L d := by
   iintro HF

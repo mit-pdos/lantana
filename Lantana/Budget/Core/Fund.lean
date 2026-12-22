@@ -504,11 +504,9 @@ theorem new_paid (E : NSet Name) (p : Parent) (K D : OblIds) (ℓ : Layer) (κ :
   icases (Obl.fuel_add k ℓ _ _).mp $$ Fk with ⟨Fκ, F1⟩
   imodintro
   iexists k
-  iframe Hp HD Kk Ak F1 Wk
-  isplitr
-  · ipureintro
-    exact hk
-  · iapply (paid_singleton k κ).2 $$ Fκ
+  iframe Hp HD Kk Ak F1 Wk Fκ
+  ipureintro
+  exact hk
 
 end New
 

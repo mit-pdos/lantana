@@ -283,9 +283,7 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
       · rw [List.map_nil]
         iapply BigSepL.bigSepL_nil.2
       icases (Obl.fuel_add ng ℓ _ _).1 $$ Fng with ⟨Fng, HBng⟩
-      ihave Fng := (Budget.unit_singleton ng d).2 $$ Fng
-      ihave HBng := (Budget.unit_singleton ng dequeueDepth).2 $$ HBng
-      imod Budget.enter $$ HBng with HGng
+      imod Budget.enter (D := {ng}) $$ HBng with HGng
       gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
       lwp_apply TicketLock.Budgeted.release_spec 0 i ((D.insert κu).insert ng) (.thread i)
           ((D.insert κu).insert ng) tl γ.tl .discard κu (queueLock φ γ.γq lhptr ltptr) G $$
@@ -333,9 +331,7 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
         (d.unit + dequeueDepth.unit) $$ I Q HKi HD with
       ⟨%g, %hg, HKi, HD, Kg, Ag, Fg, Q, F1⟩
     icases (Obl.fuel_add g ℓ _ _).1 $$ Fg with ⟨Fg, HBg⟩
-    ihave Fg := (Budget.unit_singleton g d).2 $$ Fg
-    ihave HBg := (Budget.unit_singleton g dequeueDepth).2 $$ HBg
-    imod Budget.enter $$ HBg with HGg
+    imod Budget.enter (D := {g}) $$ HBg with HGg
     cases b with
     | false =>
       gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
@@ -372,9 +368,7 @@ theorem dequeue_spec (L : Layer) (h : 0 < L) (G : S.Know) (i : ThreadId) (D : Ob
           (d.unit + dequeueDepth.unit) $$ I Q Gw HKi HD F1 with
         ⟨%ng, %hng, HKi, HD, Kw, Gw, Ang, Fng, Q⟩
       icases (Obl.fuel_add ng ℓ _ _).1 $$ Fng with ⟨Fng, HBng⟩
-      ihave Fng := (Budget.unit_singleton ng d).2 $$ Fng
-      ihave HBng := (Budget.unit_singleton ng dequeueDepth).2 $$ HBng
-      imod Budget.enter $$ HBng with HGng
+      imod Budget.enter (D := {ng}) $$ HBng with HGng
       gas_unit HB : TicketLock.Budgeted.releaseDepth at 0
       lwp_apply TicketLock.Budgeted.release_spec 0 i (((D.insert κu).insert g).insert ng)
           (.thread i) (((D.insert κu).insert g).insert ng) tl γ.tl .discard κu
