@@ -155,6 +155,12 @@ abbrev tlSig : Sig :=
       GenMap (GhostVarR Unit))
     (ExtRes₁ := GenMap (GhostMapR Int TicketInfo IntMap) × GenMap LockLevelR)
 
+example : GhostMapIn Int TicketInfo IntMap tlSig.Base := inferInstance
+example : GhostMapIn Int (Option OblId) IntMap tlSig.Base := inferInstance
+example : Component (GenMap (GhostVarR Int)) tlSig.Base := inferInstance
+example : Component (GenMap LockLevelR) tlSig.Base := inferInstance
+example : Component (GenMap (GhostVarR Unit)) tlSig.Base := inferInstance
+
 /-- The clients at the closed signature: instances of their specifications. -/
 example := lockClient_spec (S := tlSig)
 example := newLockClient_spec (S := tlSig)
