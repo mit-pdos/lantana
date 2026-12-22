@@ -212,3 +212,66 @@ parked in the middle of a round may assume it.
   the scheduler puts it into the queue's invariant. This is the window that xv6 covers by
   holding `p->lock` across `swtch`.
 - Parked proofs that capture other tokens need no extra work.
+
+### P4. A resource that does not mention the judgment needs nothing new
+
+The conjecture holds as stated ([ParkStore.lean](CallStudy/ParkStore.lean)). The judgment is
+`pwp β d ∅ ⊥` and the adequacy theorem is the package's `pwp_adequacy`.
+
+```lean
+def supd (S : State → iProp B GF) (P : iProp B GF) := ∀ σ, S σ -∗ |==> (S σ ∗ P)
+
+theorem pwp_supd (he : toVal e = none) :
+    supd stateInterp P ∗ (P -∗ pwp β d ∅ g E e Φ) ⊢ pwp β d ∅ g E e Φ
+
+abbrev withPool S tk res := fun σ => S σ ∗ pool tk res
+theorem deposit  : res φ ⊢ supd (withPool S tk res) (∃ n, tk.tok n φ)
+theorem withdraw : tk.tok n φ ⊢ supd (withPool S tk res) (res φ)
+```
+
+A *state update* `supd` may use the state interpretation, and it runs wherever a proof holds
+the state interpretation, that is, at an expression about to take a step (`wpPre_supd`,
+`gwp_supd` for a call specification under which the expression is no call). The pool is a
+table of contracts with the resources of its unspent entries, and it is a part of the state
+interpretation. The state interpretation has no rank, so neither have the contents of the pool.
+
+**Helping.** Thread A owns a key, and an invariant holds `free ∨ key`. A deposits the update
+`fupd bound D ⊤ ⊤ free`, whose proof captures the key and opens the invariant, and stores the
+token in an invariant of rank zero. Thread B knows neither the key nor the first invariant: it
+finds the token, withdraws the update, runs it, and its next instruction is safe only because
+of `free`. `not_fits_shift` proves that the update fits at rank zero, the only rank the
+program has, in no way, so no invariant of the program could hold it. `safe` has no
+hypothesis; `bad_flag` is the negative control and `helps` a run in which B does help.
+
+**What the pool cannot hold**, and what this says about parked proofs:
+
+- *A proof of the judgment.* The judgment is defined from the state interpretation, so a pool
+  inside the state interpretation that holds `∀ x, interp φ x -∗ pwp x` would be defined from
+  itself, and not monotonically: the state interpretation occurs in a weakest precondition on
+  both sides of a wand. This is a remark about the definition and not a theorem. Parked proofs
+  keep their pool outside the state interpretation, and the judgment mentions the tokens only.
+  **What is new in parked proofs is therefore exactly the dependency of an entry on the
+  judgment.**
+- *A use of the pool itself.* `res` is fixed before `supd`. A second pool above the first may
+  use the first (`supd_withPool`), so there is a tower of pools, each speaking of those below.
+  This is the stratification by ranks again, one level at a time, above the world.
+
+**Further statements.**
+
+| Statement | Name |
+|---|---|
+| A deposit is no masked update: the state is necessary, and `pwp_supd` fails at a value | `not_deposit_fupd`, `not_supd_fupd` |
+| A deposit, its withdrawal and further state updates run before one instruction | `supd_bind` |
+| A persistent pool is sound with no guard: `□ res φ` goes in for a persistent token | `persistentDeposit`, `persistentWithdraw` |
+| An update at the bound, to any postcondition, fits at no rank below the bound unless it is provable from nothing (the package has this for `False`) | `not_fits_fupd` |
+| A ghost name allocated by an update can be fixed before the program logic is set up | `initial_choose` |
+
+The last one answers a usability worry. `ProgramG` is an instance that `pwp_adequacy` fixes
+before its own update, so a state interpretation that mentions an allocated ghost name seemed
+to need a fixed name in the initial resource. `initial_choose` turns an initial premise that
+gives `∃ a, Q a` after a basic update into one for a fixed `a`; it does not depend on parking.
+
+**The contrast in timing.** A parked resource is deposited and withdrawn at the *start* of a
+step, any number of times, and withdrawal needs an expression about to step. A parked proof is
+deposited at the *end* of a step, and its token runs with no step at all.
+
