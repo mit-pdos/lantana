@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.World
-public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.Coin
 public import Lantana.HeapLang.Examples.CertDischarge
@@ -26,13 +25,6 @@ open Lantana Lantana.HeapLang Lantana.HeapLang.Examples
 open scoped Lantana.TrProp
 
 /-! ## The programs -/
-
-/-- `nondet` forks `nest` on the flag it creates and waits for it. -/
-example : Nondet.nondet = hl_val(λ _,
-    let n := chooseNat();
-    let x := v(&Flag.init) #();
-    fork(v(&Nondet.nest) x n);
-    v(&Flag.wait) x) := rfl
 
 /-- `main` of the paper (§2) forks the setter of the flag it waits for. -/
 example : FlagFork.main = hl_val(λ _,

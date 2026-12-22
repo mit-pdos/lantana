@@ -15,10 +15,11 @@ the waits are nested `n` deep; `nondet` chooses `n` with `chooseNat`. Since `Fla
 layer by one, `nest x n` needs fuel at layer `n`, and `nondet` at layer `ω`. The new flag's
 obligation, whose fuel is chosen freely, pays for the forked thread, so the measure of `nest` does
 not depend on the induction hypothesis, and `nest_spec` is proved by induction on `n.toNat`.
-`nondet` chooses with no fairness assumption: its thread has no fair choice.
+`nondet` chooses with no fairness assumption: its thread has no fair choice. As the main thread,
+committed to return `1`, it returns `1` on every fair run (`adequacy`).
 
 ## Main statements
-`nest_spec`, `nondet_spec` -/
+`nest_spec`, `nondet_spec`, `main_pre`, `adequacy`, `safety_adequacy` -/
 
 @[expose] public noncomputable section
 
@@ -52,6 +53,9 @@ def nondet : Val :=
 
 /-- The value `1`, which `nondet` returns. -/
 abbrev v1 : Val := hl_val(#1)
+
+/-- The namespace of the main thread's commitment to return. -/
+abbrev returnN : Namespace := nroot.@"nondet_ret"
 
 /-! ## The specifications -/
 
@@ -219,6 +223,74 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds),
   iframe HT HD HK
 
 end Specs
+
+/-! ## The runs -/
+
+/-- The main thread `i` returns `1`. -/
+def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1))
+
+/-! ## Adequacy -/
+
+/-- The initial pool: the main thread `0`. -/
+abbrev tp0 : ThreadPool Exp := [hl(v(&nondet) #())]
+
+/-- The initial state: the empty heap. -/
+abbrev σ0 : State := ⟨∅⟩
+
+section Main
+variable {S : Sig}
+
+/-- The premise of the main thread at the initial state, when it has no fair choice: its
+commitment `kr` to return `1` is allocated as a finally at layer `ω`, which guarantees that it
+returns `1`, and from the finally the main thread runs `nondet` and terminates with `1`. -/
+theorem main_pre (hi : ∀ f : S.Idx, (FairChoices.choice f).thread ≠ 0) :
+    threadExpr 0 [] hl(v(&nondet) #()) ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ0 -∗
+      |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp), (P ⊨ₜ[s] rMain 0) ∗ P ∗
+        (P -∗ |={⊤}=>m LWP hl(v(&nondet) #()) @ 0
+          {{ lwp.liftTerm 0 fun _ v => iprop(⌜v = v1⌝) }}) := by
+  obtain ⟨μ, hnondet⟩ := nondet_spec (S := S)
+  iintro HT HA HK HD - -
+  imod Level.finallyI_alloc (E := ⊤) (.thread 0) ∅ ∅ ω μ $$ [] HK HD with
+    ⟨%kr, -, HK, HD, Hkr, Fkr, -, Akr⟩
+  · iapply Par.le_thread
+  imod Akr $$ %⊤ %0 %returnN %code(exits v1 @ 0) with Hfr
+  imodintro
+  iexists 1, finallyI 0 returnN kr 1 (exits v1 @ 0)
+  isplitr
+  · unfold rMain
+    iapply IntoGuarAt.into_guar
+  iframe Hfr
+  iintro Hfr
+  imodintro
+  iapply Sig.glwp_mupd
+  ihave Fkr := (BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g ω μ)).2 $$ Fkr
+  iapply hnondet 0 {kr} hi [] $$ [$HT $HD $Fkr $HK]
+  iintro ⟨HT, -, HK⟩
+  imod Sig.terminate_finally 0 ⊤ v1 kr 0 returnN $$ HT HA HK Hkr Hfr with ⟨-, Hdone⟩
+  imodintro
+  isplitl
+  · iexact Hdone
+  ipureintro
+  rfl
+
+end Main
+
+/-- In every fair behavior from the initial configuration, the main thread returns `1`. -/
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rMain 0 τ :=
+  Sig.plwp_adequacy_temporal_main (S := heapSig) (main_pre nofun)
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
+
+/-- In every fair behavior from the initial configuration, no thread is ever stuck, and the main
+thread, once it has terminated, has returned `1`. -/
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    safetyIris 0 (fun _ v => v = v1) τ :=
+  (Sig.plwp_adequacy_temporal_safety_main (S := heapSig) (fun v => v = v1) (main_pre nofun)
+    ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
 
 end Lantana.HeapLang.Examples.Nondet
 
