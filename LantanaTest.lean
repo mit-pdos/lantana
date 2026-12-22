@@ -142,5 +142,6 @@ public import LantanaTest.Budget.ToyMach.Liveness
 public import LantanaTest.Examples.Events
 public import LantanaTest.Examples.CrashWorker
 public import LantanaTest.Examples.CrashGroup
+public import LantanaTest.Limits.ProgramLogic.NonstrictMove
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/

@@ -6,13 +6,12 @@ module
 
 public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.FlagFork
-public import Lantana.HeapLang.Examples.NonstrictMove
 public import Lantana.HeapLang.Examples.Paradox
 
 /-! # Tests of the examples of HeapLang
 
 The programs of the examples, the closed world of the examples at `Empty` and at `Unit`, the runs
-of `NonstrictMove` and `Paradox`.
+of `Paradox`.
 The ticket locks, the queues and two clients have their own files in this directory.
 See `Lantana/HeapLang/Examples/`. -/
 
@@ -30,9 +29,6 @@ example : FlagFork.main = hl_val(λ _,
     v(&Flag.wait) x;
     #42) := rfl
 
-/-- The loop steps to itself. -/
-example : NonstrictMove.loop = hl_val(rec loop _ := loop #()) := rfl
-
 /-! ## The closed world -/
 
 /-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
@@ -46,11 +42,6 @@ noncomputable example : TemporalGpreS Unit Exp State Empty (ExFairGF Unit) := in
 noncomputable example : HeapStateGpreS (ExFairGF Unit) := inferInstance
 
 /-! ## The runs of the limits -/
-
-/-- The run of the loop stays in the initial configuration. -/
-example (m : Nat) :
-    (NonstrictMove.loopRun.seq m) = ((NonstrictMove.tp0, NonstrictMove.σ0), []) :=
-  rfl
 
 /-- Both loops take a trace step at every position of the fair run. -/
 example (m : Nat) :
