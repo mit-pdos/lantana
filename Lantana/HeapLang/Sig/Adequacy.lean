@@ -43,48 +43,6 @@ variable {S : Sig}
 
 /-! ## The initial resources -/
 
-/-- The initial element of the base of the signature `S` at the start of a run from the pool `tp`
-at the state `σ`, whose first configuration has the events `es`: the authority of the empty heap,
-the initial thread map of `tp`, the model of no obligation, the history of the one entry
-`(σ, tp, es)`, and the unit of the user's resources. The heap of `σ` is allocated from it by an
-update. -/
-private def baseInit (S : Sig) (σ : State) (tp : ThreadPool Exp) (es : List Empty) : S.Base :=
-  ((heapInit (∅ : HeapF (Option Val)) [] (threadMapInit tp, modelInit S.Idx 0,
-    traceInit (σ, tp, es)) : HeapLang.Core S.Idx), (unit : S.ExtRes))
-
-/-- The initial element is valid. -/
-private theorem baseInit_valid (σ : State) (tp : ThreadPool Exp) (es : List Empty) :
-    ✓ S.baseInit σ tp es :=
-  ⟨heapInit_valid _ _ ⟨threadMapInit_valid tp, modelInit_valid _ 0, traceInit_valid _⟩,
-    unit_valid⟩
-
-/-- The initial element gives the initial elements of the cells of the model and of the trace
-layer, which the general theorems take, the authority of the empty heap, the authority of the
-thread map of `tp` and the token of each thread. -/
-private theorem ownBase_baseInit (σ : State) (tp : ThreadPool Exp) (es : List Empty) :
-    (ownBase (S.baseInit σ tp es) : S.iProp) ⊢
-      ownBaseIn (modelInit S.Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗
-        (heapInterp (∅ : HeapF (Option Val)) ∗ threadMapAuth tp ∗
-          [∗list] j ↦ e ∈ tp, threadExpr j [] e) := by
-  unfold baseInit heapInit
-  refine (ownOf_pair (c := Component.base) _ _).1.trans ?_
-  refine (sep_mono_left (ownOf_pair _ _).1).trans ?_
-  refine (sep_mono_left (sep_mono_right (ownOf_pair _ _).1)).trans ?_
-  refine (sep_mono_left (sep_mono_right (sep_mono_right (ownOf_pair _ _).1))).trans ?_
-  have hheap : (ownBaseIn ((HeapView.Auth (DFrac.own 1)
-      (Std.PartialMap.map (fun v => toAgree (⟨v⟩ : DiscreteO (Option Val)))
-        (∅ : HeapF (Option Val))) •
-        ◯V heapFrags (∅ : HeapF (Option Val)) [] : HeapR Loc (Option Val) HeapF)) : S.iProp) ⊢
-      heapInterp (∅ : HeapF (Option Val)) :=
-    ownOf_op.1.trans sep_elim_left
-  refine sep_elim_left.trans ((sep_mono hheap
-    (sep_mono (ownBaseIn_threadMapInit (B := S.Base) (GF := S.GF) tp) (sep_mono
-      (.rfl : ownBaseIn (modelInit S.Idx 0) ⊢ (ownBaseIn (modelInit S.Idx 0) : S.iProp))
-      (.rfl : ownBaseIn (traceInit (σ, tp, es)) ⊢
-        (ownBaseIn (traceInit (σ, tp, es)) : S.iProp))))).trans ?_)
-  iintro ⟨Hh, ⟨Ha, HT⟩, Hm, Htr⟩
-  iframe
-
 /-- The heap of the state `σ` as points-to: the whole points-to of each location of the heap, at
 its content. -/
 abbrev heapPointsTo (S : Sig) (σ : State) : S.iProp :=
@@ -125,14 +83,37 @@ private theorem start_mupd {X : S.iProp} (h : S.initRes σ tp ⊢ S.mupd ⊤ ⊤
   rw [stateInterp_eq]
   iframe
 
-/-- The initial element is initial under the bound of the signature. -/
-private theorem initial_baseInit (es : List Empty) :
+/-- The initial element of the core at the start of a run from the pool `tp` at the state `σ`,
+whose first configuration has the events `es` (the authority of the empty heap, the initial thread
+map of `tp`, the model of no obligation, the history of the one entry `(σ, tp, es)`), is initial
+under the bound of the signature, and gives the initial elements of the cells of the model and of
+the trace layer, which the general theorems take, the authority of the empty heap, the authority
+of the thread map of `tp` and the token of each thread. The heap of `σ` is allocated from it by an
+update. -/
+private theorem initial_core (es : List Empty) :
     Initial S.bound (iprop(ownBaseIn (modelInit S.Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗
       (heapInterp (∅ : HeapF (Option Val)) ∗ threadMapAuth tp ∗
-        [∗list] j ↦ e ∈ tp, threadExpr j [] e)) : S.iProp) :=
-  let ⟨w, hw⟩ := initial_ownBase (β := S.bound) (U := Form S.nodes S.asks)
-    (S.baseInit_valid σ tp es)
-  ⟨w, sep_mono_left (S.ownBase_baseInit σ tp es) w hw⟩
+        [∗list] j ↦ e ∈ tp, threadExpr j [] e)) : S.iProp) := by
+  refine BaseOf.initial S.bound (c := (heapInit (∅ : HeapF (Option Val)) []
+    (threadMapInit tp, modelInit S.Idx 0, traceInit (σ, tp, es)) : HeapLang.Core S.Idx))
+    (heapInit_valid _ _ ⟨threadMapInit_valid tp, modelInit_valid _ 0, traceInit_valid _⟩) ?_
+  unfold heapInit
+  refine (ownOf_pair _ _).1.trans ?_
+  refine (sep_mono_right (ownOf_pair _ _).1).trans ?_
+  refine (sep_mono_right (sep_mono_right (ownOf_pair _ _).1)).trans ?_
+  have hheap : (ownBaseIn ((HeapView.Auth (DFrac.own 1)
+      (Std.PartialMap.map (fun v => toAgree (⟨v⟩ : DiscreteO (Option Val)))
+        (∅ : HeapF (Option Val))) •
+        ◯V heapFrags (∅ : HeapF (Option Val)) [] : HeapR Loc (Option Val) HeapF)) : S.iProp) ⊢
+      heapInterp (∅ : HeapF (Option Val)) :=
+    ownOf_op.1.trans sep_elim_left
+  refine (sep_mono hheap
+    (sep_mono (ownBaseIn_threadMapInit (B := S.Base) (GF := S.GF) tp) (sep_mono
+      (.rfl : ownBaseIn (modelInit S.Idx 0) ⊢ (ownBaseIn (modelInit S.Idx 0) : S.iProp))
+      (.rfl : ownBaseIn (traceInit (σ, tp, es)) ⊢
+        (ownBaseIn (traceInit (σ, tp, es)) : S.iProp))))).trans ?_
+  iintro ⟨Hh, ⟨Ha, HT⟩, Hm, Htr⟩
+  iframe
 
 /-- The judgments at what is known of the threads of a pool are those of the theorems at the
 theory: what is known closes its calls. -/
@@ -154,7 +135,7 @@ theorem plwp_adequacy_safety (j : ThreadId) (φ : ThreadId → Val → Prop)
       ([∗list] i ↦ e ∈ tp, S.lwp i ⊤ e (lwp.liftTerm i fun i v => iprop(⌜φ i v⌝))))
     (hj : j < tp.length) {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ tp τ) :
     safetyIris j φ τ :=
-  S.theory.plwp_adequacy_safety j φ initial_baseInit (start_mupd (h.trans (mupd_mono lwps_plwps)))
+  S.theory.plwp_adequacy_safety j φ initial_core (start_mupd (h.trans (mupd_mono lwps_plwps)))
     hj hτ
 
 /-! ## Temporal adequacy -/
@@ -184,7 +165,7 @@ theorem plwp_adequacy_temporal {T : TrProp (EventCfg Exp State Empty)}
     (hΨ : ∀ j v, Fits (Rank.succ S.rank) (Ψ j v) :=
       by exact fun _ _ => HasRank.fits_of_le RankLe.le) :
     T τ :=
-  S.theory.plwp_adequacy_temporal S.lProgramRank initial_baseInit
+  S.theory.plwp_adequacy_temporal S.lProgramRank initial_core
     (start_mupd (h.trans (mupd_guar_mono lwps_plwps))) hτ hΨ
 
 /-- **Temporal adequacy and safety on the same runs at a signature**, from the premise of temporal
@@ -198,7 +179,7 @@ theorem plwp_adequacy_temporal_safety {T : TrProp (EventCfg Exp State Empty)} (j
         ([∗list] i ↦ e ∈ tp, S.lwp i ⊤ e (lwp.liftTerm i fun i v => iprop(⌜φ i v⌝))))))
     (hj : j < tp.length) {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ tp τ) :
     T τ ∧ safetyIris j φ τ :=
-  S.theory.plwp_adequacy_temporal_safety S.lProgramRank j φ initial_baseInit
+  S.theory.plwp_adequacy_temporal_safety S.lProgramRank j φ initial_core
     (start_mupd (h.trans (mupd_guar_mono lwps_plwps))) hj hτ
 
 /-- **No thread is ever stuck**, beside the temporal property, at a signature, from the premise of
@@ -212,7 +193,7 @@ theorem plwp_adequacy_temporal_notStuck {T : TrProp (EventCfg Exp State Empty)}
     (hΨ : ∀ j v, Fits (Rank.succ S.rank) (Ψ j v) :=
       by exact fun _ _ => HasRank.fits_of_le RankLe.le) :
     T τ ∧ (□ₜ TrProp.atomic fun c : EventCfg Exp State Empty => c.cfg.NotStuck) τ :=
-  S.theory.plwp_adequacy_temporal_notStuck S.lProgramRank initial_baseInit
+  S.theory.plwp_adequacy_temporal_notStuck S.lProgramRank initial_core
     (start_mupd (h.trans (mupd_guar_mono lwps_plwps))) htp hτ hΨ
 
 /-! ## One main thread -/
