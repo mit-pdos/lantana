@@ -141,6 +141,7 @@ public import LantanaTest.Budget.HeapLang.Lib.ExtendedInt
 public import LantanaTest.Budget.HeapLang.Lib.Task
 public import LantanaTest.Budget.HeapLang.Lib.Handoff
 public import LantanaTest.Budget.HeapLang.Lib.Queue
+public import LantanaTest.Budget.HeapLang.Lib.TaskQueue
 public import LantanaTest.Budget.HeapLang.Lib.TicketLock
 public import LantanaTest.Budget.HeapLang.Lib.TicketLock2
 public import LantanaTest.Budget.HeapLang.Lib.TicketLockMono

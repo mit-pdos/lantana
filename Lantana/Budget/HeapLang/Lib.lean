@@ -11,6 +11,7 @@ public import Lantana.Budget.HeapLang.Lib.FlagStable
 public import Lantana.Budget.HeapLang.Lib.Handoff
 public import Lantana.Budget.HeapLang.Lib.Queue
 public import Lantana.Budget.HeapLang.Lib.Task
+public import Lantana.Budget.HeapLang.Lib.TaskQueue
 public import Lantana.Budget.HeapLang.Lib.TicketLock
 public import Lantana.Budget.HeapLang.Lib.TicketLock2
 public import Lantana.Budget.HeapLang.Lib.TicketLockMono
