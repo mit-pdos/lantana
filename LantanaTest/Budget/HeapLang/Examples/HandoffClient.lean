@@ -10,7 +10,7 @@ public import Lantana.Budget.HeapLang.Examples.HandoffClient
 
 The specification of `Lantana.HeapLang.Examples.HandoffClient.Budgeted` is stated over any flag:
 it holds of the flag and of the stable flag, from their specifications paid by units, at the
-layer `2` of the funds of `main`. -/
+layer `2` of the funds of `main`. The closed theorems depend on the standard axioms only. -/
 
 namespace LantanaTest.Budget.HeapLang.Examples.HandoffClient
 open Iris Iris.BI NoStepIndex NoStepIndex.Formula
@@ -39,5 +39,26 @@ example (i : ThreadId) (kr kc : OblId) :
       hl(v(&main) #()) @ S.known ; i ; ⊤
     l{{ RET Flag.v1; thCarriers i {kr} ∗ thKids i {kr} }} :=
   main_spec FlagStable.spec FlagStable.Budgeted.spec 2 (by layer_lt) i kr kc
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffClient.Budgeted.adequacy' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.adequacy
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffClient.Budgeted.safety_adequacy' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.safety_adequacy
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffClient.Budgeted.liveness_safety' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.liveness_safety
 
 end LantanaTest.Budget.HeapLang.Examples.HandoffClient
