@@ -12,6 +12,7 @@ public import Lantana.HeapLang.Examples.FlagStableClient
 public import Lantana.HeapLang.Examples.HandoffClient
 public import Lantana.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.HeapLang.Examples.Nondet
+public import Lantana.HeapLang.Examples.TaskQueueClient
 public import Lantana.HeapLang.Examples.TicketLock2Client
 public import Lantana.HeapLang.Examples.TicketLock2Contended
 
