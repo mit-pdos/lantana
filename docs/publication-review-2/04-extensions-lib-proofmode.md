@@ -168,7 +168,8 @@ library; what the package uses is …").
 ### Smaller points
 
 - `Lib/Heap/Heap.lean` is a directory of one file.
-- `token_alloc_cofinite (G : List GName)`: `G` is the knowledge everywhere else.
+- `…_alloc_cofinite (G : List GName)` (nine statements in `Lib/` and `Model/`): the letter is
+  upstream's for this argument; in this package `G` is the knowledge everywhere else.
 - `heapInit` fixes the heap as the *first* component of a product; the shape is then fixed for every
   user of `heapSig`.
 - `fits_heapInterp`, `fits_pointsTo` repeat the `HasRank` instances for explicit use.
