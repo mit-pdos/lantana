@@ -120,17 +120,10 @@ variable [GhostMapIn Int Bool IntMap S.Base] [Component (GenMap LockLevelR) S.Ba
 /-- The guarantee of the handle as an instance, for the guarantees of the formulas that hold a
 lock. -/
 instance guarOfAt_isFairLock (G : S.Know) (tl : Val) (γ : TicketLockName) (R : S.Code)
-    {s : Ordinal.{0}} [hst : RankLe (Rank.succ 1) s] :
+    {s : Ordinal.{0}} [RankLe (Rank.succ 1) s] :
     GuarOfAt S.bound (S.level.dec G) s (isFairLock tl γ R) (fairLockTrSpec tl) := ⟨by
-  have h1s : (1 : Ordinal.{0}) < s := Rank.succ_le_iff.mp hst.le
-  unfold isFairLock fairLockTrSpec
-  iapply guarAt_exists
-  iintro %next
-  iapply guarAt_exists
-  iintro %curr
-  iapply guarAt_sep
-  · iapply guarAt_pure
-  iapply Level.guar_alwaysI_valid h1s fun G' => guar_lockInv G' γ.γt γ.γa γ.γc next curr R⟩
+  unfold isFairLock fairLockTrSpec lockInvTrSpec
+  exact IntoGuarAt.into_guar⟩
 
 /-- The guarantee of the handle. -/
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : S.Code) :
