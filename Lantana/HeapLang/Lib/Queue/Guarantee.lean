@@ -64,6 +64,7 @@ instance guarOfAt_isQueue (G : S.Know) (ql : Val) (γ : QueueName) (ℓ : Layer)
   iapply guarAt_sep_drop_left
   iapply GuarOfAt.guar_of⟩
 
+/-- The guarantee of the handle. -/
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code) :
     ⊢ isQueue ql γ ℓ φ ⊨ₜ[2] queueTrSpec ql :=
   GuarOfAt.guar_of
@@ -87,6 +88,7 @@ instance guarOfAt_isQueueInit (G : S.Know) (ql : Val) (γ : QueueName)
   iapply guarAt_sep_drop_left
   iapply GuarOfAt.guar_of⟩
 
+/-- The guarantee of a queue whose invariant is not installed yet. -/
 theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → S.Code) :
     ⊢ isQueueInit ql γ φ ⊨ₜ[2] queueTrSpec ql :=
   GuarOfAt.guar_of

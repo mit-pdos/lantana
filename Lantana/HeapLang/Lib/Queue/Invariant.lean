@@ -4,8 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.HeapLang.Sig.Printing
+public import Lantana.HeapLang.TemporalLaws
 public import Lantana.HeapLang.Lib.TicketLock.Invariant
+public import Lantana.Lib.GhostVar
 public import Lantana.Prelude.ListOfSets
+public import NoStepIndex.ProofMode.Invariants
+public import NoStepIndex.ProofMode.Codes
 
 /-! # The queue: program, ghost state and invariant
 
@@ -21,12 +26,14 @@ obligations and the current inbox; the library asks the signature for each besid
 invariant `queueInv` holds the inbox at the layer `ℓ`, with the obligations of the elements as its
 children and their fuel; the lock protects `queueLock`, the two pointers, the cells `contents` and
 the other half of the list. Both are codes. `contents` is by recursion on the list, and its laws
-are stated on its meaning, which is what the lock gives back.
+are stated on its meaning, which is what the lock gives back. The three changes of the invariant
+that the specifications make (enqueuing, dequeuing, the worker's change of inbox) are updates of
+their own, each from the lock's half of the list.
 
 ## Main statements
-`contents_nil`, `contents_cons`, `contents_enqueue`, `queueInv`, `queueLock`, `isQueue`,
-`isQueueInit`, `worker`, `dequeueRes`, `dequeueRes_cases`, `queueFuels_shift`,
-`isQueue_initialize` -/
+`contents_nil`, `contents_cons`, `contents_enqueue`, `queueInv`, `queueLock`, `queueFuels_shift`,
+`queueInv_enqueue`, `queueInv_dequeue`, `queueInv_renew`, `worker`, `isQueue`, `isQueueInit`,
+`isQueue_initialize`, `dequeueRes`, `dequeueRes_cases` -/
 
 @[expose] public noncomputable section
 
@@ -370,6 +377,7 @@ elements: half of the ghost variable that records it, and the right to discharge
 def worker (γ : QueueName) (g : OblId) : S.iProp :=
   iprop((γ.γd ↪VAR{.own (Qp.half 1)} g) ∗ Obl.assigned g 1)
 
+/-- The worker's handle is ghost state only. -/
 instance worker_hasRank (γ : QueueName) (g : OblId) :
     HasRank (worker (S := S) γ g) Rank.zero := by
   unfold worker; infer_instance
@@ -390,10 +398,12 @@ def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S
     inv invN (queueInv ℓ γ.γq γ.γd) ∗ (γ.tl.γa ↪VAR{.discard} ()) ∗
     lockLevel γ.tl.γc .discard 0 ∗ isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
 
+/-- The handle is persistent. -/
 instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
     (φ : Val → OblIds → S.Code) : Persistent (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
 
+/-- The handle has a code. -/
 instance isQueue_hasCode (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → S.Code) :
     HasCode S.level (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
@@ -407,6 +417,7 @@ def isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → S.Code) : S
     (γ.γd ↪VAR (0 : OblId)) ∗ (γ.tl.γa ↪VAR{.discard} ()) ∗
     lockLevel γ.tl.γc .discard 0 ∗ isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
 
+/-- A queue that is not installed yet has a code. -/
 instance isQueueInit_hasCode (ql : Val) (γ : QueueName) (φ : Val → OblIds → S.Code) :
     HasCode S.level (isQueueInit ql γ φ) := by
   unfold isQueueInit; infer_instance
