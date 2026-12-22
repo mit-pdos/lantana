@@ -131,7 +131,6 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (
     iframe Fk Htk Kk Hflag IQ
   ihave Htask := Task.isTask_intro (ℓ := ℓq) (Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)) $$ Hrun
   ihave Fk1 := (BigSepS.bigSepS_singleton (Φ := fun b => Obl.fuel b ℓf 1)).2 $$ Fk1
-  rw [← decrReentrant.eq_def]
   lwp_apply hput G i D ql decrReentrant (vArg ql x (n - 1)) γ ℓq p K' {k} $$
     [$HD $Fp $HKi $HP $Fk1 $Htask $IQ] with ⟨HT, HD, HKi, HP⟩
   · ipureintro

@@ -34,7 +34,8 @@ expression and what the law gives back, under their names. The new expression is
   so that the token is at the context of the bind; a rule stated for `plwp` applies too. The
   rule is elaborated with its instances and its arguments given by a tactic postponed, its
   conclusion unified with the goal first; at the precondition of a triple the token is framed.
-  `lwp_smart_apply` takes pure steps until `t` applies.
+  Where `t` does not apply, the closures of the goal that unfold constants of its type are folded
+  back and it is tried again. `lwp_smart_apply` takes pure steps until `t` applies.
 * `lwp_choose law $$ spats with %n pat`: `chooseNat()` by one of its laws, the precondition of
   the step made from one unit of fuel and framed with the token; `pat` introduces what the law
   gives beside the token and the bill.
@@ -47,7 +48,7 @@ expression and what the law gives back, under their names. The new expression is
 
 ## Main statements
 `findOnPath?`, `findHeapRedex`, `witnessOf`, `runAtomic`, `assertRule`, `applyRule`,
-`applyChoose`, the tactics above -/
+`applyFolded`, `applyChoose`, the tactics above -/
 
 @[expose] public section
 
@@ -936,6 +937,48 @@ def applyOnPath (tac : Name) (pmt : PMTerm) : TacticM (Option MessageData) := do
   return some m!"{tac}: cannot apply the rule at a subexpression of{indentExpr g.e}\n\
     {indentD err}"
 
+/-- The constants of type `Val`, defined, that the type of the rule `pmt` mentions (none if it is
+not a term that elaborates; nothing is kept of the elaboration). -/
+def ruleClosureConsts (pmt : PMTerm) : TacticM (Array Name) := withMainContext do
+  withoutModifyingState do
+    try
+      let e ← Term.withoutErrToSorry <| Tactic.elabTerm pmt.term none (mayPostpone := true)
+      let ty ← instantiateMVars (← inferType e)
+      let env ← getEnv
+      return ty.getUsedConstants.filter fun c => match env.find? c with
+        | some (.defnInfo d) => d.levelParams.isEmpty && d.type == mkConst ``Val
+        | _ => false
+    catch _ => return #[]
+
+/-- The closures `Val.rec_ f x e` of the expression of the main goal that unfold one of the
+constants `cs`, written as that constant in the goal and its context (a definitional change);
+whether there was one. -/
+def foldClosures (cs : Array Name) : TacticM Bool := withMainContext do
+  if cs.isEmpty then return false
+  let some g ← lwpGoal? (← getMainTarget) | return false
+  let target ← instantiateMVars (← getMainTarget)
+  let mut folds : Array (Expr × Expr) := #[]
+  for s in closedSubterms (·.isAppOfArity ``Val.rec_ 3) g.e do
+    for c in cs do
+      if ← withNewMCtxDepth (isDefEq s (mkConst c)) then
+        folds := folds.push (s, mkConst c)
+        break
+  if folds.isEmpty then return false
+  let target' := target.replace fun e => (folds.find? (·.1 == e)).map (·.2)
+  replaceMainGoal [← (← getMainGoal).replaceTargetDefEq target']
+  return true
+
+/-- `pmt` applied as `applyOnPath` does, after the closures of the goal that unfold constants of the
+type of `pmt` are folded back (`foldClosures`); whether it applied (nothing is changed if not). -/
+def applyFolded (tac : Name) (pmt : PMTerm) : TacticM Bool := do
+  let saved ← saveState
+  unless ← foldClosures (← ruleClosureConsts pmt) do return false
+  match ← applyOnPath tac pmt with
+  | none => return true
+  | some _ =>
+    saved.restore
+    return false
+
 /-- One pure step whose condition is proved, by `lwp_pure`; `false` if there is none. -/
 def pureStepClosed : TacticM Bool := do
   let saved ← saveState
@@ -950,10 +993,12 @@ def pureStepClosed : TacticM Bool := do
     return false
 
 /-- `pmt` applied as `lwp_apply` does, after the pure steps that the goal takes until it applies,
-if `smart`. If it applies nowhere where a pure step is left for want of fuel, the message of the
-step tactics comes first (`fuelRunOut?`). -/
+if `smart`; where it does not apply, it is tried again with the closures of the goal that unfold
+constants of its type folded back (`applyFolded`). If it applies nowhere where a pure step is left
+for want of fuel, the message of the step tactics comes first (`fuelRunOut?`). -/
 partial def applyLoop (tac : Name) (pmt : PMTerm) (smart : Bool) : TacticM Unit := do
   let some err ← applyOnPath tac pmt | return
+  if ← applyFolded tac pmt then return
   unless smart && (← pureStepClosed) do
     match ← fuelRunOut? tac.toString with
     | some m => throwError "{m}\n{err}"
@@ -989,9 +1034,11 @@ its instance arguments and the arguments given by a tactic postponed until its p
 processed, after its conclusion is unified with the goal. At the precondition of a triple,
 `threadExpr i C e ∗ P`, the token of the thread is framed in the goal of the pattern given for it,
 or in a goal of its own if no pattern is left: the goal left is `P`. A rule stated for `plwp`
-applies too (`glwp_of_plwp`, `glwp_of_plwp_bot`). The premises left are goals; the expressions are
-computed, so that a token whose expression returned to a value is in step with the goal again;
-`pats` are introduced in the last goal of the proof mode. -/
+applies too (`glwp_of_plwp`, `glwp_of_plwp_bot`). Where it applies nowhere, the closures of the
+goal's expression that unfold constants of the type of `t`, such as a recursive function unfolded
+by `unfold`, are written as those constants and it is tried again (`applyFolded`). The premises
+left are goals; the expressions are computed, so that a token whose expression returned to a
+value is in step with the goal again; `pats` are introduced in the last goal of the proof mode. -/
 syntax (name := lwpApply) "lwp_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 

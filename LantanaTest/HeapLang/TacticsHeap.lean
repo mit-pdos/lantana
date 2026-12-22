@@ -330,6 +330,20 @@ example (f : Val) (l : Loc) (Φ : Val → iProp Base GF) :
   imodintro
   iapply HΦ $$ HT
 
+/-- A function named by a definition. -/
+def twice : Val := hl_val(rec f x := x + x)
+
+/-- A specification that names `twice` applies where the goal has its closure, unfolded: the
+closure is folded back first. -/
+example (h : Val) (Φ : Val → iProp Base GF)
+    (hspec : ⊢ threadExpr i C hl(v(&h) v(&twice)) ∗ (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) -∗
+      glwp β d J r g i E hl(v(&h) v(&twice)) Φ) :
+    threadExpr i C hl(v(&h) v(&twice)) ∗ (threadExpr i C hl(#1) -∗ Φ hl_val(#1)) ⊢
+      glwp β d J r g i E hl(v(&h) v(&twice)) Φ := by
+  iintro ⟨HT, HΦ⟩
+  unfold twice
+  lwp_apply hspec $$ [$HΦ]
+
 /-! ## Values -/
 
 /-- The postcondition under the model update. -/

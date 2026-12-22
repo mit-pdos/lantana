@@ -307,23 +307,24 @@ def provesPureCond (φ : Expr) : TacticM Bool := withMainContext do
   saved.restore
   return ok
 
-/-- The comparisons in `e`: its subterms `a == b` and `decide p` without loose bound variables or
-metavariables, outermost first. -/
-partial def comparisons (e : Expr) : Array Expr :=
+/-- The subterms of `e` that satisfy `p` and have no loose bound variable or metavariable, each
+once, outermost first. -/
+partial def closedSubterms (p : Expr → Bool) (e : Expr) : Array Expr :=
   go e #[]
 where
-  /-- The comparisons of `e` added to `acc`. -/
+  /-- The subterms of `e` added to `acc`. -/
   go (e : Expr) (acc : Array Expr) : Array Expr :=
-    let acc :=
-      if (e.isAppOfArity ``BEq.beq 4 || e.isAppOfArity ``Decidable.decide 2) &&
-          !e.hasLooseBVars && !e.hasMVar && !acc.contains e then acc.push e
-      else acc
+    let acc := if p e && !e.hasLooseBVars && !e.hasMVar && !acc.contains e then acc.push e else acc
     match e with
     | .app f a => go a (go f acc)
     | .mdata _ b | .proj _ _ b => go b acc
     | .lam _ t b _ | .forallE _ t b _ => go b (go t acc)
     | .letE _ t v b _ => go b (go v (go t acc))
     | _ => acc
+
+/-- The comparisons in `e`: its closed subterms `a == b` and `decide p` (`closedSubterms`). -/
+def comparisons (e : Expr) : Array Expr :=
+  closedSubterms (fun e => e.isAppOfArity ``BEq.beq 4 || e.isAppOfArity ``Decidable.decide 2) e
 
 /-- A proof of `c = b` from the facts `facts`, proofs of `P₁, …, Pₙ`: `simp +contextual` proves
 `P₁ → … → Pₙ → c = b`, else `Pᵢ → c = b` for one of them (nothing is assigned if none). -/
