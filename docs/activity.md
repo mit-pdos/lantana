@@ -14,7 +14,9 @@ A language declares its crashed threads, from a thread's expression and the stat
 
 ```lean
 class Crash (Expr State : Type) (Event Val : outParam Type) [Language Expr State Event Val] where
+  /-- The thread running `e` is crashed in the state `σ`. -/
   crashed : Expr → State → Prop
+  /-- A finished thread is not crashed. -/
   crashed_not_val {e : Expr} {σ : State} : crashed e σ → toVal e = none
 ```
 
@@ -54,19 +56,19 @@ its token and its children are kept where the other thread can reach them.
 That update runs at the empty mask, so the invariants of the obligations are opened before the
 step and closed after it, in pairwise disjoint namespaces.  The rules discharge a whole forest
 of obligations, of any size and shape, in one update: `Obl.discharge_forest`,
-`untilIGuar_acc_assigned_set`, `untilIGuar_discharge_opened_forest` and their forms for thread
-roots (`docs/adequacy.md`, §4.1–§4.2).
+`Level.untilI_acc_assigned_set`, `Level.untilI_discharge_opened_forest` and their forms for
+thread roots (`docs/adequacy.md`, §4.1–§4.2).
 
 ## 4. Proofs
 
 - Steps. The usual lifting lemmas take `KeepsCrashed i e₁` (the step changes no thread's
-  status); `lwp_lift_step_or_crashed` serves a thread that learns only at the step whether it
-  is crashed; `lwp_lift_step_nodes` and `lwp_lift_step_nodes_si` serve steps that crash or
+  status); `glwp_lift_step_or_crashed` serves a thread that learns only at the step whether it
+  is crashed; `glwp_lift_step_nodes` and `glwp_lift_step_nodes_si` serve steps that crash or
   recover threads (`docs/program-logic.md`, §3).
 - Adequacy. Every owner of an obligation is active: a finished thread owns nothing by its
-  `Th.done`, a crashed one by the crash map of the model. The premise of the adequacy theorems,
-  `AdequacyPremise`, gives every initial thread its bill, and its node if it is not crashed
-  (`docs/adequacy.md`, §5).
+  `Th.done`, a crashed one by the crash map of the model. The premise of the adequacy theorems
+  gives every initial thread its bill, and its node if it is not crashed (`initPieces σ tp`,
+  `docs/adequacy.md`, §5).
 - The crash registry. A library keeps the nodes of the threads that one step crashes together,
   and what the crash needs to discharge every obligation below them, where the crashing thread
   can reach them; its members make and discharge their obligations through it, and two lemmas
